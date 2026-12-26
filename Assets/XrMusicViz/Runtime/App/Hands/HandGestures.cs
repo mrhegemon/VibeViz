@@ -94,11 +94,13 @@ namespace XrMusicViz.App.Hands
     public struct AirGesture
     {
         const float SwipeDistance = 0.10f;
+        const float SwipeTolerance = 0.0025f;
         const float SwipeWindow = 0.5f;
         const float HarpDelay = 0.28f;
 
         Vector3 _start;
         Vector3 _right;
+        float _startOffset;
         float _elapsed;
         int _direction;
         bool _holding;
@@ -135,6 +137,7 @@ namespace XrMusicViz.App.Hands
                 _offerHarp = harpAvailable;
                 _start = tip.Position;
                 _right = Vector3.ProjectOnPlane(headRight, Vector3.up).normalized;
+                _startOffset = Vector3.Dot(tip.SwipeOffset, _right);
                 return 0;
             }
 
@@ -147,8 +150,11 @@ namespace XrMusicViz.App.Hands
                 && (!lateral || Mathf.Abs(x) < 0.06f || _elapsed > SwipeWindow))
                 HarpPlaying = true;
 
+            // Allow for millimetre-scale joint noise at the 10 cm boundary. Direction and
+            // harp activation still use the smoothed path, never the unpinched release pose.
+            float travel = x + Vector3.Dot(tip.SwipeOffset, _right) - _startOffset;
             bool swipe = !HarpPlaying && _elapsed >= 0.05f && _elapsed < SwipeWindow
-                && lateral && Mathf.Abs(x) >= SwipeDistance;
+                && lateral && Mathf.Abs(travel) >= SwipeDistance - SwipeTolerance;
             _direction = swipe ? (x > 0f ? 1 : -1) : 0;
             return 0;
         }

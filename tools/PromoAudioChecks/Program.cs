@@ -11,6 +11,7 @@ const int BytesPerImage = Samples * 2 * sizeof(short);
 string output = Path.Combine(Path.GetTempPath(), $"promo-check-{Guid.NewGuid():N}.wav");
 try
 {
+    CheckChordPads();
     var first = Render(output, false);
     var second = Render(output, true);
     Require(first.SequenceEqual(second), "repeat takes must have byte-identical WAVs");
@@ -22,6 +23,30 @@ try
 finally
 {
     File.Delete(output);
+}
+
+static void CheckChordPads()
+{
+    const int strikes = 2500;
+    for (int pad = 4; pad <= 7; pad++)
+    {
+        var synth = new ArcaneSynthInput();
+        synth.SetBeatEnabled(false);
+        synth.Start();
+        synth.TriggerPad(pad);
+        var samples = new float[1024];
+        synth.RenderStereo(samples, samples.Length, 2);
+        Require(samples.Any(sample => sample != 0f), $"chord pad {pad} was silent");
+
+        // Warm up the trigger and exercise voice stealing before measuring just the strikes.
+        for (int i = 0; i < 64; i++) synth.TriggerPad(pad);
+        long before = GC.GetAllocatedBytesForCurrentThread();
+        for (int i = 0; i < strikes; i++) synth.TriggerPad(pad);
+        long allocated = GC.GetAllocatedBytesForCurrentThread() - before;
+        synth.Stop();
+        Require(allocated == 0, $"chord pad {pad} allocated {allocated} bytes in {strikes} strikes");
+    }
+    Console.WriteLine($"Chord pads 4–7 played with zero managed allocations over {4 * strikes:N0} warmed strikes.");
 }
 
 static byte[] Render(string path, bool perturb)

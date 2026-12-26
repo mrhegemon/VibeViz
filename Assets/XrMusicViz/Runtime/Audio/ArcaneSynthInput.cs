@@ -39,6 +39,10 @@ namespace XrMusicViz.Audio
             new[] { 52, 53, 55, 57, 59, 60, 62, 64, 65, 67, 71 }  // E phrygian
         };
 
+        // Reuse the scale-degree offsets so playing a chord never allocates a new array.
+        static readonly int[] TriadOffsets = { 0, 2, 4 };
+        static readonly int[] ShimmerOffsets = { 0, 2, 5 };
+
         // 16-step bitmasks per groove: Kick, Snare, Hat, Bass.
         static readonly ushort[] KickPatterns  = { 0x1111, 0x1151, 0x0921, 0x0101 };
         static readonly ushort[] SnarePatterns = { 0x1010, 0x1010, 0x2010, 0x0010 };
@@ -599,8 +603,7 @@ namespace XrMusicViz.Audio
         void TriggerScaleChord(int baseDegree, float velocity, bool shimmer)
         {
             int[] scale = Scales[_scaleIndex];
-            // Three-note lush triad/open voicing in the active scale.
-            int[] offsets = shimmer ? new[] { 0, 2, 5 } : new[] { 0, 2, 4 };
+            int[] offsets = shimmer ? ShimmerOffsets : TriadOffsets;
             for (int i = 0; i < offsets.Length; i++)
             {
                 int deg = (baseDegree + offsets[i]) % scale.Length;

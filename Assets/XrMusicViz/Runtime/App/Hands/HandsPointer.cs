@@ -19,6 +19,8 @@ namespace XrMusicViz.App.Hands
             /// <summary>Tracking interrupted a held pinch. This is not a deliberate release.</summary>
             public bool PinchCanceled;
             public Vector3 Position;
+            /// <summary>Small correction for swipe distance only. All pointing and touch tests use Position.</summary>
+            internal Vector3 SwipeOffset;
             public Vector3 PalmPosition;
             public Vector3 PalmNormal;
             public bool PalmUpToHead;

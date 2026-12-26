@@ -98,6 +98,44 @@ namespace XrMusicViz.Tests
             Assert.That(air.Tick(right, Target.None, Vector3.right, true, Dt), Is.Zero);
         }
 
+        [TestCase(72, -1)]
+        [TestCase(72, 1)]
+        [TestCase(90, -1)]
+        [TestCase(90, 1)]
+        public void FilteredSwipeRecognizesTenCentimetresButRejectsShorterTravel(int hz, int direction)
+        {
+            float dt = 1f / hz;
+            var filter = new PointerFilter();
+            var capture = new PinchCapture();
+            var air = new AirGesture();
+            int Tick(float x, bool pinch)
+            {
+                var sample = new PointerSample { Tip = Hand(false) };
+                sample.Tip.Position = Vector3.right * (direction * x);
+                sample.SetFingerDistance(pinch ? 0.016f : 0.044f);
+                var tip = filter.Step(sample, dt, Vector3.zero);
+                var owner = capture.Tick(tip, false, false, false);
+                return air.Tick(tip, owner, Vector3.right, true, dt);
+            }
+
+            foreach (float distance in new[] { 0.095f, 0.10f })
+            foreach (float noise in new[] { -0.002f, 0f, 0.002f })
+            {
+                filter = new PointerFilter();
+                Tick(0f, false);
+                // Opposing errors at the endpoints stress the distance boundary.
+                int frames = Mathf.RoundToInt(0.2f * hz);
+                for (int i = 0; i <= frames; i++)
+                {
+                    float x = Mathf.Lerp(noise, distance - noise, (float)i / frames);
+                    Assert.That(Tick(x, true), Is.Zero);
+                }
+                // Straightening the finger on release must not add to the travel.
+                Assert.That(Tick(distance + 0.04f, false), Is.EqualTo(distance < 0.10f ? 0 : direction));
+                Assert.That(Tick(distance + 0.04f, false), Is.Zero);
+            }
+        }
+
         [Test]
         public void HarpHoldOwnsSubsequentLateralMotion()
         {

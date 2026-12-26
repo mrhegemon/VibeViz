@@ -54,6 +54,7 @@ namespace XrMusicViz.App.Hands
         public TipState Step(in PointerSample sample, float dt, Vector3? eye, bool scripted = false)
         {
             TipState tip = sample.Tip;
+            tip.SwipeOffset = Vector3.zero;
             if (!tip.Tracked)
             {
                 _last = new TipState { PinchCanceled = _last.Pinching };
@@ -79,7 +80,18 @@ namespace XrMusicViz.App.Hands
                 if (reset) _stickReady = false;
                 if (tip.Thumbstick.sqrMagnitude < 0.16f) _stickReady = true;
                 if (!_stickReady) tip.Thumbstick = Vector2.zero;
-                if (!reset) SmoothPose(ref tip, dt, sample.MetaAim == _hadMetaAim);
+                if (!reset)
+                {
+                    SmoothPose(ref tip, dt, sample.MetaAim == _hadMetaAim);
+                    if (tip.Pinching)
+                    {
+                        // Average the two smoothed poses at pinch onset to damp finger closure.
+                        // Thereafter recover up to 5 mm of travel lost to pointer smoothing.
+                        tip.SwipeOffset = _last.Pinching
+                            ? Vector3.ClampMagnitude(sample.Tip.Position - tip.Position, 0.005f)
+                            : Vector3.ClampMagnitude((_last.Position - tip.Position) * 0.5f, 0.001f);
+                    }
+                }
             }
 
             // Keep the velocity independent of visual filtering for musical strikes.
