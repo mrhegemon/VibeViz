@@ -138,6 +138,9 @@ namespace XrMusicViz.App
                     _ui.TogglePads();
                     yield return new WaitForSecondsRealtime(0.3f);
                     yield return Shoot("pads-sheet", FullScreen(), lines, holdSeconds);
+                    _ui.ToggleSteps();
+                    yield return new WaitForSecondsRealtime(0.3f);
+                    yield return Shoot("beat-editor", FullScreen(), lines, holdSeconds);
                     _ui.CloseSheets();
                 }
                 _ui.OpenHelp();
@@ -271,7 +274,7 @@ namespace XrMusicViz.App
 
             lines.Add("music-line: " + CurrentMusicLine());
             lines.Add("music-beat-frame: " + caughtBeat);
-            lines.Add("music-bpm: " + _tempo.Bpm);
+            lines.Add("music-bpm: " + DisplayBpm);
             yield return ShootImmediate("music-meter", StateRect(immersive), lines, holdSeconds);
         }
 

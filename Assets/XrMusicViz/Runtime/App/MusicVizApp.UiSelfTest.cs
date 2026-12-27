@@ -10,7 +10,7 @@ namespace XrMusicViz.App
 {
     /// <summary>
     /// "-uiSelfTest" on a development desktop player: drives the on-screen controls with a virtual mouse and
-    /// keyboard, logs UI-SELFTEST lines and quits with 0 when every check passed. It proves that input
+    /// keyboard and touchscreen, logs UI-SELFTEST lines and quits with 0 when every check passed. It proves that input
     /// reaches the controls in a built app, which calling the handlers directly would not.
     /// </summary>
     public sealed partial class MusicVizApp
@@ -117,13 +117,25 @@ namespace XrMusicViz.App
             yield return Click("loop-record");
             yield return Click("loop-undo");
             Check(_arcaneSynth.HasLoop && !_arcaneSynth.CanUndoLoop, "undo removes only the harp overdub");
+            yield return CheckBeatEditor();
             yield return Click("loop-clear");
             Check(!_arcaneSynth.HasLoop && !_arcaneSynth.LoopRecording, "clear empties the deck");
             yield return Press(Key.K);
             Check(!_ui.SheetOpen, "K closes the deck");
+            yield return Press(Key.E);
+            Check(_ui.StepsOpen, "E opens the beat editor");
+            yield return Press(Key.Escape);
+            Check(!_ui.SheetOpen, "Esc closes the beat editor");
             yield return Click("source");
             yield return Click("input-Silent");
             Check(BuiltInSourceKey() == "silent" && !_arcaneSynth.IsRunning, "Silent stops the speaker output");
+            yield return Press(Key.E);
+            Check(_ui.StepsOpen && _source == _arcaneSynth && _ui.BeatTempoText == (int)_arcaneSynth.Bpm + " BPM",
+                "E from Silent selects the synth and shows its exact tempo");
+            yield return Press(Key.E);
+            Check(!_ui.SheetOpen, "E closes the grid");
+            yield return Click("source");
+            yield return Click("input-Silent");
             yield return Click("source");
             yield return Click("input-Synth");
             Check(BuiltInSourceKey() == "synth" && _arcaneSynth.IsRunning, "the synth resumes from the source list");
@@ -161,6 +173,55 @@ namespace XrMusicViz.App
             Application.Quit(_testFailures.Count == 0 ? 0 : 1);
         }
 
+        IEnumerator CheckBeatEditor()
+        {
+            var original = _arcaneSynth.Pattern;
+            yield return Click("edit-beat");
+            Check(_ui.StepsOpen && !_ui.PadsOpen && _arcaneSynth.HasLoop, "the beat editor leaves the take playing");
+            yield return Click("step-0-0");
+            Check(_arcaneSynth.Pattern == original.Toggle(BeatPattern.Kick, 0), "step 1 toggles only the kick");
+            var touch = InputSystem.AddDevice<Touchscreen>("SelfTestTouch");
+            var beforeTap = _arcaneSynth.Pattern;
+            yield return Tap(touch, "step-1-1", 1);
+            Check(_ui.StepsOpen && _arcaneSynth.Pattern == beforeTap.Toggle(BeatPattern.Snare, 1),
+                "a touchscreen tap toggles only the snare");
+            yield return Tap(touch, "step-1-1", 2);
+            Check(_arcaneSynth.Pattern == beforeTap, "a second tap restores the cell");
+            InputSystem.RemoveDevice(touch);
+            string transport = _ui.DockVisible ? "play" : "steps-play";
+            yield return Click(transport);
+            int paused = _arcaneSynth.PlayingStep;
+            int size = _ui.StepsPerPage;
+            int targets = 0;
+            for (int first = 0; first < BeatPattern.Steps; first += size)
+            {
+                if (first > 0) yield return Click("beat-page-" + first / size);
+                yield return null;
+                for (int lane = 0; lane < BeatPattern.Lanes; lane++)
+                for (int step = first; step < first + size; step++)
+                {
+                    string id = "step-" + lane + "-" + step;
+                    if (_ui.TryScreenPoint(id, out var point) && _ui.PickedAt(point) == id) targets++;
+                }
+            }
+            Check(targets == BeatPattern.Steps * BeatPattern.Lanes, $"{targets} step targets reachable, {size} steps per page");
+            yield return Click("step-3-15");
+            var edited = original.Toggle(BeatPattern.Kick, 0).Toggle(BeatPattern.Bass, 15);
+            Check(_arcaneSynth.Pattern == edited && !_arcaneSynth.BeatEnabled && _arcaneSynth.PlayingStep == paused,
+                "step 16 toggles bass without resuming playback");
+            yield return Click(transport);
+            yield return Click("beat-groove");
+            Check(!_arcaneSynth.PatternEdited && _state.Bpm == (int)_arcaneSynth.Bpm, "the next groove has its own beat and exact tempo");
+            for (int i = 0; i < 3; i++) yield return Click("beat-groove");
+            Check(_arcaneSynth.Pattern == edited, "the edited groove survives a round trip");
+            yield return Click("beat-clear");
+            Check(_arcaneSynth.Pattern.IsEmpty && _arcaneSynth.HasLoop, "clear beat preserves the loop");
+            yield return Click("beat-restore");
+            Check(_arcaneSynth.Pattern == original && _arcaneSynth.HasLoop, "restore recovers the preset and keeps the take");
+            yield return Click("beat-pads");
+            Check(_ui.PadsOpen && !_ui.StepsOpen, "Pads returns to the loop deck");
+        }
+
         /// <summary>A screen point over the scene rather than a control, searched from high up and left of centre outwards.</summary>
         Vector2 FindScenePoint()
         {
@@ -173,7 +234,8 @@ namespace XrMusicViz.App
                 }
             }
 
-            return new Vector2(Screen.width * 0.5f, Screen.height * 0.85f);
+            // A short screen can leave only the sheet's thin outer margin exposed.
+            return new Vector2(2f, Screen.height * 0.85f);
         }
 
         void Check(bool ok, string what)
@@ -194,6 +256,25 @@ namespace XrMusicViz.App
             }
 
             yield return ClickAt(point);
+        }
+
+        IEnumerator Tap(Touchscreen device, string control, int id)
+        {
+            yield return null;
+            if (!_ui.TryScreenPoint(control, out var point))
+            {
+                Check(false, "touch target '" + control + "' is on screen");
+                yield break;
+            }
+            device.MakeCurrent();
+            var state = new TouchState { touchId = id, position = point, phase = UnityEngine.InputSystem.TouchPhase.Began };
+            InputSystem.QueueStateEvent(device, state);
+            yield return null;
+            yield return null;
+            state.phase = UnityEngine.InputSystem.TouchPhase.Ended;
+            InputSystem.QueueStateEvent(device, state);
+            yield return null;
+            yield return null;
         }
 
         IEnumerator ClickAt(Vector2 point)

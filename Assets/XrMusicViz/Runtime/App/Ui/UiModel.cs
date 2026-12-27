@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using UnityEngine;
+using XrMusicViz.Core;
 using XrMusicViz.Look;
 
 namespace XrMusicViz.App.Ui
@@ -34,7 +35,10 @@ namespace XrMusicViz.App.Ui
         CycleGroove,
         ToggleLoopRecording,
         UndoLoop,
-        ClearLoop
+        ClearLoop,
+        ToggleStep,
+        ClearPattern,
+        ResetPattern
     }
 
     public readonly struct UiCommand
@@ -68,8 +72,8 @@ namespace XrMusicViz.App.Ui
     }
 
     /// <summary>
-    /// What the control surfaces show. The app owns one instance and updates it in place; meters change
-    /// every frame, and <see cref="Revision"/> moves whenever anything else does.
+    /// The app updates meters, timing and synth controls every frame. The other controls
+    /// refresh when <see cref="Revision"/> changes.
     /// </summary>
     public sealed class UiState
     {
@@ -91,6 +95,9 @@ namespace XrMusicViz.App.Ui
         public bool CanUndoLoop;
         public int LoopStep;
         public string Groove;
+        public BeatPattern Pattern;
+        public bool PatternEdited;
+        public int PlayingStep = -1;
 
         /// <summary>Track playback volume, 0..1.</summary>
         public float Volume = 0.8f;

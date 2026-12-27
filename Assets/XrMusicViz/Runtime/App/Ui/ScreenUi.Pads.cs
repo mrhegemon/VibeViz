@@ -11,7 +11,11 @@ namespace XrMusicViz.App.Ui
         readonly VisualElement[] _loopBeats = new VisualElement[16];
         VisualElement _padsSheet, _harpStrip;
         Label _loopStatus;
-        Button _record, _undo, _clear, _groove;
+        Button _record, _undo, _clear;
+        Label _groove;
+        UiIcon _padsPlayIcon;
+        bool _shortDeck;
+        bool DeckFillsScreen => _shortDeck && (PadsOpen || StepsOpen);
         int _harpPointer = -1;
         int _litBeat = -1;
 
@@ -25,11 +29,24 @@ namespace XrMusicViz.App.Ui
             OpenSheet(_padsSheet, _sourceButton, FillPads);
         }
 
+        // On a short display the transport moves into the header so the grid and pads stay reachable.
+        Label DeckHeader(VisualElement sheet, string title, string id, string grooveName, out UiIcon playIcon)
+        {
+            sheet.AddToClassList("xr-deck");
+            var groove = IconButton(UiIcon.Kind.Auto, () => Send(UiCommandType.CycleGroove), "xr-groove");
+            groove.name = grooveName;
+            var label = Text(groove, "xr-groove-name");
+            var play = IconButton(UiIcon.Kind.Play, () => Send(UiCommandType.PlayPause), "xr-primary");
+            play.name = id + "-play";
+            play.AddToClassList("xr-deck-play");
+            playIcon = play.Q<UiIcon>();
+            AddHeader(sheet, title, id, groove, play);
+            return label;
+        }
+
         void FillPads(VisualElement sheet)
         {
-            _groove = Plain(() => Send(UiCommandType.CycleGroove), "xr-synth-link");
-            _groove.name = "groove";
-            AddHeader(sheet, "Four-bar loop", "pads", _groove);
+            _groove = DeckHeader(sheet, "Four-bar loop", "pads", "groove", out _padsPlayIcon);
 
             var scroll = new ScrollView(ScrollViewMode.Vertical) { horizontalScrollerVisibility = ScrollerVisibility.Hidden };
             sheet.Add(scroll);
@@ -96,6 +113,10 @@ namespace XrMusicViz.App.Ui
             _harpStrip.RegisterCallback<PointerUpEvent>(e => { if (e.pointerId == _harpPointer) ReleaseHarp(); });
             _harpStrip.RegisterCallback<PointerCancelEvent>(e => { if (e.pointerId == _harpPointer) ReleaseHarp(); });
             _harpStrip.RegisterCallback<PointerCaptureOutEvent>(e => { if (e.pointerId == _harpPointer) ReleaseHarp(); });
+            var edit = IconButton(UiIcon.Kind.Grid, ToggleSteps, "xr-synth-link");
+            edit.name = "edit-beat";
+            AddCaption(edit, _handheld ? "Edit beat" : "Edit beat  (E)");
+            body.Add(edit);
             var help = Text(body, "xr-sub");
             help.style.whiteSpace = WhiteSpace.Normal;
             help.style.marginTop = 6;
@@ -128,6 +149,7 @@ namespace XrMusicViz.App.Ui
             _undo.SetEnabled(_state.CanUndoLoop);
             _clear.SetEnabled(recording || _state.HasLoop);
             _groove.text = _state.Groove;
+            _padsPlayIcon.Icon = _state.Paused ? UiIcon.Kind.Play : UiIcon.Kind.Pause;
             _loopStatus.text = recording ? "RECORDING" : !_state.HasLoop ? "READY" :
                 _state.Paused ? "PAUSED" : "LOOPING";
             int beat = recording || _state.HasLoop ? _state.LoopStep / 4 : -1;

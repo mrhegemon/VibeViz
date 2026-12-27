@@ -43,11 +43,15 @@ namespace XrMusicViz.Audio
         static readonly int[] TriadOffsets = { 0, 2, 4 };
         static readonly int[] ShimmerOffsets = { 0, 2, 5 };
 
-        // 16-step bitmasks per groove: Kick, Snare, Hat, Bass.
-        static readonly ushort[] KickPatterns  = { 0x1111, 0x1151, 0x0921, 0x0101 };
-        static readonly ushort[] SnarePatterns = { 0x1010, 0x1010, 0x2010, 0x0010 };
-        static readonly ushort[] HatPatterns   = { 0x4444, 0x5555, 0xFFFF, 0x2244 };
-        static readonly ushort[] BassPatterns  = { 0x9249, 0xFFFF, 0x8925, 0x0501 };
+        // GroovePreset order. Each synth edits its own copy of these values.
+        static readonly BeatPattern[] FactoryPatterns =
+        {
+            //              Kick    Snare   Hat     Bass
+            new BeatPattern(0x1111, 0x1010, 0x4444, 0x9249), // House
+            new BeatPattern(0x1151, 0x1010, 0x5555, 0xFFFF), // Synthwave
+            new BeatPattern(0x0921, 0x2010, 0xFFFF, 0x8925), // Breakbeat
+            new BeatPattern(0x0101, 0x0010, 0x2244, 0x0501)  // Ambient
+        };
         static readonly float[] GrooveBpms     = { 124f,   112f,   130f,   96f };
         static readonly int[] BassDegrees      = { 0, 0, 3, 2, 0, 4, 3, 1, 0, 0, 2, 3, 4, 3, 2, 1 };
 
@@ -101,7 +105,8 @@ namespace XrMusicViz.Audio
         int _scaleIndex = 0;  // A Minor Pentatonic
         float _bpm = 112f;
         double _stepPhase;
-        int _currentStep;
+        volatile int _playingStep = -1;
+        readonly BeatPattern[] _patterns = (BeatPattern[])FactoryPatterns.Clone();
         readonly PerformanceLoop _loop = new PerformanceLoop();
         PerformanceLoop.HarpNote _loopHarp;
         ulong _rng = 0x9E3779B97F4A7C15UL;
@@ -139,7 +144,12 @@ namespace XrMusicViz.Audio
         public int ScaleIndex => _scaleIndex;
         public string ScaleName => ScaleNames[_scaleIndex];
         public float Bpm => _bpm;
-        public int CurrentStep => _currentStep;
+        // CurrentStep is the next step for scheduling. Display PlayingStep instead.
+        public int CurrentStep => (_playingStep + 1) % BeatPattern.Steps;
+        /// <summary>Last step played, or -1 before the first tick. Pausing holds this position.</summary>
+        public int PlayingStep => _playingStep;
+        public BeatPattern Pattern => _patterns[_grooveIndex];
+        public bool PatternEdited => Pattern != FactoryPatterns[_grooveIndex];
         public bool LoopRecording => _loop.Recording;
         public bool HasLoop => _loop.HasLoop;
         public bool CanUndoLoop => _loop.CanUndo;
@@ -245,6 +255,23 @@ namespace XrMusicViz.Audio
                 _loopHarp = default;
                 _loop.Clear();
             }
+        }
+
+        // The main thread owns the patterns. Serialize writes with the DSP so an edit
+        // affects the next matching tick without advancing either the beat or the looper.
+        public void ToggleStep(int lane, int step)
+        {
+            lock (_dspLock) _patterns[_grooveIndex] = Pattern.Toggle(lane, step);
+        }
+
+        public void ClearPattern()
+        {
+            lock (_dspLock) _patterns[_grooveIndex] = default;
+        }
+
+        public void ResetPattern()
+        {
+            lock (_dspLock) _patterns[_grooveIndex] = FactoryPatterns[_grooveIndex];
         }
 
         public void CycleGroove()
@@ -485,19 +512,19 @@ namespace XrMusicViz.Audio
                         if (_stepPhase >= stepThreshold)
                         {
                             _stepPhase -= stepThreshold;
-                            int step = _currentStep;
-                            ushort mask = (ushort)(1 << step);
-                            if ((KickPatterns[_grooveIndex] & mask) != 0) TriggerKick(0.95f);
-                            if ((SnarePatterns[_grooveIndex] & mask) != 0) TriggerSnare(0.82f);
-                            if ((HatPatterns[_grooveIndex] & mask) != 0) TriggerHat((step & 1) == 0 ? 0.52f : 0.34f);
-                            if ((BassPatterns[_grooveIndex] & mask) != 0)
+                            int step = CurrentStep;
+                            BeatPattern pattern = Pattern;
+                            if (pattern.IsOn(BeatPattern.Kick, step)) TriggerKick(0.95f);
+                            if (pattern.IsOn(BeatPattern.Snare, step)) TriggerSnare(0.82f);
+                            if (pattern.IsOn(BeatPattern.Hat, step)) TriggerHat((step & 1) == 0 ? 0.52f : 0.34f);
+                            if (pattern.IsOn(BeatPattern.Bass, step))
                             {
                                 int deg = BassDegrees[step % BassDegrees.Length] % scale.Length;
                                 _bassFreq = MidiToHz(scale[deg] - 24);
                                 _bassEnv = 0.78f;
                             }
 
-                            _currentStep = (step + 1) & 15;
+                            _playingStep = step;
                             if (_loop.Recording || _loop.HasLoop)
                             {
                                 if (_harpActive) _loop.RecordHarp(_harpPitch01, _harpFilter01);

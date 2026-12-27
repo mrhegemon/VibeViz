@@ -398,6 +398,11 @@ namespace XrMusicViz.App
                 if (_ui != null)
                 {
                     if (keyboard.tabKey.wasPressedThisFrame) _ui.ToggleBrowser();
+                    if (keyboard.eKey.wasPressedThisFrame)
+                    {
+                        if (!_ui.StepsOpen) EnsureArcaneSynthSource();
+                        _ui.ToggleSteps();
+                    }
                     if (keyboard.slashKey.wasPressedThisFrame) _ui.ToggleExplanation();
                     if (keyboard.hKey.wasPressedThisFrame) _ui.ToggleHidden();
                     if (keyboard.escapeKey.wasPressedThisFrame) _ui.CloseSheets();
@@ -727,6 +732,9 @@ namespace XrMusicViz.App
             };
         }
 
+        // The synth owns an exact tempo. Only estimate tempo for sources without a beat clock.
+        int DisplayBpm => _source is ArcaneSynthInput synth ? Mathf.RoundToInt(synth.Bpm) : _tempo.Bpm;
+
         void RefreshWorldHudStatus()
         {
             string source = _source?.DisplayName ?? "none";
@@ -743,7 +751,7 @@ namespace XrMusicViz.App
                 _palettes != null && _palettes.Length > 0 ? _palettes[_paletteIndex].Name : "none",
                 _background.Mode.ToString(),
                 _chandelier.Pinned,
-                _tempo.Bpm,
+                DisplayBpm,
                 MusicReadout.FeelNames[MusicReadout.WrapFeel(_feelIndex)]);
             int next = NextSourceIndex();
             string nextName = next < 0 ? "None" : _sources[next] switch
@@ -773,7 +781,7 @@ namespace XrMusicViz.App
                 return MusicReadout.Line(0f, 0f, 0f, false, 0, _feelIndex);
             }
 
-            return MusicReadout.Line(features.Bass, features.Mid, features.Treble, features.Beat, _tempo.Bpm, _feelIndex);
+            return MusicReadout.Line(features.Bass, features.Mid, features.Treble, features.Beat, DisplayBpm, _feelIndex);
         }
 
         void CyclePalette()

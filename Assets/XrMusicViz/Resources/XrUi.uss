@@ -533,6 +533,133 @@
     background-color: rgba(135, 100, 235, 0.62);
 }
 
+.xr-root .xr-groove {
+    padding: 0 8px;
+    color: rgb(147, 228, 216);
+}
+
+.xr-root .xr-groove .xr-icon {
+    width: 16px;
+    height: 16px;
+    margin-right: 3px;
+}
+
+.xr-root.xr-small .xr-deck .xr-browser-title {
+    font-size: 14px;
+    margin: 0 2px;
+}
+
+.xr-root.xr-small .xr-groove { padding: 0 3px; }
+.xr-root .xr-deck-play,
+.xr-root.xr-deck-focus .xr-dock { display: none; }
+.xr-root.xr-deck-focus .xr-deck-play { display: flex; }
+.xr-root.xr-deck-focus .xr-bottom { justify-content: center; }
+.xr-root.xr-short .xr-deck { padding-top: 4px; padding-bottom: 4px; }
+.xr-root.xr-short .xr-deck .xr-header { margin-bottom: 0; }
+.xr-root.xr-short .xr-wide-steps .xr-step-tools { flex-direction: row; }
+.xr-root.xr-short .xr-wide-steps .xr-step-tools .xr-row { flex-grow: 1; }
+
+/* Beat editor. A column follows the audio clock while the player keeps the selected page. */
+.xr-root .xr-beat-status {
+    flex-grow: 1;
+    margin: 4px 10px;
+    font-size: 13px;
+    color: rgb(147, 228, 216);
+}
+
+.xr-root .xr-steps {
+    margin: 4px 0 10px;
+    flex-shrink: 0;
+}
+
+.xr-root .xr-lanes {
+    width: 56px;
+    flex-shrink: 0;
+}
+
+.xr-root .xr-lane {
+    height: 48px;
+    margin: 0;
+    padding: 0 2px;
+    -unity-font-style: bold;
+    -unity-text-align: middle-left;
+}
+
+.xr-root .xr-step-column {
+    flex-grow: 1;
+    flex-basis: 0;
+    min-width: 48px;
+}
+
+.xr-root .xr-beat-gap {
+    margin-left: 6px;
+}
+
+.xr-root .xr-step-number {
+    height: 22px;
+    font-size: 12px;
+    margin: 2px;
+    color: rgb(177, 192, 216);
+    -unity-text-align: middle-center;
+    border-radius: 6px;
+}
+
+.xr-root .xr-lanes .xr-step-number {
+    -unity-text-align: middle-left;
+}
+
+.xr-root .xr-step {
+    border-radius: 8px;
+    border-width: 2px;
+    background-color: rgb(37, 46, 64);
+    transition-duration: 0s;
+}
+
+.xr-root .xr-step:hover {
+    background-color: rgb(55, 72, 96);
+}
+
+.xr-root .xr-lane-0 { color: rgb(255, 178, 111); }
+.xr-root .xr-lane-1 { color: rgb(255, 143, 166); }
+.xr-root .xr-lane-2 { color: rgb(115, 228, 209); }
+.xr-root .xr-lane-3 { color: rgb(182, 166, 255); }
+.xr-root .xr-step.xr-lane-0.xr-hit { background-color: rgb(255, 178, 111); }
+.xr-root .xr-step.xr-lane-1.xr-hit { background-color: rgb(255, 143, 166); }
+.xr-root .xr-step.xr-lane-2.xr-hit { background-color: rgb(115, 228, 209); }
+.xr-root .xr-step.xr-lane-3.xr-hit { background-color: rgb(182, 166, 255); }
+
+.xr-root .xr-step-dot {
+    width: 5px;
+    height: 5px;
+    border-radius: 6px;
+    background-color: rgb(90, 104, 128);
+}
+
+.xr-root .xr-hit .xr-step-dot {
+    width: 11px;
+    height: 11px;
+    background-color: rgb(23, 29, 44);
+}
+
+.xr-root .xr-playing .xr-step-number {
+    background-color: rgb(237, 245, 255);
+    color: rgb(20, 29, 46);
+    -unity-font-style: bold;
+}
+
+.xr-root .xr-playing .xr-step {
+    border-color: rgb(248, 251, 255);
+}
+
+.xr-root .xr-step.xr-hit:hover .xr-step-dot {
+    background-color: white;
+}
+
+.xr-root .xr-btn.xr-playing-page {
+    border-bottom-width: 3px;
+    border-bottom-color: rgb(241, 246, 255);
+}
+
 /* ---- browser ---- */
 
 .xr-root .xr-scrim {

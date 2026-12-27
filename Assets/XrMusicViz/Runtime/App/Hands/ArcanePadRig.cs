@@ -355,7 +355,7 @@ namespace XrMusicViz.App.Hands
             DrawPadRing(PadCount * 2, _grooveChip, 0.035f, chipGold * (0.75f + _grooveGlow), 0.0024f);
 
             // 16-step live Beat Generator LED strip arcing along the top edge of the pad deck.
-            int activeStep = synth != null && synth.BeatEnabled ? synth.CurrentStep : -1;
+            int activeStep = synth != null && synth.BeatEnabled ? synth.PlayingStep : -1;
             for (int s = 0; s < StepsPerBar; s++)
             {
                 float deg = Mathf.Lerp(-32f, 32f, s / 15f);
