@@ -2,7 +2,7 @@
 
 ![Vibe Vision — See your sound](docs/media/vibe-vision.jpg)
 
-**[Explore the site](https://mrhegemon.github.io/VibeViz/) · [Play in the browser](https://mrhegemon.github.io/VibeViz/play.html) · [Project review and roadmap](docs/NEXT.md)**
+**[Explore the site](https://mrhegemon.github.io/VibeViz/) · [Play in the browser](https://mrhegemon.github.io/VibeViz/play.html) · [Quest 3 download](https://github.com/mrhegemon/VibeViz/releases/tag/quest-build-3) · [Project review and roadmap](docs/NEXT.md)**
 
 Vibe Vision turns music into 3D visuals and lets you play an instrument inside them. The browser player has 12 scenes, six palettes and a separate immersive WebXR particle view. The native Unity app has 80 scenes in six groups, including Room Surfaces, which places spectrum bars on detected floors, tables and walls.
 
@@ -25,6 +25,8 @@ The [12-second hand controls demo](docs/media/hand-controls.mp4) shows the curre
 The [landscape trailer](docs/media/vision-reel.mp4) (21.43 s) and [vertical cut](docs/media/vision-portrait.mp4) (12.87 s) use the existing Meta XR Simulator footage and the procedural Arcane Synth soundtrack. The [edit script](tools/media/build_reels.py) contains the shot lists. Neither edit uses the development recordings.
 
 ## Native Unity app
+
+[Quest 3 build 3 with Explain Mode](docs/releases.md) is available as a 39 MB debug-signed APK for sideloading. It passed offline checks and still needs testing on a headset. Select **?** beside the scene title to see how each of the 80 scenes reacts to sound.
 
 ![Doctor Strange Eldritch hand mandalas and braided two-hand scaling tether over Mobius Ridge](docs/assets/arcane-tether.png)
 
@@ -281,7 +283,7 @@ Microphone and system audio are analysed on the device. The last four seconds si
 
 In phone AR the camera image is drawn behind the scene. The app does not read camera frames in code or send them anywhere, and ARCore and ARKit use the camera for tracking. The screenshot switches (`-uiCapture`, `-captureDir`, an Android intent extra and a `ui-capture.request` file) save screen images to disk, and in AR those include the camera view.
 
-On Android and Quest, system audio goes through Android's own capture prompt. On macOS it comes from a virtual input device that you install. The Android manifest declares RECORD_AUDIO, MODIFY_AUDIO_SETTINGS and CAMERA. Unity adds the INTERNET permission to Android development builds, and a release build may get it too, because the clip loader references UnityWebRequest (it reads local files only). Development builds also list the build machine's IP addresses in their `boot.config` and accept Unity profiler and script debugger connections. No release build has been made, so none has been inspected.
+On Android and Quest, system audio goes through Android's own capture prompt. On macOS it comes from a virtual input device that you install. The inspected Quest 3 build 3 manifest includes microphone, audio settings, media projection, notifications, Bluetooth, internet, OpenXR and hand tracking permissions. The Unity clip loader uses UnityWebRequest for local files. Development builds can also list the build machine's IP addresses in `boot.config` and accept Unity profiler and debugger connections. The published APK has development mode disabled.
 
 ## Music and licence
 

@@ -92,6 +92,12 @@ h3 { font-size:20px; letter-spacing:-.032em; font-weight:570 }
 .section-title { margin-bottom:26px }
 .section-title a, .text-link { display:inline-flex; gap:9px; font-weight:550; font-size:15px; align-items:center; color:var(--accent) }
 .section-title a:hover, .text-link:hover { color:white }
+.quest-shortcut { min-height:44px; margin-top:9px }
+.quest-release { display:flex; align-items:center; justify-content:space-between; gap:20px; margin-bottom:40px }
+.quest-release > div { max-width:61ch; text-wrap:pretty }
+#quest-details { color:var(--muted); margin-top:9px; font-size:15px }
+.quest-release > div a { display:inline-block; color:var(--accent); margin:6px 16px 0 0; font-size:15px }
+.quest-release > div a:hover { text-decoration:underline; text-underline-offset:4px }
 .tiles, .films { display:grid; grid-template-columns:repeat(4, minmax(0,1fr)); gap:32px var(--gap) }
 .scene { display:block; position:relative; border-radius:15px; overflow:hidden; background:var(--panel); isolation:isolate }
 .scene::after, .still::after { content:""; position:absolute; inset:0; border-radius:inherit; box-shadow:inset 0 0 0 1px #ffffff24; pointer-events:none }
@@ -214,7 +220,7 @@ dialog p { color:var(--muted); font-size:13px; padding:14px 22px }
   .section-title { margin-bottom:20px }
   .section-title a { font-size:14px; gap:5px }
   .section, .strip { padding-block:36px }
-  .strip { flex-direction:column; align-items:start }
+  .strip, .quest-release { flex-direction:column; align-items:start }
   h2 { font-size:28px }
   .aside { margin-top:-6px }
   .films { grid-template-columns:1fr }

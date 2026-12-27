@@ -62,6 +62,23 @@ function silence() {
       }
     }
     await page.goto(base+'index.html');
+    const releaseBase = 'https://github.com/mrhegemon/VibeViz/releases/';
+    const questDownload = page.getByRole('link', {name:'Download Quest 3 APK'});
+    assert.equal(await questDownload.getAttribute('href'),
+      releaseBase+'download/quest-build-3/VibeVision-Quest3-Explain-v3-DebugSigned.apk');
+    assert.equal(await page.getByRole('link', {name:'Install instructions and checksum'}).getAttribute('href'),
+      releaseBase+'tag/quest-build-3');
+    assert.match(await text('quest-details'), /Debug-signed.*offline/i);
+    for (const width of [320,768,1440]) {
+      await page.setViewportSize({width,height:800});
+      await page.getByRole('link', {name:'Get the Quest 3 app'}).click();
+      assert.equal(page.url(),base+'index.html#quest');
+      const box = await questDownload.boundingBox();
+      assert(box && box.x>=0 && box.x+box.width<=width && box.y>=0 && box.y+box.height<=800 && box.height>=44,
+        'Quest APK must be visible and tappable at '+width);
+    }
+    console.log('OK Quest 3 download, release notes and responsive shortcut');
+    await page.goto(base+'index.html');
     await page.waitForSelector('.art.ready');
     const {EXPLANATIONS:previewData} = await import('../../docs/web/explanations.js');
     await page.click('#explain-preview');

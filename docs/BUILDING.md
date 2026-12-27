@@ -47,6 +47,8 @@ Screenshot and promo automation (`-uiCapture`, `-captureDir`, `-promoReel`), And
 
 ## Quest
 
+For a ready-to-install APK, see the [Quest 3 release and sideload instructions](releases.md). Build 3 used Unity 6000.7.1f1 in a separate copy of the project. The project stays pinned to 6000.3.14f1. **XR Music Viz > Apply App Icons** uses the adaptive foreground’s alpha for the monochrome layer when Unity requires three Android icon layers.
+
 Install and start the Quest APK with Meta's `metavr` command line tool, with the headset in developer mode:
 
 ```bash

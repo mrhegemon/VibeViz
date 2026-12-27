@@ -1,19 +1,34 @@
 # Release downloads
 
-Checked **9 Dec 2026** (America/Los_Angeles) on this commit. No player binary was on the machine, so this commit does not add a `releases/` folder.
+## Quest 3 with Explain Mode
 
-`Builds/`, `*.apk`, `*.aab`, `*.ipa`, and `*.app` are gitignored. A binary produced by the menus below stays out of git unless it is copied somewhere that ignore rule does not cover. None of these files are in this commit.
+[**Download the Quest 3 APK (39 MB)**](https://github.com/mrhegemon/VibeViz/releases/download/quest-build-3/VibeVision-Quest3-Explain-v3-DebugSigned.apk) · [Release notes](https://github.com/mrhegemon/VibeViz/releases/tag/quest-build-3) · [SHA-256 checksum](https://github.com/mrhegemon/VibeViz/releases/download/quest-build-3/SHA256SUMS) · [PolyForm Noncommercial License 1.0.0](https://polyformproject.org/licenses/noncommercial/1.0.0/)
 
-Application ids are the ones the build applies. The checked-in Android player setting stays on the Quest id; phone AR and Android XR switch for that build only, then restore Quest.
+Vibe Vision 1.0 (build 3) is a debug-signed ARM64 APK for sideloading. It passed offline checks for hand gestures, audio sync and all 80 scene explanations. Installation, tracking accuracy, latency and performance still need testing on a physical headset. Some scenes contain flashing lights.
 
-| Target | Artifact | Application id | In this commit | Build menu |
-|---|---|---|---|---|
-| Quest | `XRMusicViz.apk` (`Builds/Quest/XRMusicViz.apk`) | `com.mrhegemon.xrmusicviz` | No. The file is not in this commit. | **XR Music Viz > Build Quest APK** |
-| Pico | `XRMusicViz.apk` (`Builds/Pico/XRMusicViz.apk`) | `com.mrhegemon.xrmusicviz.pico` | No. The file is not in this commit. | **XR Music Viz > Build Pico APK** |
-| Android XR | `XRMusicViz.apk` (`Builds/AndroidXR/XRMusicViz.apk`) | `com.mrhegemon.xrmusicviz.xr` | No. The file is not in this commit. | **XR Music Viz > Build Android XR APK** |
-| Android phone AR | `XRMusicViz.apk` (`Builds/AndroidAR/XRMusicViz.apk`) | `com.mrhegemon.xrmusicviz.phone` | No. The file is not in this commit. | **XR Music Viz > Build Android AR APK** |
-| iOS | Xcode project at `Builds/iOS` (device) or `Builds/iOSSimulator` (simulator). The menu does not write an `.ipa`. | `com.mrhegemon.xrmusicviz` | No. Neither the Xcode project nor an `.ipa` is in this commit. | **XR Music Viz > Build iOS Xcode Project** (device). **XR Music Viz > Build iOS Simulator Xcode Project** (simulator). |
+1. Enable Developer Mode on your Quest 3. Connect it to your computer by USB and approve debugging in the headset.
+2. With Android platform tools installed, run the following command from the folder containing the download.
 
-Store and release player builds pass `-development 0` or `-storeBuild 1` on the batch entry points. Those builds leave the seven sample tracks out. Editor menu builds are development builds and still include the tracks. See [LICENSING.md](LICENSING.md).
+   ```sh
+   adb install -r VibeVision-Quest3-Explain-v3-DebugSigned.apk
+   ```
 
-Other menus, also with no binary in this commit: **XR Music Viz > Build visionOS Xcode Project** (`Builds/visionOS`), **XR Music Viz > Build macOS Simulator Player** (`Builds/Simulator/XRMusicViz.app`), **XR Music Viz > Build Desktop Windowed Player** (`Builds/Desktop/`).
+3. Open **Vibe Vision** from **Unknown Sources** in the app library. Face your left palm toward you to open the panel. Select **?** beside the scene title to see how the music drives the motion. The explanation follows you as you change scenes.
+
+Builds 2 and 3 use the same signing certificate. If Android reports a signature mismatch with an older install, back up any local data before uninstalling it.
+
+[Headset controls](https://mrhegemon.github.io/VibeViz/guide.html#native) · [Privacy](privacy.md) · [Audio sources and licensing](LICENSING.md)
+
+## Building from source
+
+GitHub Releases hosts the APK. Local build outputs stay out of Git. The menus below are under **XR Music Viz** in Unity.
+
+| Target | Build menu | Local output | Application ID |
+| --- | --- | --- | --- |
+| Quest | Build Quest APK | `Builds/Quest/XRMusicViz.apk` | `com.mrhegemon.xrmusicviz` |
+| Pico | Build Pico APK | `Builds/Pico/XRMusicViz.apk` | `com.mrhegemon.xrmusicviz.pico` |
+| Android XR | Build Android XR APK | `Builds/AndroidXR/XRMusicViz.apk` | `com.mrhegemon.xrmusicviz.xr` |
+| Android phone AR | Build Android AR APK | `Builds/AndroidAR/XRMusicViz.apk` | `com.mrhegemon.xrmusicviz.phone` |
+| iOS | Build iOS Xcode Project or Build iOS Simulator Xcode Project | `Builds/iOS` or `Builds/iOSSimulator` | `com.mrhegemon.xrmusicviz` |
+
+Menu builds are development builds. The published APK used the Quest batch builder with `-development 0 -questVersionCode 3`. The project uses the procedural Arcane Synth and includes no sample recordings. See the [build guide](BUILDING.md) for batch commands and additional targets, including desktop, visionOS and the macOS simulator.
