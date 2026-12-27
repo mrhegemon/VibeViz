@@ -68,6 +68,7 @@ namespace XrMusicViz.App
 #endif
             _ui = new ScreenUi(transform, _state, Execute, handheld, showHint,
                 _surface == DevicePresentation.Surface.Augmented, usesArCore);
+            _ui.HarpChanged = _arcaneSynth.SetAirHarp;
             if (showHint) UserSettings.SetInt("hint", 1);
             if (usesArCore && UserSettings.GetInt("arcorePrivacyNotice", 0) == 0)
             {
@@ -122,6 +123,11 @@ namespace XrMusicViz.App
             _state.Mid = features.Mid;
             _state.Treble = features.Treble;
             _state.Bpm = _tempo.Bpm;
+            _state.LoopRecording = _arcaneSynth.LoopRecording;
+            _state.HasLoop = _arcaneSynth.HasLoop;
+            _state.CanUndoLoop = _arcaneSynth.CanUndoLoop;
+            _state.LoopStep = _arcaneSynth.LoopStep;
+            _state.Groove = _arcaneSynth.GrooveName;
 
             if (_uiDirty)
             {
@@ -162,6 +168,12 @@ namespace XrMusicViz.App
                     _autoTimer = 0f;
                     break;
                 case UiCommandType.PlayPause: PlayPause(); break;
+                case UiCommandType.TogglePads: ToggleSynthDeck(); break;
+                case UiCommandType.StrikePad: TriggerDesktopPad(command.Index); return;
+                case UiCommandType.CycleGroove: _arcaneSynth.CycleGroove(); break;
+                case UiCommandType.ToggleLoopRecording: _arcaneSynth.ToggleLoopRecording(); break;
+                case UiCommandType.UndoLoop: _arcaneSynth.UndoLoop(); break;
+                case UiCommandType.ClearLoop: _arcaneSynth.ClearLoop(); break;
                 case UiCommandType.NextTrack: StepTrack(1); break;
                 case UiCommandType.PreviousTrack: StepTrack(-1); break;
                 case UiCommandType.SetVolume: SetVolume(command.Index / 100f); break;
@@ -362,7 +374,12 @@ namespace XrMusicViz.App
         void OnApplicationPause(bool paused)
         {
             if (!_ready) return;
-            if (paused) UserSettings.Save();
+            if (paused)
+            {
+                _ui?.ReleaseHarp();
+                _arcaneSynth.EndLiveInput();
+                UserSettings.Save();
+            }
             else if (_source is MicrophoneInput) _source.Start();   // recording stops in the background
         }
 

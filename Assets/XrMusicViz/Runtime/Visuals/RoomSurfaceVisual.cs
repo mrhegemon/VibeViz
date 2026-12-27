@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using UnityEngine;
+using UnityEngine.SceneManagement;
 using UnityEngine.XR.ARFoundation;
 using UnityEngine.XR.ARSubsystems;
 using XrMusicViz.Core;
@@ -18,6 +19,9 @@ namespace XrMusicViz.Visuals
         const float RebuildMetres = 0.08f;
 
         readonly List<SurfaceShow> _shows = new List<SurfaceShow>();
+        readonly List<GameObject> _roots = new List<GameObject>();
+        ARPlaneManager _planes;
+        float _retrySeconds;
         Material _material;
         bool _usingFallback;
 
@@ -28,10 +32,13 @@ namespace XrMusicViz.Visuals
         protected override void OnBuild()
         {
             _material = BarsKit.Owned("XrMusicViz/Bars", Context.BarMaterial);
+            _planes = Object.FindAnyObjectByType<ARPlaneManager>();
+            _retrySeconds = 0f;
         }
 
         protected override void OnTeardown()
         {
+            _planes = null;
             for (int i = 0; i < _shows.Count; i++) _shows[i].Release();
             _shows.Clear();
             if (_material != null)
@@ -46,7 +53,7 @@ namespace XrMusicViz.Visuals
             if (Root == null) return;
             Root.SetPositionAndRotation(Vector3.zero, Quaternion.identity);
 
-            ARPlaneManager manager = Object.FindFirstObjectByType<ARPlaneManager>();
+            ARPlaneManager manager = PlaneManager(dt);
             int live = 0;
             if (manager != null)
             {
@@ -73,6 +80,37 @@ namespace XrMusicViz.Visuals
 
             DropMissing(manager);
             Paint(features, palette);
+        }
+
+        ARPlaneManager PlaneManager(float dt)
+        {
+            if (_planes != null && _planes.isActiveAndEnabled) return _planes;
+
+            // PassthroughBootstrap attaches the manager to the main camera, possibly after Build.
+            Camera camera = Camera.main;
+            if (camera != null && camera.TryGetComponent(out _planes) && _planes.isActiveAndEnabled)
+                return _planes;
+
+            // Custom rigs can live elsewhere. Retry with reusable storage while showing stand-ins.
+            _retrySeconds -= dt;
+            if (_retrySeconds > 0f) return null;
+            _retrySeconds = 0.5f;
+            for (int i = 0; i < SceneManager.sceneCount; i++)
+            {
+                Scene scene = SceneManager.GetSceneAt(i);
+                if (!scene.isLoaded) continue;
+                scene.GetRootGameObjects(_roots);
+                foreach (GameObject root in _roots)
+                {
+                    var manager = root.GetComponentInChildren<ARPlaneManager>();
+                    if (manager == null || !manager.isActiveAndEnabled) continue;
+                    _planes = manager;
+                    break;
+                }
+                _roots.Clear();
+                if (_planes != null && _planes.isActiveAndEnabled) return _planes;
+            }
+            return null;
         }
 
         void ShowFallback()

@@ -475,6 +475,64 @@
     height: 34px;
 }
 
+/* Four bars, grouped into beats. The keys keep the dock's 44-point touch targets. */
+.xr-root .xr-synth-link {
+    padding: 0 10px;
+    color: rgb(147, 228, 216);
+}
+
+.xr-root .xr-pad-key,
+.xr-root .xr-loop-beat {
+    flex-grow: 1;
+    flex-basis: 0;
+}
+
+.xr-root .xr-loop-beat {
+    height: 5px;
+    margin: 1px 2px 9px;
+    background-color: rgb(58, 71, 94);
+    border-radius: 3px;
+}
+
+.xr-root .xr-loop-beat.xr-selected {
+    background-color: rgb(131, 255, 223);
+}
+
+.xr-root .xr-record {
+    color: rgb(255, 168, 171);
+    -unity-font-style: bold;
+}
+
+.xr-root .xr-record.xr-recording {
+    background-color: rgb(175, 49, 74);
+    color: white;
+}
+
+.xr-root .xr-pad-key:disabled {
+    opacity: 0.42;
+}
+
+.xr-root .xr-drum {
+    color: rgb(255, 199, 137);
+}
+
+.xr-root .xr-chord {
+    color: rgb(131, 241, 222);
+}
+
+.xr-root .xr-harp {
+    justify-content: center;
+    align-items: center;
+    min-height: 66px;
+    background-color: rgba(107, 104, 213, 0.25);
+    margin: 6px 2px 2px;
+    border-radius: 10px;
+}
+
+.xr-root .xr-harp.xr-selected {
+    background-color: rgba(135, 100, 235, 0.62);
+}
+
 /* ---- browser ---- */
 
 .xr-root .xr-scrim {

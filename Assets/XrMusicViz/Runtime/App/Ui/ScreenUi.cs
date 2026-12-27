@@ -12,7 +12,7 @@ namespace XrMusicViz.App.Ui
     /// transport and meters, a scene browser, source and look sheets, and a short message on changes.
     /// The dock fades away while nothing is touched.
     /// </summary>
-    public sealed class ScreenUi
+    public sealed partial class ScreenUi
     {
         const float HideAfterSeconds = 6f;
         const float ToastSeconds = 2.4f;
@@ -127,7 +127,7 @@ namespace XrMusicViz.App.Ui
 
         public bool BrowserOpen => _scrim != null && _scrim.style.display == DisplayStyle.Flex;
 
-        public bool SheetOpen => BrowserOpen || IsShown(_sourceSheet) || IsShown(_lookSheet) || IsShown(_helpSheet);
+        public bool SheetOpen => BrowserOpen || IsShown(_sourceSheet) || IsShown(_lookSheet) || IsShown(_helpSheet) || PadsOpen;
 
         public bool Explaining => IsShown(_helpSheet) && IsShown(_explanation);
 
@@ -171,6 +171,8 @@ namespace XrMusicViz.App.Ui
         public bool CloseSheets()
         {
             bool any = SheetOpen;
+            ReleaseHarp();
+            Show(_padsSheet, false);
             Show(_scrim, false);
             Show(_sourceSheet, false);
             Show(_lookSheet, false);
@@ -237,6 +239,7 @@ namespace XrMusicViz.App.Ui
             if (!_active || _root == null) return;
             if (Screen.width != _screenWidth || Screen.height != _screenHeight || Screen.safeArea != _safeArea) Layout();
             if (_revision != _state.Revision) Refresh();
+            if (PadsOpen) RefreshPads();
 
             // Meters move every frame; text only when it changes.
             SetMeter(0, _state.Bass);
@@ -304,6 +307,8 @@ namespace XrMusicViz.App.Ui
             _helpSheet = Sheet();
             _bottom.Add(_helpSheet);
             _sourceSheet = Sheet();
+            _padsSheet = Sheet();
+            _bottom.Add(_padsSheet);
             _lookSheet = Sheet();
             _bottom.Add(_sourceSheet);
             _bottom.Add(_lookSheet);
@@ -469,11 +474,12 @@ namespace XrMusicViz.App.Ui
             Text(button, "xr-caption").text = text;
         }
 
-        void AddHeader(VisualElement sheet, string title, string id)
+        void AddHeader(VisualElement sheet, string title, string id, Button action = null)
         {
             var header = Box("xr-row", false);
             header.AddToClassList("xr-header");
             Text(header, "xr-browser-title").text = title;
+            if (action != null) header.Add(action);
             Button close = IconButton(UiIcon.Kind.Close, () => CloseSheets());
             close.name = id + "-close";
             header.Add(close);
@@ -561,6 +567,8 @@ namespace XrMusicViz.App.Ui
                 "Drag to orbit and scroll to zoom. In creature scenes, right-drag to orbit.");
             Guide(UiIcon.Kind.Pulse, "Audio", _handheld ? "Tap the input to change sources. Play and pause control a track or the synth beat." :
                 "Space toggles playback. K opens the pads. Play with 1–8, and use Shift + J to change the groove.");
+            Guide(UiIcon.Kind.Pads, "Four-bar loop", _handheld ? "Open Audio input, then Synth pads. Record pads and harp, then overdub another layer." :
+                "K opens the deck. L starts or finishes a layer. Undo cancels a take or removes the last layer.");
             Guide(UiIcon.Kind.EyeOff, "Show controls", _handheld ? "Tap the scene to hide or show controls." : "Press H to hide or show controls. Esc closes a panel.");
             Guide(UiIcon.Kind.Sliders, "Reduce flashing", "In Look, set Feel to Calm to soften bright pulses.");
         }
@@ -711,7 +719,10 @@ namespace XrMusicViz.App.Ui
 
         void FillSources(VisualElement sheet)
         {
-            AddHeader(sheet, "Audio input", "source");
+            var pads = Plain(() => Send(UiCommandType.TogglePads), "xr-synth-link");
+            pads.name = "synth-pads";
+            pads.text = "Synth pads";
+            AddHeader(sheet, "Audio input", "source", pads);
             var scroll = new ScrollView(ScrollViewMode.Vertical) { horizontalScrollerVisibility = ScrollerVisibility.Hidden };
             sheet.Add(scroll);
             if (_state.CanOpenTrack)
@@ -899,6 +910,7 @@ namespace XrMusicViz.App.Ui
             _notice.text = _state.Notice;
 
             if (BrowserOpen) MarkTiles();
+            if (PadsOpen && source?.Kind != UiSourceKind.Synth) CloseSheets();
             if (IsShown(_sourceSheet))
             {
                 _sourceSheet.Query<Button>().ForEach(b =>

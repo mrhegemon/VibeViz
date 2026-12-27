@@ -28,7 +28,13 @@ namespace XrMusicViz.App.Ui
         Recenter,
         TogglePin,
         TogglePlacement,
-        OpenTrack
+        OpenTrack,
+        TogglePads,
+        StrikePad,
+        CycleGroove,
+        ToggleLoopRecording,
+        UndoLoop,
+        ClearLoop
     }
 
     public readonly struct UiCommand
@@ -80,6 +86,11 @@ namespace XrMusicViz.App.Ui
 
         public bool Paused;
         public bool CanOpenTrack;
+        public bool LoopRecording;
+        public bool HasLoop;
+        public bool CanUndoLoop;
+        public int LoopStep;
+        public string Groove;
 
         /// <summary>Track playback volume, 0..1.</summary>
         public float Volume = 0.8f;

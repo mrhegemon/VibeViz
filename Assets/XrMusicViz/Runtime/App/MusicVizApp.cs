@@ -371,7 +371,12 @@ namespace XrMusicViz.App
                 if (keyboard.tKey.wasPressedThisFrame) TogglePassthrough();
                 if (keyboard.spaceKey.wasPressedThisFrame) PlayPause();
                 if (keyboard.aKey.wasPressedThisFrame) Execute(new UiCommand(UiCommandType.ToggleAuto));
-                if (keyboard.kKey.wasPressedThisFrame) ToggleArcanePadsOverlay();
+                if (keyboard.kKey.wasPressedThisFrame) ToggleSynthDeck();
+                if (keyboard.lKey.wasPressedThisFrame)
+                {
+                    if (_ui != null ? !_ui.PadsOpen : !_padRig.Visible) ToggleSynthDeck();
+                    Execute(new UiCommand(UiCommandType.ToggleLoopRecording));
+                }
                 if (keyboard.jKey.wasPressedThisFrame)
                 {
                     if (keyboard.leftShiftKey.isPressed || keyboard.rightShiftKey.isPressed)
@@ -477,6 +482,16 @@ namespace XrMusicViz.App
             {
                 _arcaneSynth.SetBeatEnabled(true);
                 EnsureArcaneSynthSource();
+            }
+        }
+
+        void ToggleSynthDeck()
+        {
+            if (_ui == null) ToggleArcanePadsOverlay();
+            else
+            {
+                if (!_ui.PadsOpen) EnsureArcaneSynthSource();
+                _ui.TogglePads();
             }
         }
 
