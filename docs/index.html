@@ -45,7 +45,7 @@
             <a class="btn primary" id="launch" href="play.html?scene=mobius&amp;palette=synthwave"><svg class="icon" aria-hidden="true"><use href="assets/icons.svg#play"/></svg> Play live</a>
             <a class="btn" data-film href="media/vision-reel.mp4"><svg class="icon" aria-hidden="true"><use href="assets/icons.svg#film"/></svg> Watch trailer</a>
           </div>
-          <a class="text-link quest-shortcut" href="#quest"><svg class="icon" aria-hidden="true"><use href="assets/icons.svg#headset"/></svg> Get the Quest 3 app</a>
+          <a class="text-link download-shortcut" href="#downloads"><svg class="icon" aria-hidden="true"><use href="assets/icons.svg#download"/></svg> Download for Quest 3 &amp; Linux</a>
         </div>
         <div class="demo" aria-label="Scene preview" role="group">
           <div class="art">
@@ -98,19 +98,33 @@
         </a>
       </div>
     </section>
-    <section class="wrap section" id="quest">
+    <section class="wrap section" id="downloads" aria-labelledby="download-title">
+      <h2 id="download-title">Native downloads</h2>
+      <p class="download-intro">Layer drums, chords and Air Harp in the four-bar looper. Explore all 80 scenes and tap <strong>?</strong> to see how each one responds to sound.</p>
+      <div class="platforms">
+        <div id="quest">
+          <h3><svg class="icon" aria-hidden="true"><use href="assets/icons.svg#headset"/></svg> Quest 3</h3>
+          <p id="quest-details">Build 4 · ARM64 · 39 MB</p>
+          <p>Debug-signed for sideloading in Developer Mode. Tested offline only.</p>
+          <a class="btn primary" href="https://github.com/mrhegemon/VibeViz/releases/download/quest-build-4/VibeVision-Quest3-Looper-v4-DebugSigned.apk" aria-describedby="quest-details"><svg class="icon" aria-hidden="true"><use href="assets/icons.svg#download"/></svg> Download Quest 3 APK</a>
+        </div>
+        <div id="linux">
+          <h3><svg class="icon" aria-hidden="true"><use href="assets/icons.svg#desktop"/></svg> Linux preview</h3>
+          <p id="linux-details">x86-64 · tar.gz · 40 MB</p>
+          <p>Extract the archive and run <code>./Play</code> in the folder. Press <strong>K</strong> to open the pads and <strong>L</strong> to record.</p>
+          <a class="btn primary" href="https://github.com/mrhegemon/VibeViz/releases/download/quest-build-4/VibeVision-Phase5-Linux-x86_64.tar.gz" aria-describedby="linux-details"><svg class="icon" aria-hidden="true"><use href="assets/icons.svg#download"/></svg> Download Linux preview</a>
+        </div>
+      </div>
+      <div class="download-links">
+        <a href="https://github.com/mrhegemon/VibeViz/releases/tag/quest-build-4">Release notes &amp; installation</a>
+        <a href="https://github.com/mrhegemon/VibeViz/releases/download/quest-build-4/SHA256SUMS">SHA-256 checksums</a>
+        <a href="https://polyformproject.org/licenses/noncommercial/1.0.0/">Noncommercial license</a>
+      </div>
+    </section>
+    <section class="wrap section">
       <div class="section-title">
         <h2>In the headset</h2>
         <a href="guide.html#native">XR controls <svg class="icon" aria-hidden="true"><use href="assets/icons.svg#arrow"/></svg></a>
-      </div>
-      <div class="quest-release">
-        <div>
-          <p>Explore all 80 scenes on Quest 3. Select <strong>?</strong> beside the scene title to see how the music shapes each visual.</p>
-          <p id="quest-details">Build 3 · 39 MB · Debug-signed for sideloading · Tested offline only</p>
-          <a href="https://github.com/mrhegemon/VibeViz/releases/tag/quest-build-3">Install instructions and checksum</a>
-          <a href="https://polyformproject.org/licenses/noncommercial/1.0.0/">Noncommercial license</a>
-        </div>
-        <a class="btn primary" href="https://github.com/mrhegemon/VibeViz/releases/download/quest-build-3/VibeVision-Quest3-Explain-v3-DebugSigned.apk" aria-describedby="quest-details"><svg class="icon" aria-hidden="true"><use href="assets/icons.svg#download"/></svg> Download Quest 3 APK</a>
       </div>
       <p class="aside">These Unity and Meta XR Simulator previews contain flashing light.</p>
       <div class="films">

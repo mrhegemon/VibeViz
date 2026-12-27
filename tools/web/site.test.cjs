@@ -22,25 +22,40 @@ function silence() {
   return wav;
 }
 
+function observeAudio() {
+  window.AudioContext = class extends AudioContext {
+    constructor(...args) { super(...args); window.audioStarted = true; }
+  };
+}
+
 (async () => {
   const browser = await chromium.launch({headless: true});
   try {
-    const context = await browser.newContext({serviceWorkers:'block', reducedMotion:'reduce'});
-    const page = await context.newPage();
-    page.setDefaultTimeout(4500);
     const errors = [];
-    page.on('pageerror', e => { errors.push(e.message); console.error(e.message); });
     const missing = new Set();
-    await context.route('**/*', async route => {
-      const url = route.request().url();
-      if (!url.startsWith(base)) { errors.push('Blocked ' + url); return route.abort(); }
-      const file = path.resolve(root, url.substring(base.length).split(/[?#]/)[0]);
-      if (!file.startsWith(root) || !fs.existsSync(file)) { missing.add(url); return route.fulfill({status:404,body:'Not found'}); }
-      return route.fulfill({path:file});
-    });
+    async function localContext(reducedMotion) {
+      const context = await browser.newContext({serviceWorkers:'block', reducedMotion});
+      context.setDefaultTimeout(4500);
+      context.on('page', tab => tab.on('pageerror', e => { errors.push(e.message); console.error(e.message); }));
+      await context.addInitScript(() => {
+        Object.defineProperty(navigator, 'mediaDevices', {value:{getUserMedia: async () => {
+          window.micRequested = true;
+          throw new DOMException('Simulated denial', 'NotAllowedError');
+        }}});
+      });
+      await context.route('**/*', async route => {
+        const url = route.request().url();
+        if (!url.startsWith(base)) { errors.push('Blocked ' + url); return route.abort(); }
+        const file = path.resolve(root, url.substring(base.length).split(/[?#]/)[0]);
+        if (!file.startsWith(root) || !fs.existsSync(file)) { missing.add(url); return route.fulfill({status:404,body:'Not found'}); }
+        return route.fulfill({path:file});
+      });
+      return context;
+    }
+    const context = await localContext('reduce');
+    const page = await context.newPage();
     await page.addInitScript(() => {
       localStorage.setItem('vibevision.web.prefs', JSON.stringify({scene:4, palette:1, feel:2}));
-      Object.defineProperty(navigator, 'mediaDevices', {value:{getUserMedia: async () => {throw new DOMException('Simulated denial', 'NotAllowedError')}}});
     });
     const text = id => page.locator('#'+id).textContent();
     const focused = () => page.evaluate(() => document.activeElement.id);
@@ -63,21 +78,32 @@ function silence() {
     }
     await page.goto(base+'index.html');
     const releaseBase = 'https://github.com/mrhegemon/VibeViz/releases/';
-    const questDownload = page.getByRole('link', {name:'Download Quest 3 APK'});
-    assert.equal(await questDownload.getAttribute('href'),
-      releaseBase+'download/quest-build-3/VibeVision-Quest3-Explain-v3-DebugSigned.apk');
-    assert.equal(await page.getByRole('link', {name:'Install instructions and checksum'}).getAttribute('href'),
-      releaseBase+'tag/quest-build-3');
-    assert.match(await text('quest-details'), /Debug-signed.*offline/i);
-    for (const width of [320,768,1440]) {
-      await page.setViewportSize({width,height:800});
-      await page.getByRole('link', {name:'Get the Quest 3 app'}).click();
-      assert.equal(page.url(),base+'index.html#quest');
-      const box = await questDownload.boundingBox();
-      assert(box && box.x>=0 && box.x+box.width<=width && box.y>=0 && box.y+box.height<=800 && box.height>=44,
-        'Quest APK must be visible and tappable at '+width);
+    const assetBase = releaseBase+'download/quest-build-4/';
+    const downloads = [
+      ['quest','Download Quest 3 APK','VibeVision-Quest3-Looper-v4-DebugSigned.apk'],
+      ['linux','Download Linux preview','VibeVision-Phase5-Linux-x86_64.tar.gz']
+    ];
+    for (const [id,name,file] of downloads) {
+      const link = page.locator('#'+id).getByRole('link', {name});
+      assert.equal(await link.getAttribute('href'), assetBase+file);
+      assert.equal(await link.getAttribute('aria-describedby'), id+'-details');
     }
-    console.log('OK Quest 3 download, release notes and responsive shortcut');
+    assert.equal(await page.getByRole('link', {name:'Release notes & installation'}).getAttribute('href'),
+      releaseBase+'tag/quest-build-4');
+    assert.equal(await page.getByRole('link', {name:'SHA-256 checksums'}).getAttribute('href'), assetBase+'SHA256SUMS');
+    assert.match(await text('quest'), /Build 4.*Debug-signed.*offline/is);
+    assert.match(await text('linux'), /x86-64.*\.\/Play/s);
+    for (const width of [320,580,768,1440]) {
+      await page.setViewportSize({width,height:800});
+      await page.getByRole('link', {name:'Download for Quest 3 & Linux'}).click();
+      assert.equal(page.url(),base+'index.html#downloads');
+      for (const [,name] of downloads) {
+        const box = await page.getByRole('link', {name}).boundingBox();
+        assert(box && box.x>=0 && box.x+box.width<=width && box.y>=0 && box.y+box.height<=800 && box.height>=44,
+          name+' must be visible and tappable at '+width);
+      }
+    }
+    console.log('OK Quest 3 and Linux downloads, release notes, checksums and responsive shortcut');
     await page.goto(base+'index.html');
     await page.waitForSelector('.art.ready');
     const {EXPLANATIONS:previewData} = await import('../../docs/web/explanations.js');
@@ -279,20 +305,19 @@ function silence() {
     console.log('OK player buttons fit and have 44px targets in portrait, landscape and desktop layouts');
 
     // Leave the existing launch checks independent of the saved library and clipboard stubs.
+    await page.addInitScript(observeAudio);
     await page.addInitScript(() => {
-      window.AudioContext = class extends AudioContext {
-        constructor(...args) { super(...args); window.audioStarted = true; }
-      };
       Object.defineProperty(navigator, 'clipboard', {value:{writeText: async link => {
         if (!window.allowCopy) throw new DOMException('Simulated denial', 'NotAllowedError');
         window.copied = link;
       }}});
     });
-    const checkSet = async () => {
-      assert.equal(await text('sceneName'),'Vinyl Grooves');
-      assert.equal(await text('paletteName'),'Aurora');
-      assert.equal(await text('feelName'),'Calm');
-      assert.equal(await text('btnGroove'),'Breakbeat');
+    const library = (tab = page) => tab.evaluate(() => JSON.parse(localStorage.getItem('vibevision.web.sets.v1')));
+    const checkSet = async (tab = page) => {
+      assert.equal(await tab.textContent('#sceneName'),'Vinyl Grooves');
+      assert.equal(await tab.textContent('#paletteName'),'Aurora');
+      assert.equal(await tab.textContent('#feelName'),'Calm');
+      assert.equal(await tab.textContent('#btnGroove'),'Breakbeat');
     };
     await page.setViewportSize({width:320,height:630});
     await page.goto(base+'play.html?scene=laser&palette=ember&feel=normal&groove=house&token=private#secret');
@@ -328,7 +353,8 @@ function silence() {
     await page.click('#btnSets');
     await page.evaluate(() => { window.allowCopy = true; });
     await row.locator('.copy-set').click();
-    assert.equal(await page.evaluate(() => window.copied),link);
+    const copied = await page.evaluate(() => window.copied);
+    assert.equal(copied,link);
     assert.equal(await text('sceneName'),'Laser Hall');
     await row.locator('.load-set').click();
     await page.waitForSelector('#setsDialog[open]',{state:'hidden'});
@@ -336,6 +362,52 @@ function silence() {
     assert.equal(await text('npTitle'),'private');
     assert.equal(await text('btnPlayPause'),'Play');
     assert.equal(await page.getAttribute('#btnAuto','aria-pressed'),'false');
+
+    // A second listener receives only the copied URL. Calm differs from this profile's default.
+    const senderSets = await library();
+    const listener = await localContext('no-preference');
+    await listener.addInitScript(observeAudio);
+    const checkSilentSet = async tab => {
+      await checkSet(tab);
+      assert.equal(await tab.textContent('#npTitle'),'Arcane Synth');
+      assert(await tab.isVisible('#btnStart'));
+      assert(!await tab.evaluate(() => window.audioStarted || window.micRequested));
+    };
+    const visitor = await listener.newPage();
+    await visitor.goto(copied);
+    await checkSilentSet(visitor);
+    assert.equal(await library(visitor),null);
+    await visitor.click('#btnSets');
+    assert(await visitor.isVisible('#emptySets'));
+    assert.equal(await visitor.inputValue('#setName'),'');
+    await visitor.fill('#setName','My copy');
+    await visitor.click('#saveSet');
+    assert.deepEqual(await library(visitor),[{name:'My copy',scene:'vinyl',palette:'aurora',feel:'calm',groove:'breakbeat'}]);
+    // Change all four preferences so none can mask a broken load from the saved library.
+    for (const [field,value] of Object.entries({Scene:'laser',Palette:'ember',Feel:'live',Groove:'house'})) {
+      await visitor.selectOption('#set'+field,value);
+    }
+    assert(!await visitor.evaluate(() => window.audioStarted || window.micRequested));
+    await visitor.close();
+
+    const returning = await listener.newPage();
+    await returning.goto(base+'play.html');
+    assert.equal(await returning.textContent('#sceneName'),'Laser Hall');
+    assert.equal(await returning.textContent('#paletteName'),'Ember');
+    assert.equal(await returning.textContent('#feelName'),'Live');
+    assert.equal(await returning.textContent('#btnGroove'),'House');
+    await returning.click('#btnSets');
+    await returning.getByRole('button',{name:/^Load My copy/}).click();
+    await checkSilentSet(returning);
+    await returning.click('#btnStart');
+    assert(await returning.evaluate(() => window.audioStarted && !window.micRequested));
+    assert.match(await returning.getAttribute('#npTitle','title'),/Breakbeat/);
+    await listener.close();
+    assert.deepEqual(await library(),senderSets);
+    await checkSet();
+    assert.equal(await text('npTitle'),'private');
+    assert.equal(await text('btnPlayPause'),'Play');
+    console.log('OK copied set replays silently, saves and reopens in an independent listener profile');
 
     // An unseeded tab inherits the loaded set. The fixture tab re-seeds conflicting preferences.
     const fresh = await context.newPage();
@@ -372,7 +444,6 @@ function silence() {
       });
       assert(fit, 'Clipped set controls or status at '+width+'×'+height);
     }
-    const library = () => page.evaluate(() => JSON.parse(localStorage.getItem('vibevision.web.sets.v1')));
     await page.selectOption('#setGroove','ambient');
     await page.fill('#setName','  night <mix>  ');
     await key('Enter');

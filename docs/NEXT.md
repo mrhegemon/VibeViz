@@ -49,3 +49,29 @@ Start with one current Quest build and one phone. Record device, OS, commit, fra
 The browser player now supports [saved sets and shareable links](guide.html#sets). It stores named sets locally. Links reproduce the scene, palette, intensity and synth groove without including the name, audio or file paths.
 
 The moderated test is still pending. Check whether a new listener can start a scene, save a set, switch audio and reopen the set without instructions. Verify that a second listener can open the link and reproduce all four settings. Profiling on a worn headset is still pending before expanding WebXR beyond its single view. Defer shared rooms until one device can replay the same set reliably.
+
+The [browser test](../tools/web/site.test.cjs) now opens a copied link in a separate, empty browser profile. It checks silent entry, all four controls, isolation from the sender’s paused file and set library, and the recipient’s ability to save and reopen the set after changing all four preferences. Observing two people attempt the task remains a separate usability check.
+
+## 5. Play and layer a four-bar loop
+
+The first item on the [instrument roadmap](VR-INSTRUMENTS.md#four-bar-looper) is available in [Quest 3 build 4 and the Linux preview](releases.md). Open **Audio input → Synth pads** or press **K** on desktop. Select **Record**, play a few pads or drag across the Air Harp, and wait for the pattern to repeat. Try **Overdub**, **Undo** and **Clear**. On a headset the same controls sit below the floating pads.
+
+The loop stores musical events for this session. It does not capture audio, persist across launches or travel in a browser set link.
+
+### What the offline checks establish
+
+- The [audio checks](../tools/PromoAudioChecks/PerformanceLoopChecks.cs) compare replay with manually triggered input on all four grooves at 44.1 and 48 kHz. The loop shares the synth’s sample clock. Changing callback size from 127 to 2,048 frames produced identical samples. The warmed recording, overdub and playback check measured zero managed bytes over 1,440,000 stereo frames on .NET 8.
+- Unity tests cover touches, ray pinches, held inputs, accidental slides toward Clear and an overdub that crosses the end of a loop. The Linux development player passed 38 desktop and 36 portrait input checks with simulated mouse and keyboard input. The packaged Linux player also recorded and replayed a pad hit on a virtual display.
+- The [optional scene sweep](../README.md#tests) exposed one managed allocation per update in Room Surfaces. After caching the plane manager, the calibrated profiler counted zero main-thread allocation events in the measured update method across 80 scenes and 48,000 ticks. These measurements exclude drawing, tracking and the rest of the Unity frame.
+
+### Remaining work in priority order
+
+| Where | Next check | Evidence to collect |
+| --- | --- | --- |
+| Quest 3 | Play a complete loop seated and standing, switch hands or controllers and interrupt a take with the system menu. Test the [gesture checklist](ui/current.md#test-evidence-and-device-checks), Explain, passthrough and recovery. | Build and OS, missed or duplicate inputs, reach, jitter, stuck notes, speaker-to-display delay and frame-time percentiles over the full scene tour. |
+| Phone | Test camera placement and plane acquisition in Room Surfaces, deny and retry microphone access, import a local file, then record and clear a layer by touch. | Device, OS, permission behavior, real touch targets and what happens on resume. |
+| Two listeners | Ask one person to create a set while playing a private file and send a link. Have the other reopen it, describe the settings and keep their own copy. Avoid hints on the first attempt. | Which actions required help, whether audio started unexpectedly and whether the two sets match. |
+| Development machine | Prototype the optional four-lane step editor against the same clock. Keep the groove presets intact and test edits at the loop boundary. | Offline playback and input tests. Verify physical reach before expanding the headset panel. |
+| Release | Recheck the pinned Unity toolchain, store signing, permissions, Apple exports, device results and the [recording history](LICENSING.md). | [Submission checklist](store/release.md) for each target. The local debug signature is for sideloading. |
+
+Haptics and real-surface pad placement need device testing. MIDI and OSC remain optional. Shared rooms and more immersive browser scenes remain deferred pending the checks in phase 4.

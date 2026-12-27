@@ -29,6 +29,10 @@ Point at a button to see its hint, then pinch or pull a trigger. At close range,
 
 ## Native desktop and phone
 
+![The Linux preview playing a four-bar loop](images/linux-looper.png)
+
+Open **Audio input → Synth pads** or press **K**. **Record** starts the beat and captures up to four bars. Press **L** to start or finish a take from the keyboard. Play the pads or drag across the Air Harp for pitch and up for brightness. See [overdubbing and undo](../VR-INSTRUMENTS.md#four-bar-looper).
+
 Select the scene thumbnail or name to browse all 80 previews. A check marks the current scene and audio input. Play controls the synth beat or the current file. The speaker button restores the previous volume after mute. Phones use their hardware volume buttons. Open **Look** to adjust colors and intensity. The question mark opens **This scene**. Leave it open during Auto to follow the changes or select **Controls** to review the gestures.
 
 On a phone, tap the scene to hide or restore the dock. Drag to orbit and pinch to zoom outside AR. In creature scenes a drag touches the creatures. In AR, walk around or choose **Look → Recenter**. On desktop, hover for shortcut hints or see the [full keyboard list](../../README.md#controls).

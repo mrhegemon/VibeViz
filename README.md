@@ -2,7 +2,7 @@
 
 ![Vibe Vision — See your sound](docs/media/vibe-vision.jpg)
 
-**[Explore the site](https://mrhegemon.github.io/VibeViz/) · [Play in the browser](https://mrhegemon.github.io/VibeViz/play.html) · [Quest 3 download](https://github.com/mrhegemon/VibeViz/releases/tag/quest-build-3) · [Project review and roadmap](docs/NEXT.md)**
+**[Explore the site](https://mrhegemon.github.io/VibeViz/) · [Play in the browser](https://mrhegemon.github.io/VibeViz/play.html) · [Quest 3 and Linux downloads](https://github.com/mrhegemon/VibeViz/releases/tag/quest-build-4) · [Project review and roadmap](docs/NEXT.md)**
 
 Vibe Vision turns music into 3D visuals and lets you play an instrument inside them. The browser player has 12 scenes, six palettes and a separate immersive WebXR particle view. The native Unity app has 80 scenes in six groups, including Room Surfaces, which places spectrum bars on detected floors, tables and walls.
 
@@ -26,7 +26,7 @@ The [landscape trailer](docs/media/vision-reel.mp4) (21.43 s) and [vertical cut]
 
 ## Native Unity app
 
-[Quest 3 build 3 with Explain Mode](docs/releases.md) is available as a 39 MB debug-signed APK for sideloading. It passed offline checks and still needs testing on a headset. Select **?** beside the scene title to see how each of the 80 scenes reacts to sound.
+[Quest 3 build 4](https://github.com/mrhegemon/VibeViz/releases/download/quest-build-4/VibeVision-Quest3-Looper-v4-DebugSigned.apk) and the [Linux x86-64 preview](https://github.com/mrhegemon/VibeViz/releases/download/quest-build-4/VibeVision-Phase5-Linux-x86_64.tar.gz) include the four-bar looper and Explain Mode. The APK is debug-signed for sideloading and still needs testing on a headset. See [installation and checksums](docs/releases.md). Select **?** beside the scene title to see how each of the 80 scenes reacts to sound.
 
 ![Doctor Strange Eldritch hand mandalas and braided two-hand scaling tether over Mobius Ridge](docs/assets/arcane-tether.png)
 
@@ -94,9 +94,16 @@ The dock fades away after 6 seconds without mouse movement and returns when you 
 | `Esc` | Close the open panel |
 | `G` | Pin or unpin the stage (headset and AR) |
 | `T` | Switch between passthrough and the Solid backdrop (headset and AR) |
-| `K` | Show or hide the 3D Arcane Sound Pad deck &amp; World HUD |
+| `K` | Open or close the synth deck |
+| `L` | Start or finish a four-bar loop or overdub |
 | `J` / `Shift+J` | Toggle the 16-step Beat Generator / cycle groove (`House`, `Synthwave`, `Breakbeat`, `Ambient`) |
 | `1`–`8` | Strike the 8 Arcane Sound Pads (`1–4` drums, `5–8` scale-locked synth chords) |
+
+### Four-bar looper
+
+Open **Audio input → Synth pads** on screen or **Pads** in the headset. Press **Record**, play pads or drag across the Air Harp, then listen as the four bars repeat. Choose **Overdub** to add another layer. **Undo** cancels the current take or removes the last layer. **Clear** empties the loop. Closing the deck keeps it playing. The loop lasts for this app session.
+
+See [loop timing and controls](docs/VR-INSTRUMENTS.md#four-bar-looper).
 
 The scene browser filters by group (All, Spectrum, Waves, Light, Fractals, Creatures, Mobiles) and has a shuffle button. The arrow keys ignore the filter and step through all 80 scenes.
 
@@ -204,7 +211,7 @@ dotnet run --project tools/PlayerChecks
 dotnet run --project tools/PromoAudioChecks -c Release
 ```
 
-These checks cover the catalog and thumbnails, HUD, placement, manifests, audio policy, simulation and analysis. PlayerChecks parses platform-specific C# branches. PromoAudioChecks compares two generated WAVs, including a run with extra callbacks and reads. Run the final package scan described in [Licensing](docs/LICENSING.md) after signing.
+These checks cover the catalog and thumbnails, HUD, placement, manifests, audio policy, simulation and analysis. PlayerChecks parses platform-specific C# branches. PromoAudioChecks compares two generated WAVs, including a run with extra callbacks and reads. It also compares the looper with manual input across all four grooves, two sample rates and two audio buffer sizes. Run the final package scan described in [Licensing](docs/LICENSING.md) after signing.
 
 Unity EditMode tests cover the audio inputs, FFT, beat detector, shader compilation and simulations. PlayMode runs the real app, exercises synth and silent selection and visits every visual. Run both with graphics enabled for the rendering tests.
 
@@ -215,6 +222,8 @@ Unity EditMode tests cover the audio inputs, FFT, beat detector, shader compilat
 ```bash
 /Applications/Unity/Hub/Editor/6000.3.14f1/Unity.app/Contents/MacOS/Unity -batchmode -projectPath . -runTests -testPlatform PlayMode -testResults play.xml -logFile play.log
 ```
+
+Add `-visualSweepCsv /absolute/path/visual-sweep.csv` to the PlayMode command to measure each scene after 90 warm-up ticks. Each row summarizes 600 calls to the scene's update function, including CPU time percentiles and main-thread allocation events. Empty allocation fields indicate an unavailable counter. These synthetic updates exclude rendering, headset tracking and audio output.
 
 A development desktop player can drive its own on-screen controls with a virtual mouse and keyboard. It sets its own window size, logs `UI-SELFTEST PASS` with the number of checks and exits with 0 when every check passed. On a failed check it logs `UI-SELFTEST FAIL` and exits with 1. It exists only in development players and the editor, it fails on a headset surface because no on-screen controls are built there, and it does not cover touch:
 
@@ -283,7 +292,7 @@ Microphone and system audio are analysed on the device. The last four seconds si
 
 In phone AR the camera image is drawn behind the scene. The app does not read camera frames in code or send them anywhere, and ARCore and ARKit use the camera for tracking. The screenshot switches (`-uiCapture`, `-captureDir`, an Android intent extra and a `ui-capture.request` file) save screen images to disk, and in AR those include the camera view.
 
-On Android and Quest, system audio goes through Android's own capture prompt. On macOS it comes from a virtual input device that you install. The inspected Quest 3 build 3 manifest includes microphone, audio settings, media projection, notifications, Bluetooth, internet, OpenXR and hand tracking permissions. The Unity clip loader uses UnityWebRequest for local files. Development builds can also list the build machine's IP addresses in `boot.config` and accept Unity profiler and debugger connections. The published APK has development mode disabled.
+On Android and Quest, system audio goes through Android's own capture prompt. On macOS it comes from a virtual input device that you install. The inspected Quest 3 build 4 manifest includes microphone, audio settings, media projection, notifications, Bluetooth, internet, OpenXR and hand tracking permissions. The Unity clip loader uses UnityWebRequest for local files. Development builds can also list the build machine's IP addresses in `boot.config` and accept Unity profiler and debugger connections. The published APK has development mode disabled.
 
 ## Music and licence
 

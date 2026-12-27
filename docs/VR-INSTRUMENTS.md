@@ -27,7 +27,7 @@ Most XR visualizers are passive receivers (mic, local files, or radio). Adding l
 
 ### 2. Floating 3D Spatial Sound Pad Deck (`Assets/XrMusicViz/Runtime/App/Hands/ArcanePadRig.cs`)
 - Anchors ergonomically in a **gentle curved semi-circle** directly below the World HUD (tilted toward the wrists to prevent shoulder fatigue).
-- Supports **direct fingertip/controller strikes**, **far aim-ray pinch triggering**, and **desktop keys `1`–`8`** (`K` toggles the 3D pad deck, `J` toggles the Beat Generator, `Shift+J` cycles Groove).
+- Supports direct fingertip and controller strikes, far aim and pinch, and desktop keys `1`–`8`. Press `K` for the deck, `J` for the beat or `Shift+J` to cycle grooves.
 - Displays a live **16-step LED sequencer arc** along the top edge and fires expanding golden shockwave rings + ember bursts on every hit.
 
 ### 3. Hand and controller input
@@ -42,8 +42,22 @@ The native player samples the left and right sides independently. Each side uses
 
 A pinch stays with its starting target until release. Interruption cancels a gesture. Test reach, latency and recovery on a physical headset before claiming tracking quality for that device.
 
-## Next-Phase Roadmap for VR Instruments
-1. **4-Bar Live Overdub Looper:** record pad strikes and Air Harp melodies quantized to the 16-step Beat Generator grid with Undo/Clear buttons on the deck.
-2. **Spatial Step-Sequencer Matrix:** optional expandable 4×16 floating rune grid to toggle individual kick/snare/hat/bass steps by poking them in mid-air.
-3. **Quest Controller Haptics & Passthrough Drum Placement:** pulse `InputDevice.SendHapticImpulse` proportional to strike velocity and allow pinning individual sound pads onto real room tables via MRUK `Room Surfaces`.
-4. **MIDI / OSC Bridge:** optional BLE-MIDI or network OSC output so Quest hand gestures can also drive external DAWs (Ableton / Logic).
+## Four-bar looper
+
+The native Unity player now has one loop per session. On a headset choose **Pads**. On a flat screen choose **Audio input → Synth pads** or press **K**. The deck switches to Arcane Synth.
+
+1. Choose **Record** or press **L**. This also starts the beat if paused. Play any of the eight pads. Play the Air Harp with a steady right pinch on a headset or drag across the on-screen strip for pitch and up for brightness.
+2. Listen as the loop repeats after four bars. **Finish** or **L** closes the take early and leaves the remaining steps empty. A second pass can start anywhere in the cycle.
+3. Choose **Overdub** to add a layer while the existing pattern plays. **Undo** cancels a take in progress or removes the most recent completed layer. An empty take leaves the previous undo available. **Clear** removes the entire loop and its undo history.
+
+### Timing and storage
+
+The synth sounds live inputs immediately. The [loop](../Assets/XrMusicViz/Core/PerformanceLoop.cs) stores events on the next sixteenth note, with 16 steps per bar. A pad can play once per step at the most recent recorded velocity. Different pads can share a step. The harp has one voice. Your live gesture takes priority, and a new harp pass replaces only the steps you play. The clock follows groove changes and advances inside the audio callback.
+
+Closing the deck leaves playback running. Pausing the beat or switching sources finishes the take and freezes the loop. Returning to the synth resumes it. The loop contains pad and harp settings in memory only. It disappears on exit and stays separate from browser sets, files and microphone audio.
+
+## Remaining instrument roadmap
+
+1. Add an optional four-row, 16-step editor for kick, snare, hi-hat and bass.
+2. Test controller haptics based on strike velocity and allow players to place pads on detected surfaces.
+3. Explore optional BLE-MIDI and network OSC output for external instruments.
