@@ -218,6 +218,7 @@ namespace XrMusicViz.EditorTools
                     foreach (PlatformIcon icon in icons)
                     {
                         if (target == NamedBuildTarget.iOS) icon.SetTexture(square);
+                        else if (icon.minLayerCount == 3) icon.SetTextures(back, front, front); // Reuse foreground alpha for monochrome Android icons.
                         else if (icon.maxLayerCount > 1) icon.SetTextures(back, front);   // Android adaptive
                         else icon.SetTexture(kind.ToString().Contains("Round") ? round : legacy);
                     }
