@@ -78,21 +78,21 @@ function observeAudio() {
     }
     await page.goto(base+'index.html');
     const releaseBase = 'https://github.com/mrhegemon/VibeViz/releases/';
-    const assetBase = releaseBase+'download/quest-build-4/';
     const downloads = [
-      ['quest','Download Quest 3 APK','VibeVision-Quest3-Looper-v4-DebugSigned.apk'],
-      ['linux','Download Linux preview','VibeVision-Phase5-Linux-x86_64.tar.gz']
+      ['quest','Download Quest 3 APK','quest-build-4','VibeVision-Quest3-Looper-v4-DebugSigned.apk'],
+      ['linux','Download Linux preview','linux-phase-6','VibeVision-Phase6-Linux-x86_64.tar.gz']
     ];
-    for (const [id,name,file] of downloads) {
-      const link = page.locator('#'+id).getByRole('link', {name});
+    for (const [id,name,tag,file] of downloads) {
+      const card = page.locator('#'+id);
+      const assetBase = releaseBase+'download/'+tag+'/';
+      const link = card.getByRole('link', {name});
       assert.equal(await link.getAttribute('href'), assetBase+file);
       assert.equal(await link.getAttribute('aria-describedby'), id+'-details');
+      assert.equal(await card.getByRole('link', {name:/release notes/i}).getAttribute('href'), releaseBase+'tag/'+tag);
+      assert.equal(await card.getByRole('link', {name:/SHA-256/}).getAttribute('href'), assetBase+'SHA256SUMS');
     }
-    assert.equal(await page.getByRole('link', {name:'Release notes & installation'}).getAttribute('href'),
-      releaseBase+'tag/quest-build-4');
-    assert.equal(await page.getByRole('link', {name:'SHA-256 checksums'}).getAttribute('href'), assetBase+'SHA256SUMS');
     assert.match(await text('quest'), /Build 4.*Debug-signed.*offline/is);
-    assert.match(await text('linux'), /x86-64.*\.\/Play/s);
+    assert.match(await text('linux'), /Phase 6.*x86-64.*\.\/Play.*16-step/s);
     for (const width of [320,580,768,1440]) {
       await page.setViewportSize({width,height:800});
       await page.getByRole('link', {name:'Download for Quest 3 & Linux'}).click();
@@ -103,7 +103,13 @@ function observeAudio() {
           name+' must be visible and tappable at '+width);
       }
     }
-    console.log('OK Quest 3 and Linux downloads, release notes, checksums and responsive shortcut');
+    await page.getByRole('link', {name:'Linux beat editor guide'}).click();
+    assert.equal(page.url(),base+'guide.html#beat-editor');
+    assert.match(await text('beat-editor'), /Press E.*step 16/s);
+    assert.equal(await page.getByRole('link', {name:'Linux release notes'}).getAttribute('href'),
+      releaseBase+'tag/linux-phase-6');
+    await page.locator('img[src="ui/images/beat-editor.png"]').evaluate(img => img.decode());
+    console.log('OK Quest 3 and Linux downloads, separate notes and checksums, responsive shortcut and beat editor guide');
     await page.goto(base+'index.html');
     await page.waitForSelector('.art.ready');
     const {EXPLANATIONS:previewData} = await import('../../docs/web/explanations.js');

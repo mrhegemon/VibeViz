@@ -6,7 +6,7 @@ The Unity player has 80 scenes. The browser player has 12 scenes and a separate 
 
 ![Camera-aligned Unity preview of the headset controls](images/controls-preview.png)
 
-The upper right shows the input detected on each side. A tracked hand takes precedence on that side, with an independently tracked controller as a fallback. The current scene and audio source sit above the controls. The three bars show bass, mids and treble. The tempo is an estimate.
+The upper right shows the input detected on each side. A tracked hand takes precedence on that side, with an independently tracked controller as a fallback. The current scene and audio source sit above the controls. The three bars show bass, mids and treble. Quest build 4 shows an estimate. The updated source uses the exact synth tempo and estimates other inputs.
 
 | Controls | What to do |
 | --- | --- |
@@ -33,6 +33,10 @@ Point at a button to see its hint, then pinch or pull a trigger. At close range,
 
 Open **Audio input → Synth pads** or press **K**. **Record** starts the beat and captures up to four bars. Press **L** to start or finish a take from the keyboard. Play the pads or drag across the Air Harp for pitch and up for brightness. See [overdubbing and undo](../VR-INSTRUMENTS.md#four-bar-looper).
 
+![The Linux preview with an added kick on step 16 while a recorded loop plays](images/beat-editor.png)
+
+In the [Phase 6 Linux preview](../releases.md), choose **Edit beat** on the deck or press **E** to open the [beat editor](../VR-INSTRUMENTS.md#beat-editor). On a phone the numbered ranges switch between groups of four or eight steps. Short screens place play and pause in the header. **Pads** returns to the looper. The headset still uses the floating deck.
+
 Select the scene thumbnail or name to browse all 80 previews. A check marks the current scene and audio input. Play controls the synth beat or the current file. The speaker button restores the previous volume after mute. Phones use their hardware volume buttons. Open **Look** to adjust colors and intensity. The question mark opens **This scene**. Leave it open during Auto to follow the changes or select **Controls** to review the gestures.
 
 On a phone, tap the scene to hide or restore the dock. Drag to orbit and pinch to zoom outside AR. In creature scenes a drag touches the creatures. In AR, walk around or choose **Look → Recenter**. On desktop, hover for shortcut hints or see the [full keyboard list](../../README.md#controls).
@@ -47,7 +51,7 @@ In the immersive WebXR view, a quick left pinch or trigger selects the previous 
 
 ## Test evidence and device checks
 
-The image above is a flat Linux Unity capture. The [older device photos and simulator walkthroughs](index.md) predate this panel. The desktop player runs the button checks with virtual input. For portrait coverage, add `-uiHandheld -uiCaptureSize 390x844` to the development player's `-uiSelfTest` command. The browser tests simulate select events and pose loss. These checks cannot measure physical comfort or tracking accuracy.
+The images above are flat Linux Unity captures. The [older device photos and simulator walkthroughs](index.md) predate this panel. The desktop player runs the button checks with virtual input. For portrait coverage, add `-uiHandheld -uiCaptureSize 390x844` to the development player's `-uiSelfTest` command. The browser tests simulate select events and pose loss. These checks cannot measure physical comfort or tracking accuracy.
 
 On each target headset, record the OS and build, then verify the following.
 

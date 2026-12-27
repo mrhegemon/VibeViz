@@ -1,6 +1,9 @@
 # Release downloads
 
-[**Quest 3 build 4** · APK · 39 MB](https://github.com/mrhegemon/VibeViz/releases/download/quest-build-4/VibeVision-Quest3-Looper-v4-DebugSigned.apk) · [**Linux preview** · x86-64 · 40 MB](https://github.com/mrhegemon/VibeViz/releases/download/quest-build-4/VibeVision-Phase5-Linux-x86_64.tar.gz) · [SHA-256 checksums](https://github.com/mrhegemon/VibeViz/releases/download/quest-build-4/SHA256SUMS) · [GitHub release](https://github.com/mrhegemon/VibeViz/releases/tag/quest-build-4)
+| Platform | Download | Setup | Verification |
+| --- | --- | --- | --- |
+| Linux x86-64 · Phase 6 | [Beat editor preview · 40 MB](https://github.com/mrhegemon/VibeViz/releases/download/linux-phase-6/VibeVision-Phase6-Linux-x86_64.tar.gz) | [Linux notes](https://github.com/mrhegemon/VibeViz/releases/tag/linux-phase-6) | [Linux SHA-256](https://github.com/mrhegemon/VibeViz/releases/download/linux-phase-6/SHA256SUMS) |
+| Quest 3 · build 4 | [Sideload APK · 39 MB](https://github.com/mrhegemon/VibeViz/releases/download/quest-build-4/VibeVision-Quest3-Looper-v4-DebugSigned.apk) | [Quest notes](https://github.com/mrhegemon/VibeViz/releases/tag/quest-build-4) | [Quest SHA-256](https://github.com/mrhegemon/VibeViz/releases/download/quest-build-4/SHA256SUMS) |
 
 ## Play a four-bar loop
 
@@ -23,22 +26,26 @@ Vibe Vision 1.0 is a debug-signed ARM64 APK for sideloading. **This build has on
 
 Builds 3 and 4 use the same signing certificate. If Android reports a signature mismatch with an older install, back up local data before uninstalling it.
 
-## Linux · x86-64 desktop preview
+## Linux · Phase 6 desktop preview
 
-Extract the archive and start the OpenGL launcher from a terminal.
+Extract the archive and start the single-threaded OpenGL launcher from a terminal.
 
 ```sh
-tar -xzf VibeVision-Phase5-Linux-x86_64.tar.gz
+tar -xzf VibeVision-Phase6-Linux-x86_64.tar.gz
 ./VibeVision-Linux/Play
 ```
 
-Press **K** to open the deck and **L** to start or finish a take. Play the pads with **1–8** or drag across the Air Harp. The launcher uses single-threaded rendering for text clarity. This preview runs on a flat display.
+Press **E** to open the [16-step beat editor](https://mrhegemon.github.io/VibeViz/guide.html#beat-editor). Try a kick on step 16 and listen as the bar repeats. **Space** pauses or resumes playback. **Shift + J** cycles through the four grooves. Each keeps its edits until you quit.
+
+**Clear beat** empties the grid. **Restore** brings back the preset. Both keep recorded loops intact. Press **K** to open the pads and **L** to start or finish a take. Play with **1–8** or drag across the Air Harp.
 
 ## Verification and terms
 
-Both packages used Unity 6000.7.1f1 in isolated project copies with development mode disabled. The project stays pinned to 6000.3.14f1. All 85 EditMode and 6 PlayMode tests passed. Offline audio checks matched loop playback across callback sizes at 44.1 and 48 kHz. The packaged Linux player recorded and replayed a loop on a virtual display.
+Both packages used Unity 6000.7.1f1 with development mode disabled in isolated project copies. The project stays pinned to 6000.3.14f1.
 
-[Controls](https://mrhegemon.github.io/VibeViz/guide.html#native) · [Privacy](https://mrhegemon.github.io/VibeViz/privacy.html) · [PolyForm Noncommercial License 1.0.0](https://polyformproject.org/licenses/noncommercial/1.0.0/) · [Linux libdecor notice](https://github.com/mrhegemon/VibeViz/blob/quest-build-4/docs/libdecor-license.txt)
+The Phase 6 source passed 92 EditMode tests, 6 PlayMode tests and 257 input checks across five window sizes. Edited playback matched manually timed hits at 44.1 and 48 kHz. One Linux launch showed scrambled text under software rendering on a virtual display. Six follow-up launches showed readable text. Testing on a physical GPU is pending.
+
+[Controls](https://mrhegemon.github.io/VibeViz/guide.html#native) · [Privacy](https://mrhegemon.github.io/VibeViz/privacy.html) · [PolyForm Noncommercial License 1.0.0](https://polyformproject.org/licenses/noncommercial/1.0.0/) · [Linux libdecor notice](https://github.com/mrhegemon/VibeViz/blob/linux-phase-6/docs/libdecor-license.txt)
 
 ## Building from source
 

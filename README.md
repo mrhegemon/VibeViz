@@ -2,7 +2,7 @@
 
 ![Vibe Vision — See your sound](docs/media/vibe-vision.jpg)
 
-**[Explore the site](https://mrhegemon.github.io/VibeViz/) · [Play in the browser](https://mrhegemon.github.io/VibeViz/play.html) · [Quest 3 and Linux downloads](https://github.com/mrhegemon/VibeViz/releases/tag/quest-build-4) · [Project review and roadmap](docs/NEXT.md)**
+**[Explore the site](https://mrhegemon.github.io/VibeViz/) · [Play in the browser](https://mrhegemon.github.io/VibeViz/play.html) · [Quest 3 and Linux downloads](https://mrhegemon.github.io/VibeViz/#downloads) · [Project review and roadmap](docs/NEXT.md)**
 
 Vibe Vision turns music into 3D visuals and lets you play an instrument inside them. The browser player has 12 scenes, six palettes and a separate immersive WebXR particle view. The native Unity app has 80 scenes in six groups, including Room Surfaces, which places spectrum bars on detected floors, tables and walls.
 
@@ -26,7 +26,7 @@ The [landscape trailer](docs/media/vision-reel.mp4) (21.43 s) and [vertical cut]
 
 ## Native Unity app
 
-[Quest 3 build 4](https://github.com/mrhegemon/VibeViz/releases/download/quest-build-4/VibeVision-Quest3-Looper-v4-DebugSigned.apk) and the [Linux x86-64 preview](https://github.com/mrhegemon/VibeViz/releases/download/quest-build-4/VibeVision-Phase5-Linux-x86_64.tar.gz) include the four-bar looper and Explain Mode. The APK is debug-signed for sideloading and still needs testing on a headset. See [installation and checksums](docs/releases.md). Select **?** beside the scene title to see how each of the 80 scenes reacts to sound.
+[Quest 3 build 4](https://github.com/mrhegemon/VibeViz/releases/download/quest-build-4/VibeVision-Quest3-Looper-v4-DebugSigned.apk) and the [Phase 6 Linux x86-64 preview](https://github.com/mrhegemon/VibeViz/releases/download/linux-phase-6/VibeVision-Phase6-Linux-x86_64.tar.gz) include the four-bar looper and Explain Mode. The APK is debug-signed for sideloading and still needs testing on a headset. See [installation and checksums](docs/releases.md). Select **?** beside the scene title to see how each of the 80 scenes reacts to sound.
 
 ![Doctor Strange Eldritch hand mandalas and braided two-hand scaling tether over Mobius Ridge](docs/assets/arcane-tether.png)
 
@@ -66,7 +66,7 @@ These controls apply to native builds. The [browser guide](docs/guide.html#short
 
 ### Desktop
 
-Click the scene name in the dock to browse, step through scenes or enable auto-advance. The dock shows the current audio source, estimated tempo and bass, mid and treble meters. Click the source name to change inputs. Open **Look** to change palette, backdrop and feel, recenter the view or pick a random scene.
+Click the scene name in the dock to browse, step through scenes or enable auto-advance. The dock shows the current audio source, tempo and bass, mid and treble meters. Arcane Synth reports its exact tempo. Other inputs use the analyzer’s estimate. Click the source name to change inputs. Open **Look** to change palette, backdrop and feel, recenter the view or pick a random scene.
 
 Play/pause toggles the synth beat or pauses an imported track. Volume controls their speaker output. The speaker button mutes and restores the previous level. When a local track is playing and there are at least two files, wider windows also show previous and next track buttons. Use the question mark to explain the current scene or select **Controls** to review gestures.
 
@@ -95,9 +95,16 @@ The dock fades away after 6 seconds without mouse movement and returns when you 
 | `G` | Pin or unpin the stage (headset and AR) |
 | `T` | Switch between passthrough and the Solid backdrop (headset and AR) |
 | `K` | Open or close the synth deck |
+| `E` | Open or close the beat editor on a flat screen |
 | `L` | Start or finish a four-bar loop or overdub |
 | `J` / `Shift+J` | Toggle the 16-step Beat Generator / cycle groove (`House`, `Synthwave`, `Breakbeat`, `Ambient`) |
 | `1`–`8` | Strike the 8 Arcane Sound Pads (`1–4` drums, `5–8` scale-locked synth chords) |
+
+### Edit a beat
+
+In the [Phase 6 Linux preview](https://github.com/mrhegemon/VibeViz/releases/tag/linux-phase-6), press **E** or choose **Audio input → Synth pads → Edit beat**. Each column is a sixteenth note. Tap a cell to turn a kick, snare, hi-hat or bass hit on or off. Try adding a kick on step 16 and listen as the bar repeats. Switch grooves by selecting the groove name. Each groove keeps its edits until you quit.
+
+**Clear beat** silences the four rows and **Restore** returns this groove to its preset. Both leave recorded loops intact. See the [beat editor guide](docs/VR-INSTRUMENTS.md#beat-editor). The editor is available on flat screens. Quest 3 build 4 has the looper without the beat editor.
 
 ### Four-bar looper
 
@@ -211,7 +218,7 @@ dotnet run --project tools/PlayerChecks
 dotnet run --project tools/PromoAudioChecks -c Release
 ```
 
-These checks cover the catalog and thumbnails, HUD, placement, manifests, audio policy, simulation and analysis. PlayerChecks parses platform-specific C# branches. PromoAudioChecks compares two generated WAVs, including a run with extra callbacks and reads. It also compares the looper with manual input across all four grooves, two sample rates and two audio buffer sizes. Run the final package scan described in [Licensing](docs/LICENSING.md) after signing.
+These checks cover the catalog and thumbnails, HUD, placement, manifests, audio policy, simulation and analysis. PlayerChecks parses platform-specific C# branches. PromoAudioChecks compares two generated WAVs, including a run with extra callbacks and reads. It also compares the looper and edited beats with manual input across all four grooves, two sample rates and two audio buffer sizes. It checks that the four voices are distinct and that clearing and restoring a beat work at bar and loop boundaries. Run the final package scan described in [Licensing](docs/LICENSING.md) after signing.
 
 Unity EditMode tests cover the audio inputs, FFT, beat detector, shader compilation and simulations. PlayMode runs the real app, exercises synth and silent selection and visits every visual. Run both with graphics enabled for the rendering tests.
 
@@ -225,13 +232,13 @@ Unity EditMode tests cover the audio inputs, FFT, beat detector, shader compilat
 
 Add `-visualSweepCsv /absolute/path/visual-sweep.csv` to the PlayMode command to measure each scene after 90 warm-up ticks. Each row summarizes 600 calls to the scene's update function, including CPU time percentiles and main-thread allocation events. Empty allocation fields indicate an unavailable counter. These synthetic updates exclude rendering, headset tracking and audio output.
 
-A development desktop player can drive its own on-screen controls with a virtual mouse and keyboard. It sets its own window size, logs `UI-SELFTEST PASS` with the number of checks and exits with 0 when every check passed. On a failed check it logs `UI-SELFTEST FAIL` and exits with 1. It exists only in development players and the editor, it fails on a headset surface because no on-screen controls are built there, and it does not cover touch:
+A development desktop player can drive its own on-screen controls with a virtual mouse, keyboard and touchscreen. It sets its own window size, logs `UI-SELFTEST PASS` with the number of checks and exits with 0 when every check passed. On a failed check it logs `UI-SELFTEST FAIL` and exits with 1. It exists only in development players and the editor, and needs an on-screen control panel. The beat checks include simulated taps. Real touch still needs a device.
 
 ```bash
 "Builds/Desktop/XRMusicViz.app/Contents/MacOS/Vibe Vision" -uiSelfTest -logFile selftest.log
 ```
 
-Add `-uiHandheld` to run it with the phone layout. To save screenshots of the controls, run the player with `-uiCapture <folder> -uiCaptureQuit`, and optionally `-uiCaptureSize 390x844 -uiHandheld` for a phone.
+Add `-uiCaptureSize 390x844 -uiHandheld` for the portrait phone layout or `-uiCaptureSize 740x820` for the intermediate grid. To save screenshots of the controls, run the player with `-uiCapture <folder> -uiCaptureQuit`, and optionally `-uiCaptureSize 390x844 -uiHandheld` for a phone.
 
 To render every scene to images (needs a GPU, so no `-nographics`, and no `-quit` either: the capture exits the editor itself with 0 on success, 1 on an error and 2 if it stalls):
 

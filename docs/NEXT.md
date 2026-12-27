@@ -64,6 +64,18 @@ The loop stores musical events for this session. It does not capture audio, pers
 - Unity tests cover touches, ray pinches, held inputs, accidental slides toward Clear and an overdub that crosses the end of a loop. The Linux development player passed 38 desktop and 36 portrait input checks with simulated mouse and keyboard input. The packaged Linux player also recorded and replayed a pad hit on a virtual display.
 - The [optional scene sweep](../README.md#tests) exposed one managed allocation per update in Room Surfaces. After caching the plane manager, the calibrated profiler counted zero main-thread allocation events in the measured update method across 80 scenes and 48,000 ticks. These measurements exclude drawing, tracking and the rest of the Unity frame.
 
+## 6. Edit the backing beat
+
+The [beat editor](VR-INSTRUMENTS.md#beat-editor) is available in the [Phase 6 Linux preview](https://github.com/mrhegemon/VibeViz/releases/tag/linux-phase-6). Press **E** or use **Audio input → Synth pads → Edit beat**. The Quest download remains at build 4 with the four-bar looper.
+
+The grid controls one bar of kick, snare, hi-hat and bass. It shares the synth clock with the four-bar looper. Each groove remembers its own edits until you quit. **Clear beat** and **Restore** leave the recorded layers alone. The synth readout uses the selected groove’s exact tempo. The headset source also updates the pad LEDs to follow the last triggered step. That change awaits a new headset build and device verification.
+
+### What the offline checks establish
+
+- The [audio tests](../tools/PromoAudioChecks/BeatPatternChecks.cs) compared edited playback with manually timed hits as the beat wrapped from step 16 to 1 and the loop wrapped from step 64 to 1. All four grooves matched at 44.1 and 48 kHz with 127- and 2,048-frame callbacks. A warmed .NET pass measured zero managed bytes for 4,096 edits and audio callbacks.
+- The [Unity tests](../Assets/XrMusicViz/Tests/EditMode/BeatPatternTests.cs) cover the original masks, separate per-groove edits, pause, restore and invalid cells. Eight offline renders of unedited grooves matched the build 4 source at both sample rates.
+- The [Linux input checks](../Assets/XrMusicViz/Runtime/App/MusicVizApp.UiSelfTest.cs) reached all 64 cells at five window sizes. They exercise the playhead while paused, switching grooves, returning to the pads, editing during loop playback, simulated taps and switching from Silent. The virtual display cannot measure physical touch, speaker delay or tracking. One software-rendered Linux launch showed broken text. Six follow-up launches had legible labels, including with a reused shader cache. Check repeat launches on a physical GPU before promoting the preview.
+
 ### Remaining work in priority order
 
 | Where | Next check | Evidence to collect |
@@ -71,7 +83,7 @@ The loop stores musical events for this session. It does not capture audio, pers
 | Quest 3 | Play a complete loop seated and standing, switch hands or controllers and interrupt a take with the system menu. Test the [gesture checklist](ui/current.md#test-evidence-and-device-checks), Explain, passthrough and recovery. | Build and OS, missed or duplicate inputs, reach, jitter, stuck notes, speaker-to-display delay and frame-time percentiles over the full scene tour. |
 | Phone | Test camera placement and plane acquisition in Room Surfaces, deny and retry microphone access, import a local file, then record and clear a layer by touch. | Device, OS, permission behavior, real touch targets and what happens on resume. |
 | Two listeners | Ask one person to create a set while playing a private file and send a link. Have the other reopen it, describe the settings and keep their own copy. Avoid hints on the first attempt. | Which actions required help, whether audio started unexpectedly and whether the two sets match. |
-| Development machine | Prototype the optional four-lane step editor against the same clock. Keep the groove presets intact and test edits at the loop boundary. | Offline playback and input tests. Verify physical reach before expanding the headset panel. |
+| Beat editor | Try changing orientation with the last page selected. Ask a listener to edit the backing beat and clear it while keeping a recorded loop. | Confirm that all rows remain reachable and the listener can distinguish **Clear beat**, **Restore** and the looper’s **Clear**. Verify physical reach before expanding the headset panel. |
 | Release | Recheck the pinned Unity toolchain, store signing, permissions, Apple exports, device results and the [recording history](LICENSING.md). | [Submission checklist](store/release.md) for each target. The local debug signature is for sideloading. |
 
 Haptics and real-surface pad placement need device testing. MIDI and OSC remain optional. Shared rooms and more immersive browser scenes remain deferred pending the checks in phase 4.

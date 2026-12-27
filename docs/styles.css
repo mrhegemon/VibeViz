@@ -103,6 +103,8 @@ h3 { font-size:20px; letter-spacing:-.032em; font-weight:570 }
 .platforms .btn.primary { margin-top:auto; padding-inline:20px }
 .download-links { display:flex; flex-wrap:wrap; gap:0 24px; margin-top:14px; color:var(--accent); font-size:15px }
 .download-links a { padding-block:8px }
+.platforms .download-links { margin:8px 0 -8px; gap:0 20px }
+.platforms .download-links a { padding-block:10px }
 .download-links a:hover { text-decoration:underline; text-underline-offset:4px }
 .tiles, .films { display:grid; grid-template-columns:repeat(4, minmax(0,1fr)); gap:32px var(--gap) }
 .scene { display:block; position:relative; border-radius:15px; overflow:hidden; background:var(--panel); isolation:isolate }
@@ -235,8 +237,13 @@ dialog p { color:var(--muted); font-size:13px; padding:14px 22px }
   .foot .brand { width:100% }
   .foot>a:not(.brand) { font-size:14px }
 }
-@media(max-width:560px) {
+@media(max-width:660px) {
   .platforms { grid-template-columns:1fr }
+  .platforms > div { padding:16px }
+  .platforms p + p { margin-bottom:16px }
+  .platforms h3 + p { font-size:14px; margin-bottom:10px }
+}
+@media(max-width:560px) {
   .intro h1 { white-space:normal; font-size:clamp(62px,16.5vw,86px); line-height:.94; margin-block:14px 18px }
   .intro h1 br { display:block }
   .intro h1 span::before { content:none }

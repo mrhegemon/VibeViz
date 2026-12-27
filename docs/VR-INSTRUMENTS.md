@@ -1,6 +1,6 @@
 # VR Musical Instruments, Beat Generators & Spatial Sound Pads
 
-Design notes & implementation overview for playable music creation inside **Vibe Vision**, reviewed 26 Dec 2026.
+Design notes & implementation overview for playable music creation inside **Vibe Vision**, reviewed 27 Dec 2026.
 
 ## Why add playable instruments to a music visualizer?
 
@@ -18,7 +18,7 @@ Most XR visualizers are passive receivers (mic, local files, or radio). Adding l
 ## What ships now in Vibe Vision
 
 ### 1. Real-Time Procedural DSP (`Assets/XrMusicViz/Runtime/Audio/ArcaneSynthInput.cs`)
-- Zero-plugin, zero-allocation stereo PCM synthesizer running inside Unity (`OnAudioFilterRead`) and writing mono directly into Vibe Vision's `PcmRingBuffer` → `SpectrumAnalyzer` (all 80 scenes react with zero latency!).
+- Zero-plugin, zero-allocation stereo PCM synthesizer running inside Unity (`OnAudioFilterRead`) and writing mono directly into Vibe Vision's `PcmRingBuffer` → `SpectrumAnalyzer` for the 80 scenes.
 - **16-Step Beat Generator:** 4 switchable groove presets (**House** 124 BPM, **Synthwave** 112 BPM, **Breakbeat** 130 BPM, **Ambient** 96 BPM) driving Kick, Snare, Hi-Hat, and Scale-locked Sub/Acid Bass.
 - **8 Playable Sound Pads:**
   - Left 4 (warm amber-crimson runes): **KICK**, **SNARE**, **HAT**, **CLAP** (velocity-sensitive from hand/controller strike speed).
@@ -56,8 +56,19 @@ The synth sounds live inputs immediately. The [loop](../Assets/XrMusicViz/Core/P
 
 Closing the deck leaves playback running. Pausing the beat or switching sources finishes the take and freezes the loop. Returning to the synth resumes it. The loop contains pad and harp settings in memory only. It disappears on exit and stays separate from browser sets, files and microphone audio.
 
+## Beat editor
+
+The on-screen editor changes the repeating one-bar backing beat. The four-bar looper records your performance separately. Both follow the same audio clock, even if recording started partway through a bar.
+
+1. Open **Audio input → Synth pads → Edit beat** or press **E**. Tap a cell in the kick, snare, hi-hat or bass row. A filled cell with a dark dot plays when the white marker reaches its column. The bass row follows the groove’s existing pitch sequence.
+2. On a narrower screen, use the numbered ranges to choose a group of steps. The underline tracks playback across groups. The page stays where you put it. You can pause to edit or make changes live. A hit takes effect the next time its step comes around.
+3. Select the groove name to cycle through the four presets and start the beat. Each groove has its own editable copy for this session. **Clear beat** empties the current grid. **Restore** brings back the original pattern. Neither action affects the four-bar loop or its undo history.
+4. Select **Pads** or press **K** to go back to the deck and play over your beat. Closing the sheet leaves playback alone. Quitting discards the edits.
+
+The [pattern](../Assets/XrMusicViz/Core/BeatPattern.cs) stores 64 switches in a single value. The [synth](../Assets/XrMusicViz/Runtime/Audio/ArcaneSynthInput.cs) applies edits between audio callbacks. The displayed step is the last one triggered by the synth. Actual speaker and display timing depend on the device.
+
 ## Remaining instrument roadmap
 
-1. Add an optional four-row, 16-step editor for kick, snare, hi-hat and bass.
+1. Check the existing pads and playback marker on a physical headset before planning a reachable editing surface for hands and controllers.
 2. Test controller haptics based on strike velocity and allow players to place pads on detected surfaces.
 3. Explore optional BLE-MIDI and network OSC output for external instruments.
