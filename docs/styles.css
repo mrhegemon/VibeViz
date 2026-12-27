@@ -122,6 +122,26 @@ dialog.vertical { width:min(94vw, 39vh) }
 dialog::backdrop { background:#030309dd; backdrop-filter:blur(10px) }
 .dialog-head { padding:12px 16px 12px 22px; justify-content:space-between }
 .dialog-head h2 { font-size:20px; font-weight:525; letter-spacing:-.025em }
+#explain-preview, #close-preview, #close-info { width:44px; height:44px }
+#explain-preview[aria-expanded=true] { background:var(--accent); color:var(--base) }
+#preview-info { margin-bottom:32px; padding:12px 22px 22px; text-align:left; border-block:1px solid var(--line) }
+#preview-info .dialog-head { padding:0 }
+#preview-source { color:var(--accent); font-size:13px; margin-bottom:12px }
+#preview-info [aria-live] { display:grid; grid-template-columns:1fr 1fr; gap:var(--gap); color:#d9d8e1 }
+.scene-card { position:relative }
+.scene-info-button { display:flex; justify-content:space-between; align-items:center; gap:8px; text-align:left; min-height:44px; width:100%; border-radius:8px }
+.scene-info-button .icon { color:var(--muted) }
+.scene-card .scene-info-button { position:absolute; top:5px; right:5px; width:44px; border-radius:50%; justify-content:center }
+.scene-card .scene-info-button .icon { width:25px; height:25px; color:white; background:#090713cd; border-radius:50%; box-shadow:0 0 0 3px #090713cd }
+.scene-info-button:hover, .scene-info-button:is(:hover,:focus-visible) .icon { color:var(--accent) }
+#scene-info { width:min(92vw, 480px); overscroll-behavior:contain }
+#scene-info .dialog-head { gap:12px; padding-block:18px }
+#info-group { margin-bottom:5px }
+#info-art { width:100%; max-height:32dvh; object-fit:contain; background:#000 }
+#info-text { color:#d9d8e1; padding:18px 22px 22px; text-wrap:pretty }
+#info-text p { padding:0; font-size:inherit; color:inherit }
+#info-text p + p { margin-top:10px }
+#info-open { width:fit-content; min-height:44px; margin:0 22px 22px }
 dialog video { width:100%; max-height:68dvh; background:black; aspect-ratio:16/9 }
 dialog.vertical video { aspect-ratio:9/16 }
 dialog p { color:var(--muted); font-size:13px; padding:14px 22px }
@@ -189,6 +209,8 @@ dialog p { color:var(--muted); font-size:13px; padding:14px 22px }
   .demo { width:100%; height:min(80vw, 425px); margin:6px auto 0 }
   .art { top:40%; left:50%; width:min(116%, 570px) }
   .transport { left:50%; bottom:7% }
+  #preview-info { padding:10px 0 16px; margin-bottom:16px }
+  #preview-info [aria-live] { grid-template-columns:1fr; gap:8px; font-size:15px }
   .section-title { margin-bottom:20px }
   .section-title a { font-size:14px; gap:5px }
   .section, .strip { padding-block:36px }
@@ -218,6 +240,8 @@ dialog p { color:var(--muted); font-size:13px; padding:14px 22px }
   .foot { gap:14px }
 }
 @media(max-width:380px) {
+  .transport { width:calc(100vw - 16px) }
+  #preview-title { min-width:0; flex:auto; padding:0 4px; line-height:1.12; white-space:normal }
   .btn.compact { padding-inline:11px; font-size:12px }
   .brand { font-size:18px; gap:5px }
   .head-actions { gap:5px }
@@ -257,7 +281,7 @@ dialog p { color:var(--muted); font-size:13px; padding:14px 22px }
 .groups button:hover { border-color:var(--accent) }
 .group, .guide { display:grid; grid-template-columns:30% 1fr; gap:7% }
 .group { padding:24px 0; border-top:1px solid var(--line) }
-.group ul { display:grid; grid-template-columns:repeat(3,1fr); gap:12px 24px; list-style:none; padding:0; color:#d9d8e1 }
+.group ul { display:grid; grid-template-columns:repeat(3,1fr); gap:4px 24px; list-style:none; padding:0; color:#d9d8e1 }
 .entries { display:grid; gap:32px; max-width:740px; justify-items:start }
 .panel-preview { margin:0; min-width:0 }
 .panel-preview img { border-radius:16px }
@@ -291,6 +315,9 @@ kbd { display:inline-block; background:#15141c; padding:4px 10px; border:1px sol
 @media(max-width:560px) {
   .filter-row { flex-direction:column; align-items:stretch }
   .guide-actions { flex-direction:column; align-items:stretch }
-  .group ul { font-size:14px; gap:12px }
+  .group ul { font-size:14px; gap:4px 16px }
   #library { padding-top:14px }
+}
+@media(max-width:420px) {
+  .group ul { grid-template-columns:1fr }
 }

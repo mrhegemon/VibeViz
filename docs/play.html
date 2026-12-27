@@ -8,6 +8,7 @@
   <link rel="icon" href="assets/mark.svg">
   <link rel="stylesheet" href="web/play.css">
   <link rel="stylesheet" href="web/sets.css">
+  <link rel="stylesheet" href="web/explain.css">
 </head>
 <body>
   <main>
@@ -22,6 +23,7 @@
       <span>Vibe Vision</span>
     </a>
     <div class="top-actions">
+      <button id="btnExplain" class="chip" type="button" aria-expanded="false" aria-controls="explainPanel" aria-label="Explain this scene" title="Explain this scene (?)"><svg aria-hidden="true"><use href="assets/icons.svg#question"/></svg><span>Explain</span></button>
       <button id="btnSets" class="chip" type="button" aria-label="Sets" aria-haspopup="dialog" aria-controls="setsDialog" title="Save or share a set (B)"><svg aria-hidden="true"><use href="assets/icons.svg#bookmark"/></svg><span>Sets</span></button>
       <a href="guide.html" class="chip help" title="Guide and shortcuts"><svg aria-hidden="true"><use href="assets/icons.svg#guide"/></svg>Guide</a>
       <button id="btnVr" class="chip" type="button" aria-label="How to enter WebXR"><svg aria-hidden="true"><use href="assets/icons.svg#headset"/></svg><span>WebXR</span></button>
@@ -30,6 +32,39 @@
       <button id="btnHide" class="chip" type="button" title="Hide UI (H)" aria-label="Hide controls"><svg aria-hidden="true"><use href="assets/icons.svg#hide"/></svg><span>Hide controls</span></button>
     </div>
   </header>
+
+  <aside id="explainPanel" aria-labelledby="explainName" hidden>
+    <div class="explain-head">
+      <div aria-live="polite" aria-atomic="true">
+        <span id="explainGroup"></span>
+        <h2 id="explainName"></h2>
+      </div>
+      <button id="closeExplain" class="chip" type="button" aria-label="Close explanation" title="Close (Esc)"><svg aria-hidden="true"><use href="assets/icons.svg#close"/></svg></button>
+    </div>
+    <div id="explainText" tabindex="0" role="region" aria-label="How this scene works">
+      <p id="explainShape"></p>
+      <h3>How sound shapes it</h3>
+      <p id="explainSound"></p>
+      <figure class="spectrum">
+        <canvas id="explainBands" width="576" height="84" aria-hidden="true"></canvas>
+        <div aria-hidden="true"><span>Bass</span><span>Mids</span><span>Treble</span></div>
+        <figcaption id="explainSignal"></figcaption>
+      </figure>
+      <h3>Try this</h3>
+      <p id="explainWatch"></p>
+      <details id="explainXr">
+        <summary>What changes in WebXR?</summary>
+        <p></p>
+      </details>
+      <a href="guide.html#shortcuts">Controls and shortcuts <svg aria-hidden="true"><use href="assets/icons.svg#up"/></svg></a>
+    </div>
+    <div class="explain-controls">
+      <button id="explainPrev" class="chip" type="button" aria-label="Previous scene"><svg aria-hidden="true"><use href="assets/icons.svg#prev"/></svg></button>
+      <button id="explainPlay" class="chip active" type="button"><svg aria-hidden="true"><use href="assets/icons.svg#play"/></svg><span>Start audio</span></button>
+      <button id="explainNext" class="chip" type="button" aria-label="Next scene"><svg aria-hidden="true"><use href="assets/icons.svg#next"/></svg></button>
+    </div>
+    <div id="explainSafety">Some scenes flash. <button id="explainCalm" type="button">Use Calm mode</button></div>
+  </aside>
 
   <button id="btnShowUi" class="chip show-ui-btn" type="button"><svg aria-hidden="true"><use href="assets/icons.svg#show"/></svg>Show controls</button>
 

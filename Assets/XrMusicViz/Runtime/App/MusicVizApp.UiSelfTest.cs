@@ -4,6 +4,7 @@ using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.InputSystem;
 using UnityEngine.InputSystem.LowLevel;
+using XrMusicViz.Core;
 
 namespace XrMusicViz.App
 {
@@ -49,12 +50,27 @@ namespace XrMusicViz.App
 
             yield return Click("auto");
             Check(_autoCycle, "auto turns on");
+            yield return Click("help");
+            Check(_ui.Explaining && _ui.ExplainedSceneText == VisualExplanations.For(_visual.Name),
+                "the question mark explains the current scene");
+            _autoTimer = AutoCycleSeconds + 6f;
+            yield return null;
+            yield return null;
+            Check(_visualIndex == 1 && _ui.ExplainedSceneText == VisualExplanations.For(_visual.Name),
+                "the explanation follows auto-advance");
             yield return Click("auto");
             Check(!_autoCycle, "auto turns off");
-            yield return Click("help");
-            Check(_ui.SheetOpen, "help opens");
+            yield return Click("previous");
+            Check(_visualIndex == 0 && _ui.ExplainedSceneText == VisualExplanations.For(_visual.Name),
+                "the explanation follows manual selection");
+            yield return Click("help-controls");
+            Check(_ui.SheetOpen && !_ui.Explaining, "Controls opens the gesture guide");
             yield return Click("help-close");
             Check(!_ui.SheetOpen, "the help close button returns to the dock");
+            yield return Press(Key.Slash);
+            Check(_ui.Explaining, "the question mark key opens the explanation");
+            yield return Press(Key.Escape);
+            Check(!_ui.SheetOpen, "Esc closes the explanation");
 
             yield return Click("chip");
             Check(_ui.BrowserOpen, "scene chip opens the browser");

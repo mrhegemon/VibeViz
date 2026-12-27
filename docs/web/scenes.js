@@ -56,6 +56,7 @@ export class VibeSceneRenderer {
     this.dpr = Math.min(window.devicePixelRatio || 1, 2);
 
     this.sceneIndex = 0;
+    this.sceneInset = 0;
     this.paletteIndex = 0;
     this.lightTheme = false;
     this.calmMode = false;
@@ -88,6 +89,8 @@ export class VibeSceneRenderer {
 
     this.resize();
   }
+
+  get sceneWidth() { return this.width - this.sceneInset; }
 
   resize() {
     this.dpr = Math.min(window.devicePixelRatio || 1, 2);
@@ -133,7 +136,7 @@ export class VibeSceneRenderer {
     if (z2 < 0.25) return null;
     const scale = this.focalLength / z2;
     return {
-      x: this.width * 0.5 + x1 * scale,
+      x: this.sceneWidth * 0.5 + x1 * scale,
       y: this.centerY - y2 * scale,
       scale,
       z: z2,
@@ -156,10 +159,10 @@ export class VibeSceneRenderer {
     const hudH = parseFloat(styles?.getPropertyValue('--hud-h')) || 0;
     const top = parseFloat(styles?.getPropertyValue('--hud-top-h')) || 0;
     const topPad = this.preview ? 0 : top + 24;
-    const bottom = this.preview ? 0 : (hudH || (!document.body.classList.contains('started') ? Math.min(this.height * .35, 222) : 0)) + 22;
+    const bottom = this.preview ? 0 : (hudH || (!document.body.matches('.started,.explaining') ? Math.min(this.height * .35, 222) : 0)) + 22;
     this.usable = Math.max(110, this.height - topPad - bottom);
     this.centerY = topPad + this.usable / 2;
-    this.focalLength = Math.min(this.width * .89, this.usable * 1.15);
+    this.focalLength = Math.min(this.sceneWidth * .89, this.usable * 1.15);
     // Gentle organic idle drift + smooth orbit interpolation
     if (!this.pointer.down && !this.preview) {
       this.targetYaw += dt * 0.14;
@@ -352,7 +355,7 @@ export class VibeSceneRenderer {
 
   // 3. Mobius Ridge — glowing twisted 3D Möbius spectrum ribbon
   drawMobiusRidge(ctx, features, pal) {
-    const width = Math.min(this.width * 1.15, this.usable * 1.52);
+    const width = Math.min(this.sceneWidth * 1.15, this.usable * 1.52);
     if (!this.flow) this.flow = new FlowSurface(this.preview ? 960 : 760);
     if (this.lightTheme) {
       // Convert light on black to pigment on paper, keeping the hue order.
@@ -362,7 +365,7 @@ export class VibeSceneRenderer {
         ctx.globalCompositeOperation = 'multiply';
       }
     }
-    this.flow.draw(ctx, this.width / 2, this.centerY, width, 4.05 + this.time * .36, {
+    this.flow.draw(ctx, this.sceneWidth / 2, this.centerY, width, 4.05 + this.time * .36, {
       energy: features.bass, bands: features.bands,
       pitch: this.pitch - .24, yaw: this.yaw - .25, zoom: this.zoom,
       colors: this.paletteIndex === 0 ? undefined : pal.colors.map(hexToRgb),
@@ -373,8 +376,8 @@ export class VibeSceneRenderer {
   drawLaserHall(ctx, features, pal) {
     const t = this.time;
     const n = 32;
-    const focus = Math.min(this.width, this.usable) * this.zoom;
-    const cx = this.width/2 + Math.sin(this.yaw - .25)*focus*.22;
+    const focus = Math.min(this.sceneWidth, this.usable) * this.zoom;
+    const cx = this.sceneWidth/2 + Math.sin(this.yaw - .25)*focus*.22;
     const cy = this.centerY + Math.sin(this.pitch - .24)*focus*.22;
     ctx.translate(cx, cy);
     ctx.rotate(.13 * Math.sin(this.yaw - .25));
@@ -462,8 +465,8 @@ export class VibeSceneRenderer {
     const tau = 2 * Math.PI;
     const spin = this.time * 1.05;
     const [mint, blue, violet, pink] = pal.colors;
-    const radius = Math.min(this.width * .39, this.usable * .474) * this.zoom;
-    ctx.translate(this.width / 2 - radius * .045, this.centerY + radius * .045);
+    const radius = Math.min(this.sceneWidth * .39, this.usable * .474) * this.zoom;
+    ctx.translate(this.sceneWidth / 2 - radius * .045, this.centerY + radius * .045);
     ctx.rotate(-.15 + .14 * Math.sin(this.yaw - .25));
     ctx.scale(radius, radius * (.62 + .2 * Math.sin(this.pitch)));
     ctx.globalCompositeOperation = 'source-over';
@@ -557,9 +560,9 @@ export class VibeSceneRenderer {
   drawRadarSweep(ctx, features, pal, dt) {
     const tau = Math.PI * 2;
     const [signal, blue, violet, white] = pal.colors;
-    const radius = Math.min(this.width * .44, this.usable * .408) * this.zoom;
+    const radius = Math.min(this.sceneWidth * .44, this.usable * .408) * this.zoom;
     const sweep = this.time * 1.6 + 2.93;
-    ctx.translate(this.width / 2, this.centerY);
+    ctx.translate(this.sceneWidth / 2, this.centerY);
     ctx.scale(radius, radius * (.87 + .11 * Math.cos(this.pitch * 2)));
     ctx.rotate(.36 * Math.sin(this.yaw - .25));
 
@@ -693,8 +696,8 @@ export class VibeSceneRenderer {
   drawWaveDucks(ctx, features, pal) {
     const t = this.time;
     const tau = 2 * Math.PI;
-    const size = Math.min(this.width * .88, this.usable * 1.16) * this.zoom;
-    const cx = this.width / 2, cy = this.centerY + size * .055;
+    const size = Math.min(this.sceneWidth * .88, this.usable * 1.16) * this.zoom;
+    const cx = this.sceneWidth / 2, cy = this.centerY + size * .055;
     const tilt = .315 + .106 * Math.sin(this.pitch);
     const orbit = .085 * Math.sin(this.yaw - .25);
     const px = this.pointer.x * this.width, py = this.pointer.y * this.height;
@@ -824,12 +827,12 @@ export class VibeSceneRenderer {
       }
     }
 
-    const size = Math.min(this.width * .29, this.usable * .287) * this.zoom;
+    const size = Math.min(this.sceneWidth * .29, this.usable * .287) * this.zoom;
     const t = this.time;
     const angle = .6 * (this.yaw - .25) + t * .17;
     const ca = Math.cos(angle), sa = Math.sin(angle);
     const cp = Math.cos(this.pitch), sp = Math.sin(this.pitch);
-    ctx.translate(this.width / 2, this.centerY);
+    ctx.translate(this.sceneWidth / 2, this.centerY);
     for (let orbit = 0; orbit < 3; orbit++) {
       ctx.save();
       ctx.rotate(-.43 + .16 * Math.sin(angle) + orbit * .085);
@@ -893,8 +896,8 @@ export class VibeSceneRenderer {
   // 12. Filament Meadow — bioluminescent tendrils reacting to your Eldritch cursor
   drawFilamentMeadow(ctx, features, pal) {
     const t = this.time;
-    const size = Math.min(this.width * .74, this.usable * .938) * this.zoom;
-    const cx = this.width / 2, cy = this.centerY;
+    const size = Math.min(this.sceneWidth * .74, this.usable * .938) * this.zoom;
+    const cx = this.sceneWidth / 2, cy = this.centerY;
     const px = this.pointer.x * this.width, py = this.pointer.y * this.height;
     const depth = .068 + .038 * Math.sin(this.pitch);
     const tau = 2 * Math.PI;

@@ -1,4 +1,6 @@
 import {show} from './showcase.js';
+import {addSceneButton} from './scene-info.js';
+import {NATIVE_EXPLANATIONS} from './native-explanations.js';
 const byId = id => document.getElementById(id);
 const web = byId('web');
 const native = byId('native');
@@ -13,12 +15,18 @@ for (const scene of show) {
   const link = document.createElement('a');
   link.className = 'scene';
   link.href = scene.url;
-  link.dataset.group = scene.group;
   link.innerHTML = `<img src="media/scenes/${scene.id}.webp" alt="" width="640" height="400" loading="lazy">
     <div class="caption"><h3>${scene.name}</h3><span>${scene.group}</span>
       <svg class="icon" aria-hidden="true"><use href="assets/icons.svg#up"/></svg>
     </div>`;
   web.append(link);
+  addSceneButton(link, scene);
+}
+
+for (const item of native.querySelectorAll('li')) {
+  const name = item.textContent;
+  const group = item.closest('.group').dataset.group;
+  addSceneButton(item, { name, group, ...NATIVE_EXPLANATIONS[name] });
 }
 
 function update() {
@@ -42,7 +50,7 @@ function update() {
   clear.hidden = count > 0;
   byId('count').textContent = !count ? 'No matching scenes.' :
     count + (count === 1 ? ' scene' : ' scenes') +
-    (collection === web ? ' · Select a scene to play' : ' · Available in the native app');
+    (collection === web ? ' · Select a scene to play' : ' · Select a name to learn how it works');
 }
 for (const button of modes) {
   button.addEventListener('click', () => {

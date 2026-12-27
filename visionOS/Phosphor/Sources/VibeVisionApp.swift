@@ -5,6 +5,15 @@ import SwiftUI
 enum ChandelierEffect: String, CaseIterable {
     case phosphor = "Phosphor"
     case fractal = "Prism Fractal"
+
+    var explanation: String {
+        switch self {
+        case .phosphor:
+            return "Three ribbons trace the sound wave around the crystals. Bass pushes the loops outward, and the fainter lines show where the ribbons were a moment ago."
+        case .fractal:
+            return "A pyramid of light repeats in smaller copies at each corner. Bass expands all three layers, while treble gives the smallest shapes an extra stretch."
+        }
+    }
 }
 
 enum ChandelierSize: String, CaseIterable {
@@ -63,14 +72,27 @@ struct VibeVisionApp: App {
 
 struct ControlPanel: View {
     @Bindable var placement: Placement
+    @State private var explaining = false
     private let log = Logger(subsystem: "com.mrhegemon.xrmusicviz.vision-prototype", category: "Room")
     @Environment(\.openImmersiveSpace) private var openSpace
     @Environment(\.dismissImmersiveSpace) private var dismissSpace
 
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
-            Text("Phosphor Chandelier")
-                .font(.title2.weight(.semibold))
+            HStack {
+                Text("Phosphor Chandelier")
+                    .font(.title2.weight(.semibold))
+                Spacer()
+                Button {
+                    explaining.toggle()
+                } label: {
+                    Image(systemName: explaining ? "questionmark.circle.fill" : "questionmark.circle")
+                        .font(.title2)
+                }
+                .buttonBorderShape(.circle)
+                .accessibilityLabel(explaining ? "Hide explanation" : "Explain \(placement.effect.rawValue)")
+                .accessibilityIdentifier("explainEffect")
+            }
             Text(placement.space == .open
                  ? (placement.point == nil ? "Look near the guide and pinch to place." : "Chandelier placed.")
                  : "Set a music-reactive chandelier in your room.")
@@ -84,6 +106,12 @@ struct ControlPanel: View {
                 }
             }
             .pickerStyle(.segmented)
+
+            if explaining {
+                Text(placement.effect.explanation)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .accessibilityIdentifier("effectExplanation")
+            }
 
             if placement.space == .open {
                 Picker("Scale", selection: $placement.size) {

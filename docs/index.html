@@ -55,11 +55,23 @@
             <button id="motion" type="button" class="round" aria-label="Pause animation" title="Pause animation"><svg class="icon" aria-hidden="true"><use href="assets/icons.svg#pause"/></svg></button>
             <button id="audio" type="button" class="round" aria-label="Unmute synth" title="Unmute synth"><svg class="icon" aria-hidden="true"><use href="assets/icons.svg#mute"/></svg></button>
             <a id="preview-title" href="play.html?scene=mobius&amp;palette=synthwave" aria-live="polite">Mobius Ridge</a>
+            <button id="explain-preview" type="button" class="round" aria-label="Explain this scene" aria-controls="preview-info" aria-expanded="false"><svg class="icon" aria-hidden="true"><use href="assets/icons.svg#question"/></svg></button>
             <button id="previous" type="button" class="round" aria-label="Previous preview" title="Previous preview"><svg class="icon" aria-hidden="true"><use href="assets/icons.svg#prev"/></svg></button>
             <button id="next" type="button" class="round" aria-label="Next preview" title="Next preview"><svg class="icon" aria-hidden="true"><use href="assets/icons.svg#next"/></svg></button>
           </div>
         </div>
       </div>
+      <section id="preview-info" class="wrap" aria-labelledby="preview-scene" hidden>
+        <div class="dialog-head">
+          <h2 id="preview-scene"></h2>
+          <button id="close-preview" type="button" class="round" aria-label="Close explanation"><svg class="icon" aria-hidden="true"><use href="assets/icons.svg#close"/></svg></button>
+        </div>
+        <p id="preview-source"></p>
+        <div aria-live="polite" aria-atomic="true">
+          <p id="preview-shape"></p>
+          <p id="preview-sound"></p>
+        </div>
+      </section>
     </section>
     <section class="wrap section featured">
       <div class="section-title">

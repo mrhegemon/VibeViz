@@ -290,7 +290,8 @@ namespace XrMusicViz.App
 
         void TickAutoCycle(float dt)
         {
-            if (!_autoCycle || (_ui != null && _ui.SheetOpen)) return;
+            // The scene explanation follows the music. Keep other sheets still while choosing controls.
+            if (!_autoCycle || (_ui != null && _ui.SheetOpen && !_ui.Explaining)) return;
             _autoTimer += dt;
             // Change on a beat if one comes soon, so the cut lands with the music.
             if (_autoTimer < AutoCycleSeconds || (!_analyzer.Features.Beat && _autoTimer < AutoCycleSeconds + 6f)) return;

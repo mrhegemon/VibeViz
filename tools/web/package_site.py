@@ -8,7 +8,7 @@ docs = root / 'docs'
 target = root / 'Builds' / 'Preview' / 'vibe-vision-site.zip'
 target.parent.mkdir(exist_ok=True, parents=True)
 files = {'.nojekyll', 'assets/fonts/OFL.txt', 'assets/fonts/geist.woff2'}
-for pattern in ('*.html', 'web/*.js', 'web/*.css', 'media/scenes/*.webp'):
+for pattern in ('*.html', 'web/*.js', 'web/*.css', 'media/scenes/*.webp', 'media/native/*.jpg'):
     files.update(p.relative_to(docs).as_posix() for p in docs.glob(pattern))
 for page in docs.glob('*.html'):
     for url in re.findall(r'(?:src|href|content)="([^"]+)"', page.read_text()):

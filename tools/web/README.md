@@ -12,6 +12,12 @@ From the repository root run `python3 -m http.server 4317 --bind 127.0.0.1 --dir
 - `web/library.js` filters the web collection and the native names in `scenes.html`. The tests compare all native names and groups against Unity. The browser version of Mandelbulb is called Mandelbulb Halo.
 - The home preview starts silently, pauses outside the viewport and uses a stationary first frame when reduced motion is requested. The sound button enables the existing Arcane Synth.
 
+## Scene explanations
+
+Edit the shape, sound and listening tip for each browser scene in `docs/web/explanations.js`. The player reuses the renderer’s existing 48 bands for the graph. The WebXR view has its own entry.
+
+The 80 native captions come from `Assets/XrMusicViz/Core/VisualExplanations.cs`. After editing a caption or changing a Unity thumbnail, run `dotnet run --project tools/EngineFreeChecks -- --export-explanations` from the repository root. Commit the generated `docs/web/native-explanations.js` and any updated images in `docs/media/native/`. The web tests compare both with their Unity sources.
+
 ## Check and regenerate
 
 Use Node 22.15 or newer. With the preview running, open another terminal at the repository root.

@@ -8,6 +8,8 @@ Vibe Vision turns music into 3D visuals and lets you play an instrument inside t
 
 ## Browser quick start
 
+Choose **? Explain** or press **?** to see how the current scene turns sound into motion. Watch the live spectrum and change scenes with the arrows to compare them. The homepage preview and the [scene library](docs/scenes.html) also offer explanations.
+
 Open the player and choose **Start audio**. Drag to orbit, press **S** to browse scenes and **1–8** to strike the synth pads. Drop an audio file onto the canvas or choose **Sources** for microphone and radio. The browser analyzes local audio on your device. Radio connects directly to the selected station. Some scenes flash. You can enable Calm before starting.
 
 Open **Sets** or press **B** before or during playback. Choose a scene, palette, intensity and synth groove. Add an optional name and choose **Save set** to keep it in this browser. **Copy link** works without saving and shares only the four settings. See [how to load and share sets](docs/guide.html#sets).
@@ -64,7 +66,7 @@ These controls apply to native builds. The [browser guide](docs/guide.html#short
 
 Click the scene name in the dock to browse, step through scenes or enable auto-advance. The dock shows the current audio source, estimated tempo and bass, mid and treble meters. Click the source name to change inputs. Open **Look** to change palette, backdrop and feel, recenter the view or pick a random scene.
 
-Play/pause toggles the synth beat or pauses an imported track. Volume controls their speaker output. The speaker button mutes and restores the previous level. When a local track is playing and there are at least two files, wider windows also show previous and next track buttons. Use the question mark to review controls.
+Play/pause toggles the synth beat or pauses an imported track. Volume controls their speaker output. The speaker button mutes and restores the previous level. When a local track is playing and there are at least two files, wider windows also show previous and next track buttons. Use the question mark to explain the current scene or select **Controls** to review gestures.
 
 The dock fades away after 6 seconds without mouse movement and returns when you move the mouse. The hide button, or **H**, puts it away until you press **H** or click the **Controls** button that appears at the bottom right when you move the mouse. The dock stays up while a panel is open.
 
@@ -78,6 +80,7 @@ The dock fades away after 6 seconds without mouse movement and returns when you 
 |---|---|
 | `→` `V` / `←` `,` | Next / previous scene |
 | `Tab` | Scene browser |
+| `?` or `/` | Show or hide the current scene explanation |
 | `A` | Auto-advance on or off. The next scene starts on the first beat after 28 s, or at 34 s if no beat comes. With the Calm feel there are no beats, so it is always 34 s |
 | `Space` | Pause or resume the generated beat or current track. From another source, return to the last imported track if available |
 | `S` | Next audio source |

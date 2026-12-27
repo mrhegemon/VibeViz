@@ -11,6 +11,7 @@ The upper right shows the input detected on each side. A tracked hand takes prec
 | Controls | What to do |
 | --- | --- |
 | Previous and Next | Step through the native scene collection. |
+| ? | Select the question mark beside the title to show or hide the current scene description. It updates when the scene changes. |
 | Palette and Backdrop | Cycle colors and surroundings. The smaller labels show the current choices. |
 | Audio | Read the next input below the label before selecting it. The microphone and system capture can prompt for permission. |
 | Feel | Cycle Calm, Normal and Live. Calm reduces flashing and disables beat bursts. |
@@ -28,11 +29,13 @@ Point at a button to see its hint, then pinch or pull a trigger. At close range,
 
 ## Native desktop and phone
 
-Select the scene thumbnail or name to browse all 80 previews. A check marks the current scene and audio input. Play controls the synth beat or the current file. The speaker button restores the previous volume after mute. Phones use their hardware volume buttons. Open **Look** to adjust colors and intensity. The question mark recalls the controls.
+Select the scene thumbnail or name to browse all 80 previews. A check marks the current scene and audio input. Play controls the synth beat or the current file. The speaker button restores the previous volume after mute. Phones use their hardware volume buttons. Open **Look** to adjust colors and intensity. The question mark opens **This scene**. Leave it open during Auto to follow the changes or select **Controls** to review the gestures.
 
 On a phone, tap the scene to hide or restore the dock. Drag to orbit and pinch to zoom outside AR. In creature scenes a drag touches the creatures. In AR, walk around or choose **Look → Recenter**. On desktop, hover for shortcut hints or see the [full keyboard list](../../README.md#controls).
 
 ## Browser and WebXR
+
+Open **? Explain** before or during playback. On the web, the spectrum shows the scene’s 48 frequency bands. Try changing scenes to compare how each responds to the same music. Expand **What changes in WebXR?** before entering the immersive view.
 
 Start with **Start audio**. The dock shows the selected scene, input and palette. Choose **Pads** for the drum and chord deck. For the desktop harp, turn on **Air harp** or hold Shift while dragging.
 

@@ -63,20 +63,37 @@ function silence() {
     }
     await page.goto(base+'index.html');
     await page.waitForSelector('.art.ready');
+    const {EXPLANATIONS:previewData} = await import('../../docs/web/explanations.js');
+    await page.click('#explain-preview');
+    assert(await page.isVisible('#preview-info'));
+    assert.match(await text('preview-source'),/Simulated/);
     const label = () => page.locator('#motion').getAttribute('aria-label');
     assert.equal(await label(),'Play animation');
     await page.click('#motion');
     assert.equal(await label(),'Pause animation');
     await page.click('#audio');
     assert.equal(await page.locator('#audio').getAttribute('aria-label'),'Mute synth');
+    assert.match(await text('preview-source'),/Arcane Synth/);
     await page.click('#audio');
     await page.click('#motion');
+    await page.setViewportSize({width:320,height:660});
     for (const id of ['mobius','pulsar','laser','totem','meadow','chandelier','crown','vinyl','radar','ducks','mandel','marble']) {
       assert.match(await page.locator('#launch').getAttribute('href'),new RegExp('scene=' + id + '&'));
+      assert.equal(await text('preview-scene'),await text('preview-title'));
+      assert.equal(await text('preview-shape'),previewData[id].shape);
+      assert.equal(await text('preview-sound'),previewData[id].sound);
+      assert(await page.locator('.transport').evaluate(el => el.getBoundingClientRect().left >= 0 && el.getBoundingClientRect().right <= innerWidth));
       await page.click('#next');
     }
     await page.click('#previous');
     assert.equal(await text('preview-title'),'Ink Marble');
+    await key('Escape');
+    assert(await page.isHidden('#preview-info'));
+    assert.equal(await focused(),'explain-preview');
+    await page.setViewportSize({width:1440,height:800});
+    await page.locator('.featured .scene-info-button').first().click();
+    assert.equal(await text('info-title'),'Pulsar Ridge');
+    await page.click('#close-info');
     await page.click('a[href="media/hand-controls.mp4"]');
     await page.waitForSelector('#cinema[open]');
     assert.equal(await text('movie-source'),'Scripted Unity preview');
@@ -95,6 +112,7 @@ function silence() {
     await page.click('nav a[href="scenes.html"]');
     await page.waitForSelector('#web .scene');
     assert.equal(await page.locator('#web .scene').count(),12);
+    assert.equal(await page.locator('#web .scene-info-button').count(),12);
     await page.click('.groups button:text-is("Waves")');
     assert.equal(await page.locator('#web .scene:visible').count(),3);
     await page.fill('.search input','zzz');
@@ -106,9 +124,33 @@ function silence() {
     const names = await page.locator('#native li').evaluateAll(items =>
       items.map(item => item.closest('section').dataset.group+'/'+item.textContent).sort());
     assert.deepEqual(names,groups);
+    const {NATIVE_EXPLANATIONS: nativeData} = await import('../../docs/web/native-explanations.js');
+    const source = fs.readFileSync(path.resolve(root,'../Assets/XrMusicViz/Core/VisualExplanations.cs'),'utf8');
+    const pairs = Array.from(source.matchAll(/\{ "([^"]+)", "([^"]+)" \}/g),m=>[m[1],m[2]]);
+    assert.equal(pairs.length,names.length);
+    assert.equal(Object.keys(nativeData).length,pairs.length);
+    for (const [name,description] of pairs) {
+      const expected = name.normalize('NFD').replace(/\p{M}/gu,'').toLowerCase().replace(/[^a-z0-9]+/g,'-')+'.jpg';
+      assert.deepEqual(nativeData[name],{description,thumbnail:expected},'Regenerate explanation for '+name);
+      assert(fs.readFileSync(path.join(root,'media/native',expected)).equals(
+        fs.readFileSync(path.join(root,'../Assets/XrMusicViz/Resources/Thumbs',expected))), 'Stale thumbnail for '+name);
+    }
+    assert.equal(await page.locator('#native .scene-info-button').count(),names.length);
     await page.fill('.search input','pulsar');
     assert.equal(await page.locator('#native li:visible').count(),1);
+    await page.click('#native .scene-info-button:visible');
+    assert.equal(await text('info-title'),'Pulsar Ridge');
+    assert.equal(await text('info-text'),nativeData['Pulsar Ridge'].description);
+    assert.equal(await page.getAttribute('#info-art','src'),'media/native/pulsar-ridge.jpg');
+    assert(await page.isHidden('#info-open'));
+    await key('Escape');
+    await page.waitForSelector('#scene-info[open]',{state:'hidden'});
     await page.click('[aria-controls="web"]');
+    await page.click('#web .scene-info-button:visible');
+    assert.equal(await page.textContent('#info-text p:last-child'),previewData.pulsar.sound);
+    assert.equal(await page.getAttribute('#info-open','href'),'play.html?scene=pulsar&palette=aurora');
+    await page.click('#close-info');
+    console.log('OK preview explanations, mobile library dialogs and native explanation catalog');
     await page.click('#web .scene:visible');
     // The static Start button can appear before the player applies the URL.
     await page.waitForURL(base+'play.html?scene=pulsar&palette=aurora', {waitUntil:'load'});
@@ -343,6 +385,58 @@ function silence() {
     await page.waitForSelector('#setLink:visible');
     assert.equal(new URL(await page.inputValue('#setLink')).searchParams.get('groove'),'ambient');
     console.log('OK responsive set controls, replace, cancel, delete, automatic names and sharing after quota failure');
+    await page.goto(base+'play.html?scene=chandelier');
+    await page.click('#btnExplain');
+    const {SCENES} = await import('../../docs/web/scenes.js');
+    assert.deepEqual(Object.keys(previewData).sort(),SCENES.map(scene=>scene.id).sort());
+    for (const scene of SCENES) {
+      assert.equal(await text('explainName'),scene.name);
+      assert.equal(await text('explainShape'),previewData[scene.id].shape);
+      assert.equal(await text('explainSound'),previewData[scene.id].sound);
+      assert.equal(await text('explainWatch'),previewData[scene.id].watch);
+      await page.click('#explainNext');
+    }
+    assert.equal(await text('explainName'),'Phosphor Chandelier');
+    assert.match(await text('explainSignal'),/Simulated/);
+    assert(!await page.evaluate(() => window.audioStarted));
+    await page.setViewportSize({width:480,height:320});
+    assert(await page.locator('#explainText').evaluate(el => el.clientHeight >= 60));
+    await page.setViewportSize({width:1440,height:900});
+    await key('Escape');
+    assert.equal(await focused(),'btnExplain');
+    await key('Shift+/');
+    await page.waitForSelector('#explainPanel:visible');
+    await key('ArrowRight');
+    assert.equal(await text('explainName'),'Pulsar Ridge');
+    await page.click('#explainXr summary');
+    assert.match(await text('explainXr'),/48 lights/);
+    await page.click('#explainPlay');
+    assert.match(await text('explainSignal'),/Live spectrum/);
+    await page.click('#btnPrev');
+    assert.equal(await text('explainName'),'Phosphor Chandelier');
+    assert.equal(await page.getAttribute('#explainXr','open'),null);
+    await page.click('#btnSets');
+    await page.locator('.load-set').first().click();
+    assert.equal(await text('explainName'),'Vinyl Grooves');
+    await page.click('#btnPlayPause');
+    assert.match(await text('explainSignal'),/paused/);
+    for (const [width,height] of [[320,630],[390,844],[568,320],[768,1024],[980,700],[1140,680],[1440,900]]) {
+      await page.setViewportSize({width,height});
+      const fits = await page.evaluate(() => {
+        const box = document.querySelector('#explainPanel').getBoundingClientRect();
+        const body = document.querySelector('#explainText');
+        return box.top>=0 && box.bottom<=innerHeight && body.clientHeight>60 && body.scrollWidth<=body.clientWidth &&
+          [...document.querySelectorAll('.hud-top button,#explainPanel button,.hud-bottom button')].every(button=>{
+            const rect = button.getBoundingClientRect();
+            return !rect.width || (rect.left>=-0.5 && rect.right<=innerWidth+0.5 && rect.width>=44 && rect.height>=44);
+          });
+      });
+      assert(fits,'Explain panel or controls clipped at '+width+'×'+height);
+    }
+    await page.click('#closeExplain');
+    assert.equal(await page.getAttribute('#btnExplain','aria-expanded'),'false');
+    assert.equal(await text('btnPlayPause'),'Play');
+    console.log('OK 12 explanations, silent navigation, controls, keyboard, set loading, paused state and responsive panel');
     assert.deepEqual(errors,[]);
     assert.deepEqual([...missing], []);
     console.log('OK no missing assets');

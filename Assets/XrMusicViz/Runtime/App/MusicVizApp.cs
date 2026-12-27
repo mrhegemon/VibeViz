@@ -393,6 +393,7 @@ namespace XrMusicViz.App
                 if (_ui != null)
                 {
                     if (keyboard.tabKey.wasPressedThisFrame) _ui.ToggleBrowser();
+                    if (keyboard.slashKey.wasPressedThisFrame) _ui.ToggleExplanation();
                     if (keyboard.hKey.wasPressedThisFrame) _ui.ToggleHidden();
                     if (keyboard.escapeKey.wasPressedThisFrame) _ui.CloseSheets();
                 }
@@ -543,6 +544,9 @@ namespace XrMusicViz.App
                     break;
                 case WorldSpaceHud.Action.CycleVisual:
                     ChooseVisual(_visualIndex + 1);
+                    break;
+                case WorldSpaceHud.Action.ToggleExplain:
+                    _worldHud.ToggleExplanation();
                     break;
                 case WorldSpaceHud.Action.ToggleHide:
                     _worldHud.SetUserHidden(true);

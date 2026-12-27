@@ -34,6 +34,9 @@ namespace XrMusicViz.App.Ui
         VisualElement _sourceSheet;
         VisualElement _lookSheet;
         VisualElement _helpSheet;
+        ScrollView _explanation;
+        Label _explanationTitle;
+        Label _explanationText;
         Button _helpButton;
         Button _mute;
         float _unmutedVolume = 0.8f;
@@ -125,6 +128,12 @@ namespace XrMusicViz.App.Ui
         public bool BrowserOpen => _scrim != null && _scrim.style.display == DisplayStyle.Flex;
 
         public bool SheetOpen => BrowserOpen || IsShown(_sourceSheet) || IsShown(_lookSheet) || IsShown(_helpSheet);
+
+        public bool Explaining => IsShown(_helpSheet) && IsShown(_explanation);
+
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+        public string ExplainedSceneText => Explaining ? _explanationText.text : string.Empty;
+#endif
 
         /// <summary>True while the dock is on screen.</summary>
         public bool DockVisible => _active && !_userHidden && _fade > 0.5f;
@@ -419,10 +428,10 @@ namespace XrMusicViz.App.Ui
             Explain(_lookButton, "Palette, backdrop and intensity");
             group.Add(_lookButton);
 
-            _helpButton = IconButton(UiIcon.Kind.Help, () => OpenSheet(_helpSheet, _helpButton, FillHelp));
+            _helpButton = IconButton(UiIcon.Kind.Help, ToggleExplanation);
             _helpButton.name = "help";
-            CompactCaption(_helpButton, "Help");
-            Explain(_helpButton, "Controls and gestures");
+            CompactCaption(_helpButton, "Explain");
+            Explain(_helpButton, "Explain this scene and view controls", "?");
             group.Add(_helpButton);
 
             Button hide = IconButton(UiIcon.Kind.EyeOff, () =>
@@ -476,11 +485,64 @@ namespace XrMusicViz.App.Ui
             if (!IsShown(_helpSheet)) OpenSheet(_helpSheet, _helpButton, FillHelp);
         }
 
+        public void ToggleExplanation()
+        {
+            _userHidden = false;
+            _idle = 0f;
+            OpenSheet(_helpSheet, _helpButton, FillHelp);
+        }
+
+        void RefreshExplanation()
+        {
+            string scene = _state.Visual?.Name;
+            _explanationTitle.text = scene;
+            _explanationText.text = VisualExplanations.For(scene);
+            _explanation.scrollOffset = Vector2.zero;
+        }
+
         void FillHelp(VisualElement sheet)
         {
-            AddHeader(sheet, "Controls", "help");
+            var header = Box("xr-row", false);
+            header.AddToClassList("xr-header");
+            sheet.Add(header);
+            var tabs = Box("xr-row", false);
+            header.Add(tabs);
+            Button close = IconButton(UiIcon.Kind.Close, () => CloseSheets());
+            close.name = "help-close";
+            header.Add(close);
+
+            _explanation = new ScrollView(ScrollViewMode.Vertical) { horizontalScrollerVisibility = ScrollerVisibility.Hidden };
+            sheet.Add(_explanation);
+            _explanationTitle = Text(_explanation.contentContainer, "xr-browser-title");
+            _explanationTitle.style.whiteSpace = WhiteSpace.Normal;
+            _explanationText = Text(_explanation.contentContainer, "xr-sub");
+            _explanationText.style.whiteSpace = WhiteSpace.Normal;
+            _explanationText.style.fontSize = 15f;
+            _explanationText.style.marginTop = 6f;
+            _explanationText.style.marginLeft = 4f;
+            _explanationText.style.marginBottom = 6f;
+            RefreshExplanation();
+
             var scroll = new ScrollView(ScrollViewMode.Vertical) { horizontalScrollerVisibility = ScrollerVisibility.Hidden };
             sheet.Add(scroll);
+            Button sceneTab = null, controlsTab = null;
+            sceneTab = Plain(() => PickTab(true), "xr-segment");
+            sceneTab.text = "This scene";
+            tabs.Add(sceneTab);
+            controlsTab = Plain(() => PickTab(false), "xr-segment");
+            controlsTab.name = "help-controls";
+            controlsTab.text = "Controls";
+            tabs.Add(controlsTab);
+
+            void PickTab(bool scene)
+            {
+                Select(sceneTab, scene);
+                Select(controlsTab, !scene);
+                Show(_explanation, scene);
+                Show(scroll, !scene);
+            }
+            PickTab(true);
+
             void Guide(UiIcon.Kind icon, string title, string detail)
             {
                 var row = Box("xr-guide", false);
@@ -799,6 +861,7 @@ namespace XrMusicViz.App.Ui
                 _toastTime = 0f;
             }
 
+            if (IsShown(_helpSheet) && _shownVisual != _state.VisualIndex) RefreshExplanation();
             _shownVisual = _state.VisualIndex;
 
             Select(_autoButton, _state.AutoCycle);

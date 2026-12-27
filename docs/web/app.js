@@ -4,6 +4,7 @@ import { VibeSceneRenderer, SCENES, PALETTES } from './scenes.js';
 import { bindXrGestures } from './xr-gestures.js';
 import { FEELS, settingsAt, indicesFor, readLink } from './sets.js';
 import { setupSets } from './sets-ui.js';
+import { setupExplain, showExplanation, describeScene, drawBands } from './explain.js';
 
 const $ = (id) => document.getElementById(id);
 
@@ -39,12 +40,18 @@ function syncHudMetrics() {
   $('startOverlay').inert = started;
   const topH = Math.ceil(top.getBoundingClientRect().height);
   document.documentElement.style.setProperty('--hud-top-h', `${topH}px`);
-
-  if (hidden || !started) {
-    document.documentElement.style.setProperty('--hud-h', '0px');
-    return;
+  // Leave the drawing visible beside the explanation, or above it on a phone.
+  const note = $('explainPanel');
+  let h = hud.offsetHeight;
+  renderer.sceneInset = 0;
+  if (!note.hidden) {
+    const rect = note.getBoundingClientRect();
+    if (rect.left + rect.width / 2 > innerWidth / 2 + 1) {
+      renderer.sceneInset = innerWidth - rect.left;
+    } else {
+      h = innerHeight - rect.top;
+    }
   }
-  const h = Math.ceil(hud.getBoundingClientRect().height);
   document.documentElement.style.setProperty('--hud-h', `${h}px`);
 }
 
@@ -107,6 +114,7 @@ function setTheme(light, persist = true) {
 function unlockAndStart() {
   audio.ensureContext();
   if (document.body.classList.contains('started')) return;
+  const fromPanel = document.activeElement === $('explainPlay');
   document.body.classList.add('started');
   $('startOverlay').classList.add('hidden');
   if (!renderer.calmMode) {
@@ -114,13 +122,15 @@ function unlockAndStart() {
     renderer.emitShockwave(renderer.width * 0.5, renderer.height * 0.5, '#7ee7e0');
   }
   updateHudLabels();
+  if (fromPanel && !$('explainPlay').offsetWidth) $('closeExplain').focus();
 }
 
 function setScene(index, burst = true) {
+  loop.still = false;
   renderer.sceneIndex = ((index % SCENES.length) + SCENES.length) % SCENES.length;
   autoTimer = 0;
   if (burst && !renderer.calmMode) {
-    renderer.emitBurst(renderer.width * 0.5, renderer.height * 0.46, 18, PALETTES[renderer.paletteIndex].colors[0]);
+    renderer.emitBurst(renderer.sceneWidth * 0.5, renderer.centerY, 18, PALETTES[renderer.paletteIndex].colors[0]);
   }
   updateHudLabels();
   refreshSceneSelection();
@@ -175,13 +185,14 @@ function toggleDrawer(name) {
       ? $('sceneLabel') : $(drawerButtons[next]);
     $(next).querySelector('button:not(:disabled)').focus();
   } else {
-    drawerTrigger.focus();
+    (drawerTrigger.offsetWidth ? drawerTrigger : $('btnExplain')).focus();
     drawerTrigger = null;
   }
 }
 
 function setUiHidden(hidden) {
   if (hidden) toggleDrawer(null);
+  if (hidden && !$('explainPanel').hidden) toggleExplanation(false);
   document.body.classList.toggle('ui-hidden', hidden);
   syncHudMetrics();
   $(hidden ? 'btnShowUi' : 'btnHide').focus();
@@ -215,6 +226,10 @@ function updateHudLabels() {
     $(id).setAttribute('aria-pressed', on);
   }
   setButton('btnPlayPause', audio.playing ? 'Pause' : 'Play', audio.playing ? 'pause' : 'play');
+  describeScene(sc, renderer.sceneIndex + 1, SCENES.length, audio);
+  const started = document.body.classList.contains('started');
+  const playing = started && audio.playing;
+  setButton('explainPlay', !started ? 'Start audio' : playing ? 'Pause' : 'Play', playing ? 'pause' : 'play');
   setButton('btnBeat', audio.sourceMode !== 'synth' ? 'Start synth' : toggles.btnBeat ? 'Beat on' : 'Beat off');
   setButton('btnGroove', GROOVES[audio.grooveIndex].name);
   setButton('btnScale', SCALES[audio.scaleIndex].name);
@@ -402,6 +417,20 @@ window.addEventListener('drop', ev => {
 });
 
 // --- UI Button Bindings ---
+function toggleExplanation(open) {
+  if (open) {
+    toggleDrawer(null);
+    if (document.body.classList.contains('ui-hidden')) setUiHidden(false);
+  }
+  showExplanation(open);
+  loop.still = false;
+  updateHudLabels();
+}
+setupExplain({
+  toggle: toggleExplanation,
+  changeScene: step => setScene(renderer.sceneIndex + step),
+  play: () => document.body.classList.contains('started') ? $('btnPlayPause').click() : unlockAndStart(),
+});
 setupSets({
   beforeOpen() {
     toggleDrawer(null);
@@ -597,16 +626,27 @@ window.addEventListener('keydown', ev => {
   if (ev.defaultPrevented || ev.ctrlKey || ev.metaKey || ev.altKey || ev.isComposing) return;
   if (ev.key === 'Escape') {
     if (activeDrawer) toggleDrawer(null);
+    else if (!$('explainPanel').hidden) toggleExplanation(false);
     else if (document.body.classList.contains('ui-hidden')) setUiHidden(false);
     return;
   }
   if (!(ev.target instanceof Element) || ev.target.matches('input, textarea, select, [contenteditable]')) return;
+  if (ev.key === '?' || ev.key === '/') {
+    ev.preventDefault();
+    if (!ev.repeat) toggleExplanation($('explainPanel').hidden);
+    return;
+  }
+  if (!$('explainPanel').hidden && !activeDrawer && (ev.key === 'ArrowLeft' || ev.key === 'ArrowRight')) {
+    ev.preventDefault();
+    setScene(renderer.sceneIndex + (ev.key === 'ArrowLeft' ? -1 : 1));
+    return;
+  }
   if (ev.key.toLowerCase() === 'b' && !ev.repeat) {
     if (document.body.classList.contains('ui-hidden')) setUiHidden(false);
     $('btnSets').click();
     return;
   }
-  if (ev.key === ' ' && ev.target.closest('button, a')) return;
+  if (ev.key === ' ' && ev.target.closest('button, a, #explainText')) return;
   if (ev.key === ' ') {
     ev.preventDefault();
     if (ev.repeat) return;
@@ -785,6 +825,7 @@ function loop(now) {
   const feel = FEELS[feelIndex];
   const feat = audio.tick(dt, feel.gain, feel.calm);
   renderer.render(feat, dt);
+  drawBands(feat.bands);
 
   // Live level meters + BPM readout
   $('meterB').style.height = `${Math.max(10, Math.round(feat.bass * 100))}%`;

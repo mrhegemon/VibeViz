@@ -1,0 +1,102 @@
+#btnExplain svg { width:21px; height:21px }
+.top-actions #btnExplain[aria-expanded=true] { color:#130d1c; background:var(--accent) }
+#btnExplain[aria-expanded=true] svg { color:inherit }
+.explaining {
+  --note-width:clamp(316px,27vw,374px);
+  --rail:calc(var(--note-width) + 2 * var(--inset));
+}
+#explainPanel {
+  --gap:18px;
+  position:fixed;
+  z-index:2;
+  right:calc(var(--inset) + env(safe-area-inset-right));
+  top:calc(var(--top) + var(--hud-top-h) + 12px);
+  max-height:calc(100dvh - var(--top) - var(--hud-top-h) - var(--bottom) - 12px);
+  width:var(--note-width);
+  display:flex;
+  flex-direction:column;
+  background:var(--panel);
+  backdrop-filter:blur(22px);
+  border:1px solid var(--line);
+  border-radius:20px;
+  box-shadow:0 14px 40px #05031428;
+  user-select:text;
+  -webkit-user-select:text;
+}
+.explaining .start-overlay,body.started #explainSafety { display:none }
+.explain-head,.explain-controls,#explainSafety { display:flex; gap:8px; align-items:center; flex:none }
+.explain-head { justify-content:space-between; padding:14px 12px 12px var(--gap) }
+#explainGroup { color:var(--aqua); font-size:11px; font-weight:650; letter-spacing:.105em; text-transform:uppercase }
+#explainName { font-size:23px; font-weight:620; letter-spacing:-.045em; margin:4px 0 0; line-height:1.05 }
+#closeExplain { border-radius:50%; padding:0 }
+#closeExplain svg { width:21px; height:21px }
+#explainText { overflow:auto; overscroll-behavior:contain; scrollbar-width:thin; padding:0 var(--gap); line-height:1.5; color:var(--muted) }
+#explainText:focus-visible { outline-offset:-3px }
+#explainText p { margin:0 }
+#explainText h3 { margin:16px 0 4px; font-weight:610; font-size:15px; color:var(--text); letter-spacing:-.02em }
+.spectrum { margin:15px 0; padding:13px 12px 10px; background:#090913; color:#c7c5d3; border-radius:12px; font-size:11px; text-align:center }
+#explainBands { width:100%; display:block }
+.spectrum div { display:grid; grid-template-columns:2fr 3fr 3fr; padding:4px 0 7px; font-size:12px; font-weight:550; color:#ff8abb }
+.spectrum div :first-child { color:#c4abff }
+.spectrum div :last-child { color:#7bf0e3 }
+#explainSignal { text-wrap:balance; border-top:1px solid #ffffff20; padding-top:8px }
+#explainXr { margin-top:12px; border-top:1px solid var(--line) }
+#explainXr summary,#explainText a { color:var(--text); padding-block:12px; font-size:13px; font-weight:550; cursor:pointer; min-height:44px }
+#explainText a { display:flex; align-items:center; gap:7px; color:var(--muted) }
+#explainText a svg { width:14px }
+.explain-controls { border-top:1px solid var(--line); padding:12px var(--gap) }
+.explain-controls button { padding:0 }
+#explainPlay { flex:1 }
+#explainSafety { font-size:12px; justify-content:center; margin:-10px 0 2px; color:var(--muted) }
+#explainCalm { min-height:44px; text-decoration:underline; text-underline-offset:3px; color:var(--text) }
+@media(min-width:1140px) and (min-height:640px) {
+  .explaining .hud-bottom { left:calc(50% - var(--rail)/2); width:min(1050px,calc(100% - var(--rail) - 2 * var(--inset))) }
+  body.started .explain-controls { display:none }
+}
+@media(min-width:1140px) and (max-width:1349px) {
+  .explaining .dock .wide,.explaining .meters { display:none }
+  .explaining .scene-nav,.explaining .now-playing { gap:5px }
+  .explaining .scene-label { min-width:150px }
+  .explaining .dock-row { gap:10px }
+  .explaining .dock input[type=range] { width:72px }
+  .explaining .dock .chip { padding-inline:8px; gap:5px }
+  .explaining .np-meta .sub { white-space:nowrap; overflow:hidden; text-overflow:ellipsis }
+}
+@media(max-width:1139px), (max-height:639px) {
+  .explaining .hud-bottom { display:none }
+}
+@media(max-width:1000px) {
+  .top-actions .help { display:none }
+}
+@media(max-width:920px) {
+  .top-actions #btnExplain { padding-inline:0 }
+  .top-actions #btnExplain span { display:none }
+}
+@media(max-width:839px) and (min-height:501px), (max-width:444px) {
+  .explaining { --rail:0px }
+  #explainPanel {
+    --gap:15px;
+    width:min(500px,calc(100vw - 2 * var(--inset)));
+    left:50%;
+    transform:translateX(-50%);
+    top:auto;
+    bottom:var(--bottom);
+    height:clamp(275px,54dvh,455px);
+  }
+  #explainText { flex:auto; line-height:1.43 }
+  .spectrum { margin:10px 0; padding-block:8px }
+  #explainBands { height:28px }
+  .spectrum div { padding-block:3px }
+  #explainSignal { padding-top:4px }
+  .explain-head { padding-block:8px }
+  #explainName { font-size:20px; margin:1px 0 0 }
+  #explainText h3 { margin-top:10px }
+  .explain-controls { padding-block:9px }
+}
+@media(max-height:500px) {
+  .explaining { --note-width:min(52vw,332px) }
+  #explainPanel { --gap:13px }
+  .explain-head,.explain-controls { padding-block:6px }
+  #explainName { font-size:18px; margin-top:0 }
+  #explainSafety { margin-top:-4px }
+}

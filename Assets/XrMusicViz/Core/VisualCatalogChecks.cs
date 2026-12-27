@@ -13,9 +13,21 @@ namespace XrMusicViz.Core
         public static void Run(string musicVizAppSource)
         {
             VisualCatalogContract.Validate();
+            ValidateExplanations();
             ValidateAppSource(musicVizAppSource);
             TonandiSimChecks.Run();
             FlockChecks.Run();
+        }
+
+        static void ValidateExplanations()
+        {
+            var descriptions = new HashSet<string>(StringComparer.Ordinal);
+            foreach (var scene in VisualCatalogContract.Entries)
+            {
+                string text = VisualExplanations.For(scene.DisplayName);
+                if (string.IsNullOrWhiteSpace(text) || !descriptions.Add(text))
+                    throw new InvalidOperationException("Missing or duplicate explanation for " + scene.DisplayName);
+            }
         }
 
         /// <summary>Resources.Load uses extensionless keys, so even a PNG/JPEG pair would collide.</summary>

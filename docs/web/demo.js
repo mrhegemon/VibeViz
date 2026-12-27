@@ -1,5 +1,7 @@
 import { show, preview, demoFrame, selectLook } from './showcase.js';
 import { VibeAudioEngine } from './synth.js';
+import { EXPLANATIONS } from './explanations.js';
+import { addSceneButton } from './scene-info.js';
 
 const $ = selector => document.querySelector(selector);
 const renderer = preview($('.demo canvas'));
@@ -11,6 +13,25 @@ let running = !reduced.matches;
 let audible = false;
 let frameId, lastFrame;
 let lastDraw = 0;
+
+const explain = $('#explain-preview');
+const info = $('#preview-info');
+function toggleExplanation(open) {
+  info.hidden = !open;
+  explain.setAttribute('aria-expanded', open);
+  if (open) info.scrollIntoView({block:'nearest'});
+  else explain.focus();
+}
+explain.onclick = () => toggleExplanation(info.hidden);
+$('#close-preview').onclick = () => toggleExplanation(false);
+$('.hero').addEventListener('keydown', event => {
+  if (event.key === 'Escape' && !info.hidden) toggleExplanation(false);
+});
+
+for (const link of document.querySelectorAll('.featured .scene')) {
+  const id = new URL(link.href).searchParams.get('scene');
+  addSceneButton(link, show.find(scene => scene.id === id));
+}
 
 function label(selector, title, icon) {
   const button = $(selector);
@@ -27,6 +48,10 @@ function changeScene(step) {
   $('#preview-title').textContent = scene.name;
   $('.art img').alt = scene.desc;
   $('#preview-title').href = $('#launch').href = scene.url;
+  explain.setAttribute('aria-label', explain.title = 'Explain ' + scene.name);
+  $('#preview-scene').textContent = scene.name;
+  $('#preview-shape').textContent = EXPLANATIONS[scene.id].shape;
+  $('#preview-sound').textContent = EXPLANATIONS[scene.id].sound;
   renderer.render(demoFrame(0), 0);
   $('.art').classList.add('ready');
 }
@@ -46,7 +71,8 @@ function loop(now) {
 
 function update() {
   cancelAnimationFrame(frameId);
-  const active = running && visible && !document.hidden && !$('#cinema').open;
+  const active = running && visible && !document.hidden && !$('dialog[open]');
+  $('#preview-source').textContent = (running ? '' : 'Paused · ') + (audible ? 'Arcane Synth' : 'Simulated motion · Sound off');
   if (audio.started) {
     audio.setBeatEnabled(active && audible);
     audio.setVolume(active && audible ? .32 : 0);
@@ -79,7 +105,10 @@ reduced.addEventListener('change', () => {
   if (reduced.matches) { running = false; update(); }
 });
 document.addEventListener('visibilitychange', update);
-new MutationObserver(update).observe($('#cinema'), {attributes:true, attributeFilter:['open']});
+const dialogs = new MutationObserver(update);
+for (const dialog of document.querySelectorAll('dialog')) {
+  dialogs.observe(dialog, {attributes:true, attributeFilter:['open']});
+}
 new IntersectionObserver(entries => {
   visible = entries[0].isIntersecting;
   update();
