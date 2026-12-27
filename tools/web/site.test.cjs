@@ -218,6 +218,131 @@ function silence() {
       assert.deepEqual(clipped, [], 'Clipped or undersized player controls at '+width+'×'+height);
     }
     console.log('OK player buttons fit and have 44px targets in portrait, landscape and desktop layouts');
+
+    // Leave the existing launch checks independent of the saved library and clipboard stubs.
+    await page.addInitScript(() => {
+      window.AudioContext = class extends AudioContext {
+        constructor(...args) { super(...args); window.audioStarted = true; }
+      };
+      Object.defineProperty(navigator, 'clipboard', {value:{writeText: async link => {
+        if (!window.allowCopy) throw new DOMException('Simulated denial', 'NotAllowedError');
+        window.copied = link;
+      }}});
+    });
+    const checkSet = async () => {
+      assert.equal(await text('sceneName'),'Vinyl Grooves');
+      assert.equal(await text('paletteName'),'Aurora');
+      assert.equal(await text('feelName'),'Calm');
+      assert.equal(await text('btnGroove'),'Breakbeat');
+    };
+    await page.setViewportSize({width:320,height:630});
+    await page.goto(base+'play.html?scene=laser&palette=ember&feel=normal&groove=house&token=private#secret');
+    await page.focus('#btnSets');
+    await key('Enter');
+    await page.waitForSelector('#setsDialog[open]');
+    for (const [field,value] of Object.entries({Scene:'vinyl',Palette:'aurora',Feel:'calm',Groove:'breakbeat'})) {
+      await page.selectOption('#set'+field,value);
+    }
+    await page.fill('#setName','Night <Mix>');
+    await page.click('#saveSet');
+    const row = page.locator('#savedSets .saved-set');
+    assert.match(await row.textContent(),/Night <Mix>/);
+    await page.click('#copySetLink');
+    await page.waitForSelector('#setLink:visible');
+    assert(await page.locator('#setLink').evaluate(el => el.readOnly));
+    const link = await page.inputValue('#setLink');
+    const url = new URL(link);
+    url.searchParams.sort();
+    assert.equal(url.href,base+'play.html?feel=calm&groove=breakbeat&palette=aurora&scene=vinyl');
+    await key('Escape');
+    await page.waitForSelector('#setsDialog[open]',{state:'hidden'});
+    assert.equal(await focused(),'btnSets');
+    assert(!await page.evaluate(() => window.audioStarted));
+
+    await page.reload();
+    await page.click('#btnStart');
+    await page.setInputFiles('#fileInput',{name:'private.wav',mimeType:'audio/wav',buffer:silence()});
+    await waitFor('Playing: private.wav');
+    await page.click('#btnPlayPause');
+    await page.click('#btnAuto');
+    assert.equal(await page.getAttribute('#btnAuto','aria-pressed'),'true');
+    await page.click('#btnSets');
+    await page.evaluate(() => { window.allowCopy = true; });
+    await row.locator('.copy-set').click();
+    assert.equal(await page.evaluate(() => window.copied),link);
+    assert.equal(await text('sceneName'),'Laser Hall');
+    await row.locator('.load-set').click();
+    await page.waitForSelector('#setsDialog[open]',{state:'hidden'});
+    await checkSet();
+    assert.equal(await text('npTitle'),'private');
+    assert.equal(await text('btnPlayPause'),'Play');
+    assert.equal(await page.getAttribute('#btnAuto','aria-pressed'),'false');
+
+    // An unseeded tab inherits the loaded set. The fixture tab re-seeds conflicting preferences.
+    const fresh = await context.newPage();
+    await fresh.goto(base+'play.html');
+    assert.equal(await fresh.textContent('#btnGroove'),'Breakbeat');
+    await fresh.close();
+    await page.goto(link);
+    await checkSet();
+    assert.equal(await text('startScene'),'Vinyl Grooves');
+    assert.equal(await text('startSettings'),'Aurora · Calm · Breakbeat');
+    assert(!await page.evaluate(() => window.audioStarted || document.body.classList.contains('started')));
+    await page.click('#btnStart');
+    assert(await page.evaluate(() => window.audioStarted));
+    assert.match(await page.getAttribute('#npTitle','title'),/Breakbeat/);
+    console.log('OK mobile sets, keyboard, clipboard fallback, private file preservation and silent link replay');
+
+    await key('b');
+    await page.waitForSelector('#setsDialog[open]');
+    for (const [width,height] of [[320,630],[390,844],[568,320],[721,740],[1440,900]]) {
+      await page.setViewportSize({width, height});
+      const fit = await page.evaluate(() => {
+        const dialog = document.querySelector('#setsDialog');
+        const status = document.querySelector('#setStatus').getBoundingClientRect();
+        const controls = [...dialog.querySelectorAll('input:enabled:not([hidden]), button, select')];
+        const measure = document.createElement('canvas').getContext('2d');
+        return dialog.scrollWidth <= dialog.clientWidth && status.top > 0 && status.bottom <= innerHeight &&
+          controls.every(el => el.offsetWidth >= 44 && el.offsetHeight >= 44) &&
+          [...dialog.querySelectorAll('select')].every(select => {
+            const style = getComputedStyle(select);
+            measure.font = style.font;
+            const available = select.clientWidth - parseFloat(style.paddingLeft) - 17;
+            return [...select.options].every(option => measure.measureText(option.text).width <= available);
+          });
+      });
+      assert(fit, 'Clipped set controls or status at '+width+'×'+height);
+    }
+    const library = () => page.evaluate(() => JSON.parse(localStorage.getItem('vibevision.web.sets.v1')));
+    await page.selectOption('#setGroove','ambient');
+    await page.fill('#setName','  night <mix>  ');
+    await key('Enter');
+    await page.waitForSelector('#setConfirm[open]');
+    await key('Escape');
+    await page.waitForSelector('#setConfirm[open]',{state:'hidden'});
+    assert.equal((await library())[0].groove,'breakbeat');
+    await page.click('#saveSet');
+    await page.click('#confirmAction');
+    await page.waitForFunction(() => document.querySelector('#setStatus').textContent.includes('Saved'));
+    assert.deepEqual(await library(),[{ name:'night <mix>', scene:'vinyl', palette:'aurora', feel:'calm', groove:'ambient' }]);
+    await row.locator('.delete-set').click();
+    await page.click('#confirmAction');
+    await page.waitForSelector('#emptySets:visible');
+    assert.deepEqual(await library(),[]);
+    await page.click('#saveSet');
+    await page.click('#saveSet');
+    assert.deepEqual((await library()).map(set => set.name),['Vinyl Grooves 2','Vinyl Grooves']);
+    await page.evaluate(() => {
+      Storage.prototype.setItem = () => { throw new DOMException('Simulated quota', 'QuotaExceededError'); };
+    });
+    await page.click('#saveSet');
+    assert.match(await text('setStatus'),/Couldn’t save/);
+    assert.equal(await row.count(),2);
+    assert.equal((await library()).length,2);
+    await page.click('#copySetLink');
+    await page.waitForSelector('#setLink:visible');
+    assert.equal(new URL(await page.inputValue('#setLink')).searchParams.get('groove'),'ambient');
+    console.log('OK responsive set controls, replace, cancel, delete, automatic names and sharing after quota failure');
     assert.deepEqual(errors,[]);
     assert.deepEqual([...missing], []);
     console.log('OK no missing assets');

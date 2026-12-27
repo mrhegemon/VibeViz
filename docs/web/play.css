@@ -49,6 +49,8 @@ svg { width:18px; height:18px; flex:none; stroke:currentColor; stroke-width:1.9;
 .brand-pill img { width:34px }
 .chip { min-height:44px; min-width:44px; border:1px solid var(--line); background:var(--surface); border-radius:11px; justify-content:center; padding:8px 13px; font-size:13px; font-weight:560; line-height:1.2; transition:background .15s, border-color .15s }
 .top-actions .chip,.show-ui-btn { background:var(--panel); backdrop-filter:blur(14px); border-radius:30px }
+.top-actions #btnSets { border-color:color-mix(in srgb,var(--accent) 58%,transparent) }
+.top-actions #btnSets svg { color:var(--accent) }
 .chip:not(.active,.vr-ready) svg { color:var(--muted) }
 .chip:active:not(:disabled),.scene-label:active,.scene-tile:active { transform:scale(.97) }
 .chip[aria-expanded="true"],.scene-label[aria-expanded="true"] { border-color:var(--accent) }
@@ -60,6 +62,8 @@ svg { width:18px; height:18px; flex:none; stroke:currentColor; stroke-width:1.9;
 .start-overlay button { pointer-events:auto }
 .start-overlay h1 { font-size:clamp(30px,3.5vw,54px); font-weight:590; line-height:1; margin:0; letter-spacing:-.055em }
 .start-overlay p { color:var(--muted); font-size:15px; margin:12px auto 0; max-width:550px; text-wrap:balance }
+.start-overlay #startSettings { color:var(--aqua); font-weight:570 }
+.theme-light .start-overlay #startSettings { color:#00675f }
 .start-cta { font-size:16px; font-weight:630; padding:15px 30px; border-radius:99px; margin:22px auto 0 }
 .start-cta:hover { background:#dac7ff }
 p.start-note { font-size:13px }
@@ -145,11 +149,13 @@ input[type=range] { accent-color:var(--accent); cursor:pointer; width:100px; hei
   .top-actions .help { font-size:0; gap:0 }
   .brand-pill { padding-inline:0 }
 }
+@media(max-width:860px) {
+  .top-actions .chip { padding:0 8px }
+  .top-actions .chip:not(#btnVr,#btnSets) span { display:none }
+  .top-actions,.hud-top { gap:5px }
+}
 @media(max-width:720px) {
   .chip { padding:6px 8px }
-  .top-actions .chip { padding:0 8px }
-  .top-actions .chip:not(#btnVr) span { display:none }
-  .top-actions,.hud-top { gap:5px }
   .brand-pill { font-size:17px; gap:6px }
   .brand-pill img { width:29px }
   .scene-nav,.scene-label,.seq-controls { flex:auto }
@@ -176,23 +182,36 @@ input[type=range] { accent-color:var(--accent); cursor:pointer; width:100px; hei
   .title,.scene-label strong { font-size:13px }
   .scene-label small, .np-meta .sub { font-size:11px }
 }
-@media(max-width:460px) {
+@media(max-width:530px) {
   .brand-pill span { display:none }
   .brand-pill { min-width:44px }
+}
+@media(max-width:460px) {
   :root { --inset:9px }
   .start-overlay { padding-inline:16px }
   .start-overlay h1 { font-size:32px }
   .drawer-head { flex-wrap:wrap }
   .eq-grid { grid-template-columns:1fr }
 }
-@media(max-width:360px) {
+@media(max-width:440px) {
   #btnVr span { display:none }
+}
+@media(max-width:388px) {
+  .top-actions,.hud-top { gap:2px }
+  .hud-top { left:6px; right:6px }
+}
+@media(max-width:360px) {
+  #btnSets span { display:none }
   .controls-group .chip { font-size:11px; gap:4px }
   .controls-group svg,#swatch { width:15px; height:15px }
   .now-playing { gap:3px }
   #btnPlayPause { width:72px; gap:3px }
   input[type=range] { width:58px }
   #btnAuto { gap:4px; padding-inline:5px; font-size:12px }
+}
+@media(max-width:335px) {
+  .top-actions,.hud-top { gap:1px }
+  .hud-top { left:3px; right:3px }
 }
 @media(max-height:660px) {
   :root { --inset:8px }

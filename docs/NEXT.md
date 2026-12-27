@@ -46,4 +46,6 @@ Start with one current Quest build and one phone. Record device, OS, commit, fra
 
 ## 4. Give people a reason to return
 
-Pilot saved sets of scene, palette, intensity and groove locally. Let users copy a link that reproduces a set without sharing audio or file paths. Measure success in a moderated test where a new listener starts a scene, switches audio and reopens a saved set without instructions. Expand WebXR beyond its single view only after profiling on a worn headset. Defer shared rooms until one device can replay the same set reliably.
+The browser player now supports [saved sets and shareable links](guide.html#sets). It stores named sets locally. Links reproduce the scene, palette, intensity and synth groove without including the name, audio or file paths.
+
+The moderated test is still pending. Check whether a new listener can start a scene, save a set, switch audio and reopen the set without instructions. Verify that a second listener can open the link and reproduce all four settings. Profiling on a worn headset is still pending before expanding WebXR beyond its single view. Defer shared rooms until one device can replay the same set reliably.

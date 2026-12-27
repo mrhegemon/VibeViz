@@ -2,7 +2,9 @@
 // No browser, audio device, network requests or media files are used.
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { VibeAudioEngine } from '../../docs/web/synth.js';
+import { GROOVES, VibeAudioEngine } from '../../docs/web/synth.js';
+import { PALETTES, SCENES } from '../../docs/web/scenes.js';
+import { FEELS, settingsAt, indicesFor, readLink, shareLink, readSets } from '../../docs/web/sets.js';
 import { bindXrGestures } from '../../docs/web/xr-gestures.js';
 
 const node = () => ({
@@ -47,6 +49,22 @@ function mockMic() {
 }
 
 const file = () => new File([], 'example.wav');
+
+test('changing the synth groove preserves live input and its measured tempo', async () => {
+  const audio = new VibeAudioEngine();
+  const { track } = mockMic();
+  await audio.useMic();
+  audio.estimatedBpm = 117;
+  const title = audio.nowPlaying;
+  audio.setGroove(3);
+  assert.equal(audio.sourceMode, 'mic');
+  assert.equal(audio.estimatedBpm, 117);
+  assert.equal(audio.nowPlaying, title);
+  assert.equal(track.stopped, false);
+  audio.useSynth();
+  assert.equal(audio.estimatedBpm, GROOVES[3].bpm);
+  assert.match(audio.nowPlaying, /Ambient/);
+});
 
 test('microphone has no speaker path and pausing releases its track', async () => {
   const audio = new VibeAudioEngine();
@@ -224,4 +242,58 @@ test('WebXR leaves external audio selected and cannot start the harp over it', (
   xr.emit('selectend', xr.grip);
   assert.deepEqual(xr.notes, []);
   assert.equal(xr.audio.sourceMode, 'file');
+});
+
+const playerUrl = 'https://example.org/VibeViz/play.html';
+
+test('every catalog combination survives local storage and sharing by identifier', () => {
+  for (const [scene, visual] of SCENES.entries())
+  for (const [palette, colors] of PALETTES.entries())
+  for (const [feel, intensity] of FEELS.entries())
+  for (const [groove, beat] of GROOVES.entries()) {
+    const settings = settingsAt(scene, palette, feel, groove);
+    assert.deepEqual(settings, {
+      scene: visual.id, palette: colors.name.toLowerCase(),
+      feel: intensity.name.toLowerCase(), groove: beat.name.toLowerCase(),
+    });
+    const saved = { name: 'My set', ...settings };
+    const [loaded] = readSets(JSON.stringify([saved]));
+    assert.deepEqual(loaded, saved);
+    const link = new URL(shareLink(playerUrl, loaded));
+    assert.deepEqual(readLink(link.search), { scene, palette, feel, groove });
+  }
+});
+
+test('shared URLs include only player location and four canonical settings', () => {
+  const href = 'https://user:secret@example.org/VibeViz/play.html?scene=laser&token=abc#private';
+  const set = {
+    name: 'Private name', scene: 'pulsar', palette: 'Okabe-Ito', feel: 'Live', groove: 'Ambient',
+    file: 'local.wav', source: 'mic', volume: 0.8,
+  };
+  assert.equal(shareLink(href, set), playerUrl + '?scene=pulsar&palette=okabe-ito&feel=live&groove=ambient');
+  assert.throws(() => shareLink(href, { ...set, scene: 'laser&source=mic' }), TypeError);
+  assert.throws(() => shareLink(href, { feel: 'live' }), TypeError);
+});
+
+test('legacy and partial links override only recognized controls', () => {
+  const missing = { scene: -1, palette: -1, feel: -1, groove: -1 };
+  assert.deepEqual(readLink(''), missing);
+  assert.deepEqual(readLink('?scene=mobius&palette=Ocean&feel=Calm'), { ...missing, scene: 2, palette: 1, feel: 0 });
+  assert.deepEqual(readLink('?scene=bad&palette=%&intensity=Live&groove=HOUSE'), { ...missing, feel: 2, groove: 0 });
+  assert.deepEqual(readLink('?feel=normal&intensity=live&groove=unknown'), { ...missing, feel: 1 });
+  assert.deepEqual(indicesFor({ scene: ['laser'], palette: 0, feel: null, groove: {} }), missing);
+});
+
+test('saved sets ignore malformed input and keep the first valid row per trimmed name', () => {
+  for (const json of [null, '', '{', 'null', '1', '{}', '"text"']) assert.deepEqual(readSets(json), []);
+  const values = { scene: 'laser', palette: 'ocean', feel: 'normal', groove: 'breakbeat' };
+  const set = { name: 'Night', ...values };
+  const longest = { ...set, name: 'x'.repeat(48) };
+  const rows = [
+    null, {}, 42, { name: 'Night' }, { ...set, groove: '' }, { ...set, scene: 'unknown' },
+    { ...set, name: '   ' }, { ...set, name: 42 }, { ...set, name: 'x'.repeat(49) },
+    { ...set, name: ' Night ', palette: 'OCEAN', source: 'mic', file: 'secret.wav' },
+    { ...set, name: 'niGHT', groove: 'ambient' }, longest,
+  ];
+  assert.deepEqual(readSets(JSON.stringify(rows)), [set, longest]);
 });

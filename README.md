@@ -10,6 +10,8 @@ Vibe Vision turns music into 3D visuals and lets you play an instrument inside t
 
 Open the player and choose **Start audio**. Drag to orbit, press **S** to browse scenes and **1–8** to strike the synth pads. Drop an audio file onto the canvas or choose **Sources** for microphone and radio. The browser analyzes local audio on your device. Radio connects directly to the selected station. Some scenes flash. You can enable Calm before starting.
 
+Open **Sets** or press **B** before or during playback. Choose a scene, palette, intensity and synth groove. Add an optional name and choose **Save set** to keep it in this browser. **Copy link** works without saving and shares only the four settings. See [how to load and share sets](docs/guide.html#sets).
+
 In the WebXR particle view, a quick pinch or trigger plays a chord. Left selects the previous palette and right selects the next one. With Arcane Synth, hold a tracked right pinch or trigger for about 0.3 seconds to play the harp. Move up for higher notes and sideways to change the tone.
 
 For a local preview run `python3 -m http.server 4317 --bind 127.0.0.1 --directory docs` from the repository root. Visit [localhost](http://127.0.0.1:4317/). See [website setup, checks and media capture](tools/web/README.md) and the [player guide](docs/guide.html).

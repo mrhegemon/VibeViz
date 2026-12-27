@@ -2,12 +2,8 @@
 import { VibeAudioEngine, GROOVES, SCALES, PAD_META, RADIO_PRESETS } from './synth.js';
 import { VibeSceneRenderer, SCENES, PALETTES } from './scenes.js';
 import { bindXrGestures } from './xr-gestures.js';
-
-const FEELS = [
-  { name: 'Calm',   gain: 0.55, calm: true },
-  { name: 'Normal', gain: 1.00, calm: false },
-  { name: 'Live',   gain: 1.45, calm: false },
-];
+import { FEELS, settingsAt, indicesFor, readLink } from './sets.js';
+import { setupSets } from './sets-ui.js';
 
 const $ = (id) => document.getElementById(id);
 
@@ -52,28 +48,30 @@ function syncHudMetrics() {
   document.documentElement.style.setProperty('--hud-h', `${h}px`);
 }
 
+function applySettings({ scene, palette, feel, groove }) {
+  if (Number.isInteger(scene) && SCENES[scene]) renderer.sceneIndex = scene;
+  if (Number.isInteger(palette) && PALETTES[palette]) renderer.paletteIndex = palette;
+  if (Number.isInteger(feel) && FEELS[feel]) feelIndex = feel;
+  if (Number.isInteger(groove) && GROOVES[groove]) audio.setGroove(groove);
+  renderer.calmMode = FEELS[feelIndex].calm;
+  loop.still = false;
+}
+
 function loadPrefs() {
   $('padDeck').classList.toggle('collapsed', window.innerWidth <= 720 || window.innerHeight <= 660);
   try {
     const saved = JSON.parse(localStorage.getItem('vibevision.web.prefs') || '{}');
-    if (typeof saved.scene === 'number' && SCENES[saved.scene]) renderer.sceneIndex = saved.scene;
-    if (typeof saved.palette === 'number' && PALETTES[saved.palette]) renderer.paletteIndex = saved.palette;
-    if (typeof saved.feel === 'number' && FEELS[saved.feel]) feelIndex = saved.feel;
+    applySettings(saved);
     if (typeof saved.light === 'boolean') setTheme(saved.light, false);
     if (typeof saved.padsOpen === 'boolean') {
       $('padDeck').classList.toggle('collapsed', !saved.padsOpen);
     }
   } catch {}
 
-  // Links from the gallery take priority over valid saved preferences.
-  const params = new URLSearchParams(window.location.search);
-  const scene = SCENES.findIndex(sc => sc.id === params.get('scene'));
-  const palette = PALETTES.findIndex(p => p.name.toLowerCase() === params.get('palette')?.toLowerCase());
-  const feel = FEELS.findIndex(f => f.name.toLowerCase() === params.get('feel')?.toLowerCase());
-  if (scene >= 0) renderer.sceneIndex = scene;
-  if (palette >= 0) renderer.paletteIndex = palette;
-  if (feel >= 0) feelIndex = feel;
-  renderer.calmMode = FEELS[feelIndex].calm;
+  // A gallery link can specify just the look. Shared sets specify all four.
+  const link = readLink(location.search);
+  applySettings(link);
+  $('startSettings').hidden = Object.values(link).includes(-1);
 }
 
 function savePrefs() {
@@ -82,6 +80,7 @@ function savePrefs() {
       scene: renderer.sceneIndex,
       palette: renderer.paletteIndex,
       feel: feelIndex,
+      groove: audio.grooveIndex,
       light: renderer.lightTheme,
       padsOpen: !$('padDeck').classList.contains('collapsed'),
     }));
@@ -124,12 +123,16 @@ function setScene(index, burst = true) {
     renderer.emitBurst(renderer.width * 0.5, renderer.height * 0.46, 18, PALETTES[renderer.paletteIndex].colors[0]);
   }
   updateHudLabels();
+  refreshSceneSelection();
+  savePrefs();
+  showToast(`${SCENES[renderer.sceneIndex].name} · ${SCENES[renderer.sceneIndex].group}`);
+}
+
+function refreshSceneSelection() {
   for (const [i, tile] of [...$('sceneGrid').children].entries()) {
     tile.classList.toggle('active', i === renderer.sceneIndex);
     tile.setAttribute('aria-pressed', i === renderer.sceneIndex);
   }
-  savePrefs();
-  showToast(`${SCENES[renderer.sceneIndex].name} · ${SCENES[renderer.sceneIndex].group}`);
 }
 
 function setPalette(index) {
@@ -140,6 +143,7 @@ function setPalette(index) {
 }
 
 function setFeel(index) {
+  loop.still = false;
   feelIndex = ((index % FEELS.length) + FEELS.length) % FEELS.length;
   renderer.calmMode = FEELS[feelIndex].calm;
   updateHudLabels();
@@ -191,6 +195,7 @@ function updateHudLabels() {
   $('sceneName').textContent = sc.name;
   $('sceneGroup').textContent = `${sc.group} · ${renderer.sceneIndex + 1} of ${SCENES.length}`;
   const palette = PALETTES[renderer.paletteIndex];
+  $('startSettings').textContent = `${palette.name} · ${FEELS[feelIndex].name} · ${GROOVES[audio.grooveIndex].name}`;
   $('paletteName').textContent = palette.name;
   $('btnPalette').setAttribute('aria-label', 'Change palette, current palette ' + palette.name);
   $('swatch').style.background = `conic-gradient(${palette.colors.join(', ')}, ${palette.colors[0]})`;
@@ -391,11 +396,30 @@ canvas.addEventListener('wheel', (ev) => {
 window.addEventListener('dragover', (ev) => { ev.preventDefault(); });
 window.addEventListener('drop', ev => {
   ev.preventDefault();
+  if ($('setsDialog').open) return;
   const file = ev.dataTransfer?.files?.[0];
   if (file) playFile(file);
 });
 
 // --- UI Button Bindings ---
+setupSets({
+  beforeOpen() {
+    toggleDrawer(null);
+    $('btnSets').focus();
+    loop.still = false;
+  },
+  current: () => settingsAt(renderer.sceneIndex, renderer.paletteIndex, feelIndex, audio.grooveIndex),
+  apply(settings) {
+    applySettings(indicesFor(settings));
+    autoAdvance = false;
+    autoTimer = 0;
+    $('startSettings').hidden = false;
+    refreshSceneSelection();
+    updateHudLabels();
+    savePrefs();
+    if (settings.name) showToast(`Loaded ${settings.name}`);
+  },
+});
 $('btnStart').addEventListener('click', unlockAndStart);
 $('startCalm').addEventListener('click', () => setFeel(renderer.calmMode ? 1 : 0));
 $('btnFullscreen').hidden = !document.fullscreenEnabled;
@@ -472,6 +496,7 @@ $('btnGroove').addEventListener('click', () => {
   if (audio.sourceMode !== 'synth') audio.useSynth();
   audio.setGroove(audio.grooveIndex + 1);
   updateHudLabels();
+  savePrefs();
   showToast(`Groove: ${GROOVES[audio.grooveIndex].name} (${GROOVES[audio.grooveIndex].bpm} BPM)`);
 });
 
@@ -568,6 +593,7 @@ $('syncDelay').addEventListener('input', (ev) => {
 
 // Preserve browser shortcuts, native button activation and form navigation.
 window.addEventListener('keydown', ev => {
+  if ($('setsDialog').open) return;
   if (ev.defaultPrevented || ev.ctrlKey || ev.metaKey || ev.altKey || ev.isComposing) return;
   if (ev.key === 'Escape') {
     if (activeDrawer) toggleDrawer(null);
@@ -575,6 +601,11 @@ window.addEventListener('keydown', ev => {
     return;
   }
   if (!(ev.target instanceof Element) || ev.target.matches('input, textarea, select, [contenteditable]')) return;
+  if (ev.key.toLowerCase() === 'b' && !ev.repeat) {
+    if (document.body.classList.contains('ui-hidden')) setUiHidden(false);
+    $('btnSets').click();
+    return;
+  }
   if (ev.key === ' ' && ev.target.closest('button, a')) return;
   if (ev.key === ' ') {
     ev.preventDefault();
@@ -764,7 +795,15 @@ function loop(now) {
     : `${feat.bpm} BPM · ${feel.name} · ${audio.eqBypassed ? 'Flat' : 'EQ'}`;
   if ($('npSub').textContent !== details) $('npSub').textContent = details;
 
-  if (autoAdvance) {
+  if ($('setsDialog').open) {
+    // Suspend Auto while editing. Reuse the frame instead of rendering a second scene.
+    const preview = $('setPreview');
+    if (!preview.clientWidth) return;
+    const width = Math.min(canvas.width, canvas.height * preview.width / preview.height);
+    const height = width * preview.height / preview.width;
+    const top = Math.max(0, Math.min(canvas.height - height, renderer.centerY * renderer.dpr - height / 2));
+    preview.getContext('2d').drawImage(canvas, (canvas.width - width) / 2, top, width, height, 0, 0, preview.width, preview.height);
+  } else if (autoAdvance) {
     autoTimer += dt;
     if ((autoTimer > 28 && feat.beat) || autoTimer > 34) {
       setScene(renderer.sceneIndex + 1);

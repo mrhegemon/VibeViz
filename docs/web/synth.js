@@ -254,8 +254,8 @@ export class VibeAudioEngine {
     this.grooveIndex = ((idx % GROOVES.length) + GROOVES.length) % GROOVES.length;
     if (this.sourceMode === 'synth') {
       this.nowPlaying = `Arcane Synth · ${GROOVES[this.grooveIndex].name}`;
+      this.estimatedBpm = GROOVES[this.grooveIndex].bpm;
     }
-    this.estimatedBpm = GROOVES[this.grooveIndex].bpm;
   }
 
   setScale(idx) {

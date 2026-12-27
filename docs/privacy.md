@@ -14,7 +14,9 @@ Closing the app drops the in-memory samples. You can use the built-in synth with
 
 The site host receives requests for the pages and media you open. Choosing internet radio connects your browser directly to the selected station, which receives your IP address and handles the request under its own policy. Microphone samples and files you select for local playback stay on your device.
 
-The player saves the scene, palette, intensity, theme and sound pad visibility in local storage. Clear this site's data in your browser to reset them. Pause or switch away from the microphone to stop capture.
+The player stores your named sets, scene, palette, intensity, synth groove, theme and Sound Pads visibility in this browser’s local storage. You can delete individual sets in **Sets**. Clearing site data removes all sets and preferences. Pause or switch away from the microphone to stop capture.
+
+**Copy link** includes only the scene, palette, intensity and synth groove. Anyone with the link can see these settings, and the site host receives them when the link opens. The link leaves out set names, audio, file paths and radio addresses.
 
 ## Native inputs
 

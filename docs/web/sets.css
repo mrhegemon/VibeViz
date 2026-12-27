@@ -1,0 +1,117 @@
+#setsDialog,#setConfirm {
+  --pad:22px;
+  color:var(--text);
+  background:var(--solid);
+  border:1px solid var(--line);
+  border-radius:22px;
+  box-shadow:0 24px 100px #0006;
+  width:min(860px,calc(100% - 24px));
+  max-width:none;
+  max-height:calc(100dvh - var(--top) - var(--bottom));
+  padding:0;
+  overscroll-behavior:contain;
+  scroll-padding-block:78px 100px;
+  color-scheme:dark;
+}
+.theme-light :is(#setsDialog,#setConfirm) { color-scheme:light }
+#setsDialog::backdrop,#setConfirm::backdrop { background:#05041099 }
+#setsDialog .drawer-head { padding:12px var(--pad); border-bottom:1px solid var(--line) }
+#setsHeading { display:flex; align-items:center; gap:10px }
+#setsHeading svg { width:22px; height:22px; color:var(--accent); fill:var(--accent) }
+#closeSets { padding:0; border-radius:50% }
+#closeSets svg { width:21px; height:21px }
+.sets-body { display:grid; grid-template-columns:1fr 1fr }
+#currentSet,.set-library { min-width:0; padding:var(--pad); display:flex; flex-direction:column; gap:16px }
+#setPreview { display:block; width:100%; height:auto; border-radius:12px; padding-bottom:4px }
+.set-fields,.set-actions { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px }
+#currentSet label { display:block; min-width:0; font-size:13px; font-weight:550 }
+#currentSet label span { color:var(--muted); font-weight:400 }
+#currentSet select,#currentSet input,#setLink {
+  display:block;
+  width:100%;
+  font:450 14px Geist,sans-serif;
+  color:var(--text);
+  border:1px solid var(--line);
+  border-radius:10px;
+  background:var(--surface);
+  padding:0 10px;
+  height:44px;
+  margin-top:6px;
+  user-select:text;
+  -webkit-user-select:text;
+}
+#currentSet select { padding-left:7px; padding-right:0; cursor:pointer }
+#currentSet option { background:var(--solid) }
+#currentSet input::placeholder { color:var(--muted); opacity:.8 }
+#currentSet :is(input,select):hover,#setLink:hover { border-color:var(--accent) }
+.set-actions .chip { font-size:14px }
+.set-library { border-left:1px solid var(--line); background:var(--surface) }
+#libraryHeading,#setQuestion { font-size:17px; font-weight:590; letter-spacing:-.025em; margin:0 }
+#setCount { display:inline-block; text-align:center; font-size:13px; padding:2px 8px; border-radius:20px; background:var(--line); margin-left:4px }
+#emptySets { flex:auto; display:grid; place-items:center; align-content:center; text-align:center; gap:8px }
+#emptySets svg { width:40px; height:40px; color:var(--accent); stroke-width:1.25; margin-bottom:8px }
+#emptySets strong { font-size:16px; font-weight:580 }
+#emptySets p { color:var(--muted); font-size:14px; margin:0; max-width:260px; text-wrap:balance }
+#savedSets { flex:1 1 0; overflow:auto; padding:4px; margin:-4px; scrollbar-width:thin }
+#savedSets:empty { display:none }
+.saved-set { display:flex; align-items:center; gap:3px; padding:8px 6px 8px 8px; border:1px solid var(--line); border-radius:13px; background:var(--solid) }
+.saved-set + .saved-set { margin-top:9px }
+.saved-set:has(.load-set:hover) { border-color:var(--accent) }
+.saved-set .chip { padding:0; background:none; border-color:transparent }
+.saved-set .chip:hover { background:var(--surface); border-color:var(--line) }
+.saved-set .delete-set:hover svg { color:#f66b77 }
+.load-set { display:flex; align-items:center; gap:12px; flex:1; min-width:0; min-height:50px; text-align:left; border-radius:8px }
+.load-set img { border-radius:8px; object-fit:cover }
+.load-set span { overflow-wrap:anywhere }
+.load-set strong { font-size:15px; font-weight:610; letter-spacing:-.02em }
+.load-set small { display:block; margin-top:3px; font-size:12px; color:var(--muted); text-wrap:balance }
+.set-footer { position:sticky; bottom:0; background:var(--solid); border-top:1px solid var(--line); padding:14px var(--pad) }
+#setStatus { margin:0; font-size:13px; color:var(--muted); overflow-wrap:anywhere }
+#setConfirm { width:min(370px,calc(100% - 36px)); padding:var(--pad) }
+#setQuestion { overflow-wrap:anywhere; margin-bottom:20px }
+@media(max-width:800px) {
+  #setsDialog { --pad:16px }
+  .set-fields,.set-actions { gap:10px }
+  .load-set { gap:8px }
+  .load-set img { width:42px }
+}
+@media(max-width:720px) {
+  #setsDialog { width:min(470px,calc(100% - 16px)); border-radius:17px }
+  #setsDialog .drawer-head { padding-block:8px }
+  .sets-body { display:block }
+  #currentSet,.set-library { gap:12px }
+  .set-library { border:0; border-top:1px solid var(--line) }
+  #savedSets { flex:auto; overflow:visible }
+  #emptySets { padding:6px 0; gap:4px }
+  #emptySets svg { display:none }
+  #emptySets strong { font-size:14px }
+  #emptySets p { font-size:13px }
+  .set-footer { padding-block:10px }
+  #setStatus { font-size:12px }
+  #setName,#currentSet input,#setLink { font-size:16px }
+}
+@media(max-width:400px), (min-width:721px) and (max-width:824px) {
+  #setsDialog { --pad:12px }
+  #currentSet select { font-size:13px; padding-left:3px }
+}
+@media(max-width:400px) {
+  .set-actions .chip { font-size:13px; gap:5px }
+  .load-set img { display:none }
+}
+@media(max-width:365px) {
+  .set-fields { grid-template-columns:1fr }
+  #currentSet .set-fields label { display:grid; align-items:center; grid-template-columns:90px minmax(0,1fr) }
+  #currentSet select { margin:0 }
+}
+@media(max-height:480px) {
+  #setsDialog { --pad:12px; scroll-padding-top:58px }
+  #setsDialog .drawer-head { padding-block:4px }
+  #currentSet,.set-fields { gap:8px }
+  #currentSet select { margin-top:2px }
+  #setPreview { display:none }
+  .set-footer { padding-block:7px }
+}
+@media(min-width:461px) and (max-height:480px) {
+  #currentSet > label { display:flex; gap:4px; white-space:nowrap; align-items:center }
+  #currentSet input { min-width:0; margin:0 0 0 6px }
+}
