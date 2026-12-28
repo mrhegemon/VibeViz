@@ -26,7 +26,9 @@ The [landscape trailer](docs/media/vision-reel.mp4) (21.43 s) and [vertical cut]
 
 ## Native Unity app
 
-[Quest 3 build 4](https://github.com/mrhegemon/VibeViz/releases/download/quest-build-4/VibeVision-Quest3-Looper-v4-DebugSigned.apk) and the [Phase 6 Linux x86-64 preview](https://github.com/mrhegemon/VibeViz/releases/download/linux-phase-6/VibeVision-Phase6-Linux-x86_64.tar.gz) include the four-bar looper and Explain Mode. The APK is debug-signed for sideloading and still needs testing on a headset. See [installation and checksums](docs/releases.md). Select **?** beside the scene title to see how each of the 80 scenes reacts to sound.
+[Quest 3 build 5 APK](https://github.com/mrhegemon/VibeViz/releases/download/quest-build-5/VibeVision-Quest3-Phase7-v5-DebugSigned.apk) · [Phase 7 Linux x86-64 preview](https://github.com/mrhegemon/VibeViz/releases/download/quest-build-5/VibeVision-Phase7-Linux-x86_64.tar.gz) · [SHA-256 checksums](https://github.com/mrhegemon/VibeViz/releases/download/quest-build-5/SHA256SUMS) · [Installation guide](docs/releases.md)
+
+Both builds include the four-bar looper and Explain Mode. Select **?** beside the scene title to see how each of the 80 scenes reacts to sound. Quest build 5 adds controller feedback for live pad strikes. The APK is debug-signed for sideloading and still needs testing on a headset. The Linux beat editor now keeps your place when you resize the window.
 
 ![Doctor Strange Eldritch hand mandalas and braided two-hand scaling tether over Mobius Ridge](docs/assets/arcane-tether.png)
 
@@ -102,9 +104,9 @@ The dock fades away after 6 seconds without mouse movement and returns when you 
 
 ### Edit a beat
 
-In the [Phase 6 Linux preview](https://github.com/mrhegemon/VibeViz/releases/tag/linux-phase-6), press **E** or choose **Audio input → Synth pads → Edit beat**. Each column is a sixteenth note. Tap a cell to turn a kick, snare, hi-hat or bass hit on or off. Try adding a kick on step 16 and listen as the bar repeats. Switch grooves by selecting the groove name. Each groove keeps its edits until you quit.
+In the [Phase 7 Linux preview](https://github.com/mrhegemon/VibeViz/releases/tag/quest-build-5), press **E** or choose **Audio input → Synth pads → Edit beat**. Each column is a sixteenth note. Tap a cell to turn a kick, snare, hi-hat or bass hit on or off. Try adding a kick on step 16 and listen as the bar repeats. Switch grooves by selecting the groove name. Each groove keeps its edits until you quit.
 
-**Clear beat** silences the four rows and **Restore** returns this groove to its preset. Both leave recorded loops intact. See the [beat editor guide](docs/VR-INSTRUMENTS.md#beat-editor). The editor is available on flat screens. Quest 3 build 4 has the looper without the beat editor.
+**Clear beat** silences the four rows and **Restore** returns this groove to its preset. Both leave recorded loops intact. See the [beat editor guide](docs/VR-INSTRUMENTS.md#beat-editor). The editor is available on flat screens. Quest 3 build 5 uses the floating pad deck and looper. Its LEDs follow the last step triggered by the synth.
 
 ### Four-bar looper
 
@@ -143,6 +145,8 @@ The panel stays where it is in the room. It moves back in front of you when you 
 | Menu (left controller) | Bring the panel back if it is hidden, otherwise put the scene back overhead. The scene does not move while it is pinned |
 
 Each side prefers a tracked hand and can fall back to a tracked controller. After losing tracking, release a held pinch or trigger before trying again. A pinch that begins over the panel, a pad or the sculpture stays with it until release.
+
+In [Quest build 5](docs/NEXT.md#7-controller-feedback-and-placement-checks), each live pad hit requests a pulse on the controller that played it. Faster strikes request stronger pulses. Close **Pads** to return to beat pulses. **Feel → Calm** turns vibration off. Physical feedback still needs a headset test.
 
 **Audio** shows the next input, which can require permission. **Beat** toggles the synth rhythm. **Pads** opens the eight-pad instrument. Use the headset volume buttons for output. See the [interaction guide](docs/ui/current.md) and [instrument notes](docs/VR-INSTRUMENTS.md).
 
@@ -238,7 +242,7 @@ A development desktop player can drive its own on-screen controls with a virtual
 "Builds/Desktop/XRMusicViz.app/Contents/MacOS/Vibe Vision" -uiSelfTest -logFile selftest.log
 ```
 
-Add `-uiCaptureSize 390x844 -uiHandheld` for the portrait phone layout or `-uiCaptureSize 740x820` for the intermediate grid. To save screenshots of the controls, run the player with `-uiCapture <folder> -uiCaptureQuit`, and optionally `-uiCaptureSize 390x844 -uiHandheld` for a phone.
+Add `-uiCaptureSize 390x844 -uiHandheld` for portrait or `-uiCaptureSize 844x390 -uiHandheld` for landscape. The handheld test resizes the window twice to check the last page of the beat editor. Use a display that can fit both orientations. Use `-uiCaptureSize 740x820` for the intermediate grid. To save screenshots of the controls, run the player with `-uiCapture <folder> -uiCaptureQuit`, and optionally `-uiCaptureSize 390x844 -uiHandheld` for a phone.
 
 To render every scene to images (needs a GPU, so no `-nographics`, and no `-quit` either: the capture exits the editor itself with 0 on success, 1 on an error and 2 if it stalls):
 
@@ -299,7 +303,7 @@ Microphone and system audio are analysed on the device. The last four seconds si
 
 In phone AR the camera image is drawn behind the scene. The app does not read camera frames in code or send them anywhere, and ARCore and ARKit use the camera for tracking. The screenshot switches (`-uiCapture`, `-captureDir`, an Android intent extra and a `ui-capture.request` file) save screen images to disk, and in AR those include the camera view.
 
-On Android and Quest, system audio goes through Android's own capture prompt. On macOS it comes from a virtual input device that you install. The inspected Quest 3 build 4 manifest includes microphone, audio settings, media projection, notifications, Bluetooth, internet, OpenXR and hand tracking permissions. The Unity clip loader uses UnityWebRequest for local files. Development builds can also list the build machine's IP addresses in `boot.config` and accept Unity profiler and debugger connections. The published APK has development mode disabled.
+On Android and Quest, system audio goes through Android's own capture prompt. On macOS it comes from a virtual input device that you install. The inspected Quest 3 build 5 manifest includes microphone, audio settings, media projection, notifications, Bluetooth, internet, OpenXR and hand tracking permissions. The Unity clip loader uses UnityWebRequest for local files. Development builds can also list the build machine's IP addresses in `boot.config` and accept Unity profiler and debugger connections. The published APK has development mode disabled.
 
 ## Music and licence
 

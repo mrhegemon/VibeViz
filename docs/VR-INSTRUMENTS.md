@@ -61,14 +61,22 @@ Closing the deck leaves playback running. Pausing the beat or switching sources 
 The on-screen editor changes the repeating one-bar backing beat. The four-bar looper records your performance separately. Both follow the same audio clock, even if recording started partway through a bar.
 
 1. Open **Audio input → Synth pads → Edit beat** or press **E**. Tap a cell in the kick, snare, hi-hat or bass row. A filled cell with a dark dot plays when the white marker reaches its column. The bass row follows the groove’s existing pitch sequence.
-2. On a narrower screen, use the numbered ranges to choose a group of steps. The underline tracks playback across groups. The page stays where you put it. You can pause to edit or make changes live. A hit takes effect the next time its step comes around.
+2. On a narrower screen, use the numbered ranges to choose a group of steps. The underline tracks playback across groups. Resizing or rotating keeps the last selected range or edited step in view. You can pause to edit or make changes live. A hit takes effect the next time its step comes around.
 3. Select the groove name to cycle through the four presets and start the beat. Each groove has its own editable copy for this session. **Clear beat** empties the current grid. **Restore** brings back the original pattern. Neither action affects the four-bar loop or its undo history.
 4. Select **Pads** or press **K** to go back to the deck and play over your beat. Closing the sheet leaves playback alone. Quitting discards the edits.
 
-The [pattern](../Assets/XrMusicViz/Core/BeatPattern.cs) stores 64 switches in a single value. The [synth](../Assets/XrMusicViz/Runtime/Audio/ArcaneSynthInput.cs) applies edits between audio callbacks. The displayed step is the last one triggered by the synth. Actual speaker and display timing depend on the device.
+The [pattern](../Assets/XrMusicViz/Core/BeatPattern.cs) stores 64 switches in a single value. The [synth](../Assets/XrMusicViz/Runtime/Audio/ArcaneSynthInput.cs) applies edits between audio callbacks. The editor marker and the pad LEDs in Quest build 5 show the last step triggered by the synth. Actual speaker and display timing depend on the device.
+
+## Controller feedback
+
+In [Quest 3 build 5](releases.md), open **Pads** and try a gentle tap, then a faster strike. The [pad rig](../Assets/XrMusicViz/Runtime/App/Hands/ArcanePadRig.cs) uses the same velocity for the note and its [controller pulse](../Assets/XrMusicViz/Runtime/App/Hands/ControllerHaptics.cs). A distant trigger press also works. Holding the trigger or touching the same pad during its 140 ms cooldown cannot repeat the pulse. If both controllers hit the same pad on the same frame, the left controller supplies the velocity and receives the pulse request.
+
+With the deck open, only live pad hits request vibration. A tracked hand can play without vibrating a controller on that side. The backing beat, loop playback, harp and transport controls stay quiet on both controllers. Close the deck to return to beat pulses. Choose **Feel → Calm** to turn off both forms of vibration.
+
+The app requests amplitudes from 0.16 to 0.72 and durations from 18 to 40 ms. These are starting values for headset testing. Physical strength, timing and support still need verification on a headset.
 
 ## Remaining instrument roadmap
 
-1. Check the existing pads and playback marker on a physical headset before planning a reachable editing surface for hands and controllers.
-2. Test controller haptics based on strike velocity and allow players to place pads on detected surfaces.
+1. Check the pads, controller pulses and playback marker on a physical headset before expanding the editing surface. Follow the [device checklist](ui/current.md#test-evidence-and-device-checks).
+2. Test real-surface pad placement with explicit player choice, space for the curved deck and loop controls, and a way back to the floating deck if tracking fails.
 3. Explore optional BLE-MIDI and network OSC output for external instruments.

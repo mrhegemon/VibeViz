@@ -54,7 +54,7 @@ The [browser test](../tools/web/site.test.cjs) now opens a copied link in a sepa
 
 ## 5. Play and layer a four-bar loop
 
-The first item on the [instrument roadmap](VR-INSTRUMENTS.md#four-bar-looper) is available in [Quest 3 build 4 and the Linux preview](releases.md). Open **Audio input → Synth pads** or press **K** on desktop. Select **Record**, play a few pads or drag across the Air Harp, and wait for the pattern to repeat. Try **Overdub**, **Undo** and **Clear**. On a headset the same controls sit below the floating pads.
+The [four-bar looper](VR-INSTRUMENTS.md#four-bar-looper) first shipped in [Quest 3 build 4 and the Phase 5 Linux preview](https://github.com/mrhegemon/VibeViz/releases/tag/quest-build-4). Open **Audio input → Synth pads** or press **K** on desktop. Select **Record**, play a few pads or drag across the Air Harp, and wait for the pattern to repeat. Try **Overdub**, **Undo** and **Clear**. On a headset the same controls sit below the floating pads.
 
 The loop stores musical events for this session. It does not capture audio, persist across launches or travel in a browser set link.
 
@@ -66,9 +66,9 @@ The loop stores musical events for this session. It does not capture audio, pers
 
 ## 6. Edit the backing beat
 
-The [beat editor](VR-INSTRUMENTS.md#beat-editor) is available in the [Phase 6 Linux preview](https://github.com/mrhegemon/VibeViz/releases/tag/linux-phase-6). Press **E** or use **Audio input → Synth pads → Edit beat**. The Quest download remains at build 4 with the four-bar looper.
+The [beat editor](VR-INSTRUMENTS.md#beat-editor) first shipped in the [Phase 6 Linux preview](https://github.com/mrhegemon/VibeViz/releases/tag/linux-phase-6). Press **E** or use **Audio input → Synth pads → Edit beat**. The grid is available on flat screens. Quest uses the floating deck and four-bar looper.
 
-The grid controls one bar of kick, snare, hi-hat and bass. It shares the synth clock with the four-bar looper. Each groove remembers its own edits until you quit. **Clear beat** and **Restore** leave the recorded layers alone. The synth readout uses the selected groove’s exact tempo. The headset source also updates the pad LEDs to follow the last triggered step. That change awaits a new headset build and device verification.
+The grid controls one bar of kick, snare, hi-hat and bass. It shares the synth clock with the four-bar looper. Each groove remembers its own edits until you quit. **Clear beat** and **Restore** leave the recorded layers alone. The synth readout uses the selected groove’s exact tempo. Quest build 5 brings the tempo readout to the headset and updates the pad LEDs to follow the last triggered step. Speaker and display timing still need a headset check.
 
 ### What the offline checks establish
 
@@ -76,14 +76,32 @@ The grid controls one bar of kick, snare, hi-hat and bass. It shares the synth c
 - The [Unity tests](../Assets/XrMusicViz/Tests/EditMode/BeatPatternTests.cs) cover the original masks, separate per-groove edits, pause, restore and invalid cells. Eight offline renders of unedited grooves matched the build 4 source at both sample rates.
 - The [Linux input checks](../Assets/XrMusicViz/Runtime/App/MusicVizApp.UiSelfTest.cs) reached all 64 cells at five window sizes. They exercise the playhead while paused, switching grooves, returning to the pads, editing during loop playback, simulated taps and switching from Silent. The virtual display cannot measure physical touch, speaker delay or tracking. One software-rendered Linux launch showed broken text. Six follow-up launches had legible labels, including with a reused shader cache. Check repeat launches on a physical GPU before promoting the preview.
 
+## 7. Controller feedback and placement checks
+
+The [Phase 7 release](https://github.com/mrhegemon/VibeViz/releases/tag/quest-build-5) pairs [Quest 3 build 5 and the Linux preview](releases.md). It adds [controller feedback](VR-INSTRUMENTS.md#controller-feedback), keeps the beat editor on the selected steps through a resize and improves how Room Surfaces follows detected planes.
+
+- **Pads.** A live strike requests one short pulse on the controller that played the note. Faster strikes request a stronger pulse. Opening the deck suppresses the usual beat vibration so a recorded loop cannot mask a live hit. **Feel → Calm** turns vibration off.
+- **Beat editor.** Rotating or resizing keeps the last selected range or edited step in view. A round trip through a wider layout used to move steps 13–16 back to an earlier page.
+- **Room Surfaces.** The bars now use the detected plane’s world center directly. The old code applied the plane transform twice. Rows are removed when their surface becomes too small or merges into another plane.
+
+### What the offline checks establish
+
+The [pad tests](../Assets/XrMusicViz/Tests/EditMode/ArcanePadRigTests.cs) cover direct and aimed strikes, overlapping inputs, interrupted tracking, holds and cooldowns. The [controller tests](../Assets/XrMusicViz/Tests/EditMode/ControllerHapticsTests.cs) exercise the pulse requests with simulated output. The [surface tests](../Assets/XrMusicViz/Tests/EditMode/RoomSurfaceVisualTests.cs) use synthetic table and wall bounds under a translated and rotated tracking origin.
+
+The [handheld player checks](../README.md#tests) rotate the window in both directions and test all four hit targets in the final column. They also check that pausing and rotating leave the beat edits and playback position intact. The Linux development player passed 263 input checks across five window sizes.
+
+Unity passed 105 EditMode and 6 PlayMode tests. The simulated controller output recorded no managed allocations over 4,096 updates after warm-up. A sweep of all 80 scenes recorded zero main-thread allocation events in 48,000 measured scene updates. These checks exclude hardware output and rendering.
+
+Both downloads used Unity 6000.7.1f1 in isolated copies with development mode disabled. The project still pins 6000.3.14f1. Quest build 5 uses the same debug signing certificate and Android permissions as build 4. The APK passed offline checks and still needs a headset test.
+
 ### Remaining work in priority order
 
 | Where | Next check | Evidence to collect |
 | --- | --- | --- |
-| Quest 3 | Play a complete loop seated and standing, switch hands or controllers and interrupt a take with the system menu. Test the [gesture checklist](ui/current.md#test-evidence-and-device-checks), Explain, passthrough and recovery. | Build and OS, missed or duplicate inputs, reach, jitter, stuck notes, speaker-to-display delay and frame-time percentiles over the full scene tour. |
+| Quest 3 | Play a complete loop seated and standing. Compare soft and fast strikes with each controller. Switch to hands, try Calm and interrupt a take with the system menu. Test the [gesture checklist](ui/current.md#test-evidence-and-device-checks), Explain, passthrough and recovery. | Build and OS, pulse strength and timing, missed or duplicate inputs, reach, jitter, stuck notes, speaker-to-display delay and frame-time percentiles over the full scene tour. |
 | Phone | Test camera placement and plane acquisition in Room Surfaces, deny and retry microphone access, import a local file, then record and clear a layer by touch. | Device, OS, permission behavior, real touch targets and what happens on resume. |
 | Two listeners | Ask one person to create a set while playing a private file and send a link. Have the other reopen it, describe the settings and keep their own copy. Avoid hints on the first attempt. | Which actions required help, whether audio started unexpectedly and whether the two sets match. |
 | Beat editor | Try changing orientation with the last page selected. Ask a listener to edit the backing beat and clear it while keeping a recorded loop. | Confirm that all rows remain reachable and the listener can distinguish **Clear beat**, **Restore** and the looper’s **Clear**. Verify physical reach before expanding the headset panel. |
 | Release | Recheck the pinned Unity toolchain, store signing, permissions, Apple exports, device results and the [recording history](LICENSING.md). | [Submission checklist](store/release.md) for each target. The local debug signature is for sideloading. |
 
-Haptics and real-surface pad placement need device testing. MIDI and OSC remain optional. Shared rooms and more immersive browser scenes remain deferred pending the checks in phase 4.
+Keep the pads attached to the panel until a headset can verify plane acquisition, permissions, tracking loss and clearance for the curved deck and loop controls. The Room Surfaces fix does not enable Quest scene access. MIDI and OSC remain optional. Shared rooms and more immersive browser scenes remain deferred pending the checks in phase 4.
