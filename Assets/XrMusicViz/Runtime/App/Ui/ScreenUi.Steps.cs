@@ -14,7 +14,7 @@ namespace XrMusicViz.App.Ui
         UiIcon _stepsPlayIcon;
         Label _stepGroove, _beatTempo, _beatStatus, _takeStatus;
         BeatPattern _shownPattern;
-        int _firstStep, _pageSize, _playing = -1, _stepBpm = -1;
+        int _anchorStep, _pageSize, _playing = -1, _stepBpm = -1;
         bool _patternReady;
 
         public bool StepsOpen => IsShown(_stepsSheet);
@@ -66,7 +66,11 @@ namespace XrMusicViz.App.Ui
                 for (int lane = 0; lane < BeatPattern.Lanes; lane++)
                 {
                     int index = lane * BeatPattern.Steps + step;
-                    var cell = Plain(() => Send(UiCommandType.ToggleStep, index), "xr-step");
+                    var cell = Plain(() =>
+                    {
+                        _anchorStep = index % BeatPattern.Steps;
+                        Send(UiCommandType.ToggleStep, index);
+                    }, "xr-step");
                     cell.name = "step-" + lane + "-" + step;
                     cell.AddToClassList("xr-lane-" + lane);
                     cell.Add(Box("xr-step-dot", false));
@@ -105,7 +109,7 @@ namespace XrMusicViz.App.Ui
             help.style.whiteSpace = WhiteSpace.Normal;
             help.style.marginTop = 6;
             help.text = "Tap a step to toggle a hit. Restore brings back the preset.";
-            ShowPage(_firstStep);
+            ShowPage(_anchorStep);
         }
 
         // Keep each hit at least 44 points wide, even when the safe area changes on rotation.
@@ -118,12 +122,14 @@ namespace XrMusicViz.App.Ui
             _pageSize = size;
             _stepsSheet.style.width = size == 16 ? 886 : size == 8 ? 512 : 388;
             _stepsSheet.EnableInClassList("xr-wide-steps", size > 4);
-            if (_stepPages != null) ShowPage(_firstStep / size * size);
+            if (_stepPages != null) ShowPage(_anchorStep);
         }
 
-        void ShowPage(int first)
+        void ShowPage(int step)
         {
-            _firstStep = first;
+            // Keep the last chosen range or edited cell through a round trip like 13–16 → 9–16 → 13–16.
+            _anchorStep = step;
+            int first = step / _pageSize * _pageSize;
             Show(_stepPages, _pageSize < BeatPattern.Steps);
             for (int i = 0; i < _pages.Length; i++)
             {

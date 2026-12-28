@@ -28,6 +28,8 @@ namespace XrMusicViz.App.Hands
             public bool Pinching;
             public float PinchStrength;
             public bool IsHand;
+            // A hand and multiple devices can share an XR node. Keep the actual pose source for feedback.
+            internal InputDevice Controller;
             /// <summary>Far-pointing ray (Meta aim pose, shoulder-to-knuckle fallback, or controller forward).</summary>
             public bool AimValid;
             public Vector3 AimOrigin;
@@ -182,6 +184,7 @@ namespace XrMusicViz.App.Hands
                 !device.TryGetFeatureValue(CommonUsages.deviceRotation, out Quaternion rot)) return false;
 
             ref TipState tip = ref sample.Tip;
+            tip.Controller = device;
             tip.Tracked = true;
             tip.Position = pos + rot * new Vector3(0f, 0f, 0.06f);
             tip.PalmPosition = pos;

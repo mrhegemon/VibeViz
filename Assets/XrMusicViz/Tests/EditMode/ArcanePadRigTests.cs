@@ -59,6 +59,102 @@ namespace XrMusicViz.Tests
             Tick(Point(control));
         }
 
+        Tip Controller(string control, float depth, float speed = 0f)
+        {
+            var tip = Point(control, depth);
+            tip.IsHand = false;
+            tip.Velocity = Vector3.forward * speed;
+            return tip;
+        }
+
+        [Test]
+        public void StrikeVelocitiesFollowAcceptedNotesOnEachSideForOneFrame()
+        {
+            Tick(Controller("Pad_ROOT", -0.025f), Controller("Pad_KICK", -0.025f));
+            var slow = Controller("Pad_ROOT", 0f);
+            var fast = Controller("Pad_KICK", 0f, 8f);
+            Tick(slow, fast);
+            Assert.That(_rig.LeftStrikeVelocity, Is.EqualTo(0.65f));
+            Assert.That(_rig.RightStrikeVelocity, Is.EqualTo(1.1f));
+            Tick(slow, fast);
+            Assert.That(_rig.LeftStrikeVelocity + _rig.RightStrikeVelocity, Is.Zero, "held");
+            Tick(Controller("Pad_ROOT", -0.025f), Controller("Pad_KICK", -0.025f));
+            Tick(slow, fast);
+            Assert.That(_rig.LeftStrikeVelocity + _rig.RightStrikeVelocity, Is.Zero, "cooldown");
+            for (int i = 0; i < 12; i++) Tick(Controller("Pad_KICK", -0.025f), Controller("Pad_KICK", -0.025f));
+            Tick(Controller("Pad_KICK", 0f, 0.5f), fast);
+            Assert.That(_rig.LeftStrikeVelocity, Is.EqualTo(0.875f).Within(0.0001f));
+            Assert.That(_rig.RightStrikeVelocity, Is.Zero, "same pad generates one note");
+            _rig.SetVisible(false);
+            Assert.That(_rig.LeftStrikeVelocity, Is.Zero);
+        }
+
+        [Test]
+        public void TriggerPulsesOnceAndProgrammedPlaybackNeverReportsAStrike()
+        {
+            var ray = Aim("Pad_HAT", false);
+            ray.IsHand = false;
+            Tick(Controller("Loop record", -0.025f), ray);
+            ray.Pinching = true;
+            Tick(Controller("Loop record", 0f), ray);
+            Assert.That(_synth.LoopRecording);
+            Assert.That(_rig.LeftStrikeVelocity, Is.Zero);
+            Assert.That(_rig.RightStrikeVelocity, Is.Positive);
+            Tick(default, ray);
+            Assert.That(_rig.RightStrikeVelocity, Is.Zero);
+            _rig.TriggerPadVisual(2, _synth, null);
+            Assert.That(_rig.LeftStrikeVelocity + _rig.RightStrikeVelocity, Is.Zero);
+            _synth.StepDeterministic(16f * 60f / _synth.Bpm + 0.1f);
+            Tick(default, ray);
+            Assert.That(_synth.HasLoop);
+            Assert.That(_rig.LeftStrikeVelocity + _rig.RightStrikeVelocity, Is.Zero);
+        }
+
+        [Test]
+        public void HeldControllerTriggerMustReturnToNeutralAfterTrackingDrops()
+        {
+            var filter = new PointerFilter();
+            var ray = Aim("Pad_CLAP", false);
+            ray.IsHand = false;
+            void Frame(float trigger)
+            {
+                var sample = new PointerSample { Tip = ray };
+                sample.SetControllerPress(trigger, false);
+                Tick(default, filter.Step(sample, Dt, null));
+            }
+
+            Frame(0f);
+            Frame(0f);
+            Frame(0.9f);
+            Assert.That(_rig.RightStrikeVelocity, Is.Positive);
+            Tick(default, filter.Step(default, Dt, null));
+            for (int i = 0; i < 20; i++)
+            {
+                Frame(0.9f);
+                Assert.That(_rig.RightStrikeVelocity, Is.Zero, "returning held, even past cooldown");
+            }
+            Frame(0.1f);
+            Frame(0.9f);
+            Assert.That(_rig.RightStrikeVelocity, Is.Positive);
+        }
+
+        [Test]
+        public void BlockedScriptedAndInterruptedHitsCannotPulse()
+        {
+            var hover = Controller("Pad_SNARE", -0.025f);
+            var contact = Controller("Pad_SNARE", 0f);
+            Tick(hover);
+            _rig.Tick(contact, default, _synth, null, null, Dt, blockLeft: true);
+            Assert.That(_rig.LeftStrikeVelocity, Is.Zero);
+            Tick(hover);
+            _rig.Tick(contact, default, _synth, null, null, Dt, allowInput: false);
+            Assert.That(_rig.LeftStrikeVelocity, Is.Zero);
+            Tick(hover);
+            contact.Reacquired = true;
+            Tick(contact);
+            Assert.That(_rig.LeftStrikeVelocity, Is.Zero);
+        }
+
         [Test]
         public void RecordCapturesSimultaneousPadAndShowsBarPlaybackAndPause()
         {

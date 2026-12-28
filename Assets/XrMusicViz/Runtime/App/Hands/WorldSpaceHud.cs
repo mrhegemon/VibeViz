@@ -183,7 +183,7 @@ namespace XrMusicViz.App.Hands
                 MakeButton(2, "Palette", Action.CyclePalette, Icon.Palette, "Change the scene colors"),
                 MakeButton(3, "Backdrop", Action.CycleBackground, Icon.Landscape, "Change the background"),
                 MakeButton(4, "Audio", Action.CycleSource, Icon.Note, "Switch to the next audio input"),
-                MakeButton(5, "Feel", Action.CycleFeel, Icon.Sliders, "Change intensity · Calm reduces flashes"),
+                MakeButton(5, "Feel", Action.CycleFeel, Icon.Sliders, "Calm reduces flashes and turns vibration off"),
                 MakeButton(6, "Pads", Action.TogglePads, Icon.Pads, "Show or hide the synth drum and chord pads"),
                 MakeButton(7, "Beat", Action.ToggleBeat, Icon.Pulse, "Start or stop the synth beat"),
                 MakeButton(8, "Recenter", Action.Recenter, Icon.Target, "Bring the panel back and reset the scene"),

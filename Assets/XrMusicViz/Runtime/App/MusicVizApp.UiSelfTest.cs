@@ -205,7 +205,11 @@ namespace XrMusicViz.App
                 }
             }
             Check(targets == BeatPattern.Steps * BeatPattern.Lanes, $"{targets} step targets reachable, {size} steps per page");
+            // In portrait, check the page choice before editing. In landscape, narrow around the edited cell.
+            bool handheld = HasArg("-uiHandheld");
+            if (handheld && size == 4) yield return RotateBeatEditor();
             yield return Click("step-3-15");
+            if (handheld && size > 4) yield return RotateBeatEditor();
             var edited = original.Toggle(BeatPattern.Kick, 0).Toggle(BeatPattern.Bass, 15);
             Check(_arcaneSynth.Pattern == edited && !_arcaneSynth.BeatEnabled && _arcaneSynth.PlayingStep == paused,
                 "step 16 toggles bass without resuming playback");
@@ -220,6 +224,31 @@ namespace XrMusicViz.App
             Check(_arcaneSynth.Pattern == original && _arcaneSynth.HasLoop, "restore recovers the preset and keeps the take");
             yield return Click("beat-pads");
             Check(_ui.PadsOpen && !_ui.StepsOpen, "Pads returns to the loop deck");
+        }
+
+        IEnumerator RotateBeatEditor()
+        {
+            int width = Screen.width, height = Screen.height;
+            yield return ResizeBeatEditor(height, width);
+            yield return ResizeBeatEditor(width, height);
+        }
+
+        IEnumerator ResizeBeatEditor(int width, int height)
+        {
+            Screen.SetResolution(width, height, FullScreenMode.Windowed);
+            float deadline = Time.realtimeSinceStartup + 3f;
+            while ((Screen.width != width || Screen.height != height) && Time.realtimeSinceStartup < deadline)
+                yield return null;
+            yield return null; // Let the UI panel lay out the new page before picking.
+            yield return null;
+            int targets = 0;
+            for (int lane = 0; lane < BeatPattern.Lanes; lane++)
+            {
+                string id = "step-" + lane + "-15";
+                if (_ui.TryScreenPoint(id, out var point) && _ui.PickedAt(point) == id) targets++;
+            }
+            Check(Screen.width == width && Screen.height == height && _ui.StepsOpen && targets == BeatPattern.Lanes,
+                $"step 16 stays reachable in all rows at {width}x{height}, {_ui.StepsPerPage} steps per page");
         }
 
         /// <summary>A screen point over the scene rather than a control, searched from high up and left of centre outwards.</summary>

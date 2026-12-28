@@ -382,6 +382,8 @@ namespace XrMusicViz.App
 
         void OnApplicationPause(bool paused)
         {
+            _paused = paused;
+            if (paused) StopHaptics();
             if (!_ready) return;
             if (paused)
             {

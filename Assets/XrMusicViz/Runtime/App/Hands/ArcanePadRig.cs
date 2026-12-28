@@ -16,6 +16,8 @@ namespace XrMusicViz.App.Hands
     public sealed class ArcanePadRig
     {
         public const int PadCount = 8;
+        internal const float SoftStrike = 0.65f;
+        internal const float HardStrike = 1.1f;
         // Pads and transport keys share one hit test and one press gate per hand.
         const int Record = PadCount + 1;
         const int Undo = Record + 1;
@@ -87,6 +89,9 @@ namespace XrMusicViz.App.Hands
 
         public Transform Root => _root;
         public bool Visible => _visible;
+        // One frame of accepted live hits. Keyboard cues and replay never enter the contact path.
+        internal float LeftStrikeVelocity { get; private set; }
+        internal float RightStrikeVelocity { get; private set; }
         public string Hint { get; private set; }
         public bool LeftOverPads { get; private set; }
         public bool RightOverPads { get; private set; }
@@ -216,6 +221,7 @@ namespace XrMusicViz.App.Hands
             if (_root != null) _root.gameObject.SetActive(_visible);
             if (!_visible)
             {
+                LeftStrikeVelocity = RightStrikeVelocity = 0f;
                 LeftOverPads = LeftRayOnPads = false;
                 RightOverPads = RightRayOnPads = false;
                 _leftPress = _rightPress = default;
@@ -265,6 +271,7 @@ namespace XrMusicViz.App.Hands
             bool blockLeft = false,
             bool blockRight = false)
         {
+            LeftStrikeVelocity = RightStrikeVelocity = 0f;
             if (!_visible || _root == null) return;
             float stepDt = Mathf.Clamp(dt, 0f, 0.1f);
 
@@ -297,9 +304,16 @@ namespace XrMusicViz.App.Hands
 
                 if (allowInput && hit && p.Cooldown <= 0f)
                 {
-                    float speed = (l.Strike == i ? left : right).Velocity.magnitude;
-                    float vel = Mathf.Clamp(0.65f + speed * 0.45f, 0.65f, 1.1f);
-                    synth?.TriggerPad(i, vel);
+                    // When both sides hit the same pad, the left supplies the single note and pulse.
+                    bool fromLeft = l.Strike == i;
+                    float speed = (fromLeft ? left : right).Velocity.magnitude;
+                    float vel = Mathf.Lerp(SoftStrike, HardStrike, speed);
+                    if (synth != null)
+                    {
+                        synth.TriggerPad(i, vel);
+                        if (fromLeft) LeftStrikeVelocity = vel;
+                        else RightStrikeVelocity = vel;
+                    }
                     p.Cooldown = 0.14f;
                     p.Glow = 1f;
                     p.Ripple = 1f;

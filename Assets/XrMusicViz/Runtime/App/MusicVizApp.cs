@@ -72,6 +72,9 @@ namespace XrMusicViz.App
 
         #region Hands UX
         readonly HandsPointer _handsPointer = new HandsPointer();
+        readonly ControllerHaptics _leftHaptics = new ControllerHaptics();
+        readonly ControllerHaptics _rightHaptics = new ControllerHaptics();
+        bool _paused;
         readonly WorldSpaceHud _worldHud = new WorldSpaceHud();
         readonly ChandelierManipulator _chandelier = new ChandelierManipulator();
         readonly ArcaneHandsVisual _arcaneMagic = new ArcaneHandsVisual();
@@ -328,7 +331,12 @@ namespace XrMusicViz.App
             _background.Tick(_analyzer.Features.Loudness, _analyzer.Features.Pulse, dt);
             _vrRoom.Tick(_analyzer.Features.BassHit, dt);
             if (_visual != null) _visual.Tick(_analyzer.Features, _palettes[_paletteIndex], dt);
-            if (_analyzer.Features.Beat) PulseBeat(_analyzer.Features.BeatStrength);
+            if (_surface == DevicePresentation.Surface.Immersive && Application.isFocused && !_paused && _feelIndex != 0)
+            {
+                _leftHaptics.Tick(_handsPointer.Left, _padRig.Visible, _padRig.LeftStrikeVelocity, _analyzer.Features, dt);
+                _rightHaptics.Tick(_handsPointer.Right, _padRig.Visible, _padRig.RightStrikeVelocity, _analyzer.Features, dt);
+            }
+            else StopHaptics();
             TickAutoCycle(dt);
         }
 
@@ -339,6 +347,19 @@ namespace XrMusicViz.App
             float dt = Mathf.Clamp(Time.unscaledDeltaTime, 1f / 240f, 0.1f);
             if (_surface == DevicePresentation.Surface.Flat) UpdateFlatCamera(dt);
             SyncUi(dt);
+        }
+
+        void OnDisable() => StopHaptics();
+
+        void OnApplicationFocus(bool focused)
+        {
+            if (!focused) StopHaptics();
+        }
+
+        void StopHaptics()
+        {
+            _leftHaptics.Stop();
+            _rightHaptics.Stop();
         }
 
         void OnDestroy()
@@ -1051,22 +1072,6 @@ namespace XrMusicViz.App
             return float.TryParse(value, out float parsed) ? parsed : fallback;
         }
 #endif
-
-        static void PulseBeat(float strength)
-        {
-            float amplitude = Mathf.Clamp01(0.22f + 0.5f * strength);
-            PulseHand(XRNode.LeftHand, amplitude);
-            PulseHand(XRNode.RightHand, amplitude);
-        }
-
-        static void PulseHand(XRNode hand, float amplitude)
-        {
-            UnityEngine.XR.InputDevice device = InputDevices.GetDeviceAtXRNode(hand);
-            if (!device.isValid) return;
-            if (!device.TryGetHapticCapabilities(out HapticCapabilities capabilities)) return;
-            if (!capabilities.supportsImpulse) return;
-            device.SendHapticImpulse(0u, amplitude, 0.045f);
-        }
 
 #if UNITY_EDITOR || DEVELOPMENT_BUILD
         static bool HasArg(string name)
