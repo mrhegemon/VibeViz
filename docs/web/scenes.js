@@ -57,6 +57,8 @@ export class VibeSceneRenderer {
 
     this.sceneIndex = 0;
     this.sceneInset = 0;
+    this.topInset = 0;
+    this.bottomInset = 0;
     this.paletteIndex = 0;
     this.lightTheme = false;
     this.calmMode = false;
@@ -154,14 +156,8 @@ export class VibeSceneRenderer {
 
   render(features, dt) {
     this.time += dt;
-    // Projection is called thousands of times per frame. Read layout just once.
-    const styles = this.preview ? null : getComputedStyle(document.documentElement);
-    const hudH = parseFloat(styles?.getPropertyValue('--hud-h')) || 0;
-    const top = parseFloat(styles?.getPropertyValue('--hud-top-h')) || 0;
-    const topPad = this.preview ? 0 : top + 24;
-    const bottom = this.preview ? 0 : (hudH || (!document.body.matches('.started,.explaining') ? Math.min(this.height * .35, 222) : 0)) + 22;
-    this.usable = Math.max(110, this.height - topPad - bottom);
-    this.centerY = topPad + this.usable / 2;
+    this.usable = Math.max(110, this.height - this.topInset - this.bottomInset);
+    this.centerY = this.topInset + this.usable / 2;
     this.focalLength = Math.min(this.sceneWidth * .89, this.usable * 1.15);
     // Gentle organic idle drift + smooth orbit interpolation
     if (!this.pointer.down && !this.preview) {

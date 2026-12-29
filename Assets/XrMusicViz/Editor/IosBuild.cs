@@ -3,11 +3,12 @@ using System.IO;
 using UnityEditor;
 using UnityEditor.Build.Reporting;
 using UnityEngine;
+using UnityEngine.XR.Management;
 
 namespace XrMusicViz.EditorTools
 {
     /// <summary>
-    /// Builds an iOS Xcode project with ARKit enabled (device or Simulator).
+    /// Builds an iOS Xcode project with ARKit on devices and flat controls on Simulator.
     /// </summary>
     public static class IosBuild
     {
@@ -41,8 +42,36 @@ namespace XrMusicViz.EditorTools
 
         public static void Build(string relativeOrAbsolutePath, bool development, bool simulator)
         {
-            ProjectSetup.ApplyForIos();
+            bool previousPortrait = PlayerSettings.allowedAutorotateToPortrait;
+            XRGeneralSettings xr = null;
+            bool previousInit = false;
+            try
+            {
+                xr = ProjectSetup.ApplyForIos();
+                previousInit = xr.InitManagerOnStart;
+                // Simulator loads the ARKit plug-in but provides no camera configurations.
+                // Leave the loader installed and skip starting it in this player only.
+                if (simulator) SetXrStartup(xr, false);
+                BuildPlayer(relativeOrAbsolutePath, development, simulator);
+            }
+            finally
+            {
+                PlayerSettings.allowedAutorotateToPortrait = previousPortrait;
+                if (simulator && xr != null) SetXrStartup(xr, previousInit);
+                // The export already saved the phone settings. Flush the restored defaults too.
+                AssetDatabase.SaveAssets();
+            }
+        }
 
+        static void SetXrStartup(XRGeneralSettings xr, bool enabled)
+        {
+            xr.InitManagerOnStart = enabled;
+            EditorUtility.SetDirty(xr);
+            AssetDatabase.SaveAssetIfDirty(xr);
+        }
+
+        static void BuildPlayer(string relativeOrAbsolutePath, bool development, bool simulator)
+        {
             string outputPath = Path.GetFullPath(Path.Combine(Directory.GetCurrentDirectory(), relativeOrAbsolutePath));
             Directory.CreateDirectory(outputPath);
 

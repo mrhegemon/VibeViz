@@ -23,10 +23,13 @@ namespace XrMusicViz.App.Hands
             "Tap or pinch for kick drum", "Tap or pinch for snare", "Tap or pinch for hi-hat", "Tap or pinch for clap",
             "Play the root chord", "Play the third", "Play the fifth", "Play one octave up", "Tap or pinch to change the beat pattern"
         };
-        static readonly Color DrumBase  = new Color(0.24f, 0.09f, 0.05f, 0.92f);
-        static readonly Color DrumGlow  = new Color(1.0f, 0.54f, 0.16f, 1f);
-        static readonly Color ChordBase = new Color(0.06f, 0.18f, 0.22f, 0.92f);
-        static readonly Color ChordGlow = new Color(0.32f, 0.96f, 0.88f, 1f);
+        static readonly Color DrumBase  = new Color(0.22f, 0.14f, 0.08f);
+        static readonly Color DrumGlow  = new Color(1f, 0.70f, 0.29f);
+        static readonly Color ChordBase = new Color(0.09f, 0.15f, 0.21f);
+        static readonly Color ChordGlow = new Color(0.58f, 0.82f, 1f);
+
+        static readonly Color LabelInk = new Color(0.07f, 0.06f, 0.05f);
+        static readonly Color LabelIvory = new Color(1f, 0.96f, 0.89f);
 
         struct Pad
         {
@@ -39,11 +42,14 @@ namespace XrMusicViz.App.Hands
             public float Ripple;
             public float Cooldown;
             public bool IsDrum;
+            public bool DarkLabel;
         }
 
         const int RingSteps = 18; // crisp hexagonal/octagonal glowing rune rim
         const float PadRadius = 0.036f;
         const float ArcRadius = 0.44f;
+        const float HitRadius = PadRadius + 0.001f;
+        const float GrooveHitRadius = 0.035f;
 
         readonly Pad[] _pads = new Pad[PadCount];
         Transform _root;
@@ -53,6 +59,7 @@ namespace XrMusicViz.App.Hands
         float _grooveCooldown;
         float _grooveGlow;
         int _shownGroove = -2;
+        bool _darkGrooveLabel;
 
         Material _padMat;
         Material _neonMat;
@@ -91,17 +98,18 @@ namespace XrMusicViz.App.Hands
             _hexMesh = BuildHexMesh(PadRadius, Color.white);
             _chipMesh = BuildHexMesh(0.032f, Color.white);
 
-            // Curved ergonomic arc: 4 drum pads on the left (-36°..-10°), 4 synth chord pads on the right (+10°..+36°).
-            float[] anglesDeg = { -35f, -26.5f, -18f, -9.5f, 9.5f, 18f, 26.5f, 35f };
+            // The arc puts each cap at the same reach. A 10° pitch leaves a
+            // small neutral gap between 74 mm targets for pokes and rays alike.
+            float[] anglesDeg = { -40f, -30f, -20f, -10f, 10f, 20f, 30f, 40f };
             for (int i = 0; i < PadCount; i++)
             {
                 bool isDrum = i < 4;
                 float rad = anglesDeg[i] * Mathf.Deg2Rad;
                 Vector3 localPos = new Vector3(
                     Mathf.Sin(rad) * ArcRadius,
-                    (i % 2 == 0 ? 0.012f : -0.012f),
-                    (Mathf.Cos(rad) - 1f) * ArcRadius * 0.65f);
-                Quaternion localRot = Quaternion.Euler(0f, anglesDeg[i] * 0.55f, 0f);
+                    0f,
+                    (Mathf.Cos(rad) - 1f) * ArcRadius);
+                Quaternion localRot = Quaternion.Euler(0f, anglesDeg[i], 0f);
 
                 var anchor = new GameObject("Pad_" + PadLabels[i]).transform;
                 anchor.SetParent(_root, false);
@@ -119,7 +127,7 @@ namespace XrMusicViz.App.Hands
 
                 TextMesh lbl = CreateText(PadLabels[i], cap, new Vector3(0f, 0f, -0.002f), 0.0085f);
                 lbl.text = PadLabels[i];
-                lbl.color = isDrum ? new Color(1f, 0.85f, 0.62f, 1f) : new Color(0.76f, 0.98f, 0.95f, 1f);
+                lbl.color = LabelIvory;
 
                 _pads[i] = new Pad
                 {
@@ -144,7 +152,7 @@ namespace XrMusicViz.App.Hands
             SetColor(_grooveFace, new Color(0.16f, 0.12f, 0.05f, 0.94f));
             _grooveLabel = CreateText("Groove", _grooveChip, new Vector3(0f, 0f, -0.002f), 0.0072f);
             _grooveLabel.text = "BEAT";
-            _grooveLabel.color = new Color(1f, 0.88f, 0.55f, 1f);
+            _grooveLabel.color = LabelIvory;
 
             // WaveNeonMesh: 8 pad outline rims + 8 strike shockwave rings + 1 groove rim = 17 strands, plus 16 step-sequencer LED sprites.
             var strandCounts = new int[PadCount * 2 + 1];
@@ -250,6 +258,7 @@ namespace XrMusicViz.App.Hands
                 Color glowCol = p.IsDrum ? DrumGlow : ChordGlow;
                 Color faceCol = Color.Lerp(baseCol, glowCol, (hover ? 0.28f : 0f) + p.Glow * 0.72f);
                 SetColor(p.Face, faceCol);
+                SetContrast(p.Label, faceCol, ref p.DarkLabel);
                 p.Cap.localPosition = new Vector3(0f, 0f, touching || p.Glow > 0.55f ? 0.005f : hover ? -0.001f : -0.003f);
                 _pads[i] = p;
 
@@ -287,17 +296,19 @@ namespace XrMusicViz.App.Hands
             }
             Color chipGold = new Color(1.35f, 0.85f, 0.25f, 0.95f);
             bool chipHover = l.Hover == PadCount || r.Hover == PadCount;
-            SetColor(_grooveFace, Color.Lerp(new Color(0.16f, 0.12f, 0.05f, 0.94f), chipGold,
-                (chipHover ? 0.22f : 0f) + _grooveGlow * 0.7f));
+            Color grooveColor = Color.Lerp(new Color(0.16f, 0.12f, 0.05f), chipGold,
+                (chipHover ? 0.22f : 0f) + _grooveGlow * 0.7f);
+            SetColor(_grooveFace, grooveColor);
+            SetContrast(_grooveLabel, grooveColor, ref _darkGrooveLabel);
             DrawPadRing(PadCount * 2, _grooveChip, 0.035f, chipGold * (0.75f + _grooveGlow), 0.0024f);
 
             // 16-step live Beat Generator LED strip arcing along the top edge of the pad deck.
             int activeStep = synth != null && synth.BeatEnabled ? synth.CurrentStep : -1;
             for (int s = 0; s < 16; s++)
             {
-                float deg = Mathf.Lerp(-32f, 32f, s / 15f);
+                float deg = Mathf.Lerp(-38f, 38f, s / 15f);
                 float rad = deg * Mathf.Deg2Rad;
-                Vector3 lp = new Vector3(Mathf.Sin(rad) * ArcRadius, 0.064f, (Mathf.Cos(rad) - 1f) * ArcRadius * 0.65f);
+                Vector3 lp = new Vector3(Mathf.Sin(rad) * ArcRadius, 0.056f, (Mathf.Cos(rad) - 1f) * ArcRadius);
                 bool current = s == activeStep;
                 bool downbeat = (s & 3) == 0;
                 Color c = current
@@ -341,11 +352,11 @@ namespace XrMusicViz.App.Hands
 
             float best = float.PositiveInfinity;
             float depth = float.NegativeInfinity;
-            for (int i = 0; i <= PadCount; i++)
+            for (int i = 0; !tip.RayOnly && i <= PadCount; i++)
             {
                 Transform t = i < PadCount ? _pads[i].Anchor : _grooveChip;
                 Vector3 local = t.InverseTransformPoint(tip.Position);
-                float radius = (i < PadCount ? _pads[i].Radius : 0.032f) + 0.008f;
+                float radius = i < PadCount ? HitRadius : GrooveHitRadius;
                 float radial = local.x * local.x + local.y * local.y;
                 if (local.z < -0.06f || local.z >= 0.045f || radial > radius * radius || radial >= best) continue;
                 best = radial;
@@ -375,7 +386,7 @@ namespace XrMusicViz.App.Hands
             for (int i = 0; i <= PadCount; i++)
             {
                 Transform t = i < PadCount ? _pads[i].Anchor : _grooveChip;
-                float rad = i < PadCount ? _pads[i].Radius + 0.008f : 0.036f;
+                float rad = i < PadCount ? HitRadius : GrooveHitRadius;
                 if (t == null) continue;
                 Vector3 o = t.InverseTransformPoint(tip.AimOrigin);
                 Vector3 d = t.InverseTransformDirection(tip.AimDirection);
@@ -406,8 +417,9 @@ namespace XrMusicViz.App.Hands
             go.transform.localPosition = localPos;
             var tm = go.AddComponent<TextMesh>();
             tm.font = _font;
-            tm.fontSize = 48;
-            tm.characterSize = height / 4.2f;
+            tm.fontSize = 96;
+            tm.characterSize = height / 8.4f;
+            tm.fontStyle = FontStyle.Bold;
             tm.anchor = TextAnchor.MiddleCenter;
             tm.alignment = TextAlignment.Center;
             var mr = go.GetComponent<MeshRenderer>();
@@ -419,6 +431,16 @@ namespace XrMusicViz.App.Hands
             }
 
             return tm;
+        }
+
+        static void SetContrast(TextMesh label, Color face, ref bool dark)
+        {
+            // Every pad interpolates between a dark face and a bright strike.
+            // Change ink only at the transition, avoiding per-frame glyph rebuilds.
+            bool next = face.g > 0.46f;
+            if (next == dark) return;
+            dark = next;
+            label.color = dark ? LabelInk : LabelIvory;
         }
 
         static MaterialPropertyBlock _colors;

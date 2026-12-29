@@ -1,6 +1,6 @@
 # VR Musical Instruments, Beat Generators & Spatial Sound Pads
 
-Design notes & implementation overview for playable music creation inside **Vibe Vision**, reviewed 26 Dec 2026.
+Design notes & implementation overview for playable music creation inside **Vibe Vision**, reviewed 28 Dec 2026.
 
 ## Why add playable instruments to a music visualizer?
 
@@ -18,17 +18,21 @@ Most XR visualizers are passive receivers (mic, local files, or radio). Adding l
 ## What ships now in Vibe Vision
 
 ### 1. Real-Time Procedural DSP (`Assets/XrMusicViz/Runtime/Audio/ArcaneSynthInput.cs`)
-- Zero-plugin, zero-allocation stereo PCM synthesizer running inside Unity (`OnAudioFilterRead`) and writing mono directly into Vibe Vision's `PcmRingBuffer` → `SpectrumAnalyzer` (all 80 scenes react with zero latency!).
+- Zero-plugin, zero-allocation stereo PCM synthesizer running inside Unity (`OnAudioFilterRead`) and writing mono directly into Vibe Vision's `PcmRingBuffer` → `SpectrumAnalyzer` for the 80 native scenes.
 - **16-Step Beat Generator:** 4 switchable groove presets (**House** 124 BPM, **Synthwave** 112 BPM, **Breakbeat** 130 BPM, **Ambient** 96 BPM) driving Kick, Snare, Hi-Hat, and Scale-locked Sub/Acid Bass.
 - **8 Playable Sound Pads:**
-  - Left 4 (warm amber-crimson runes): **KICK**, **SNARE**, **HAT**, **CLAP** (velocity-sensitive from hand/controller strike speed).
-  - Right 4 (luminous teal-gold runes): **ROOT**, **3RD**, **5TH**, **OCT** lush detuned-saw & FM-shimmer triads locked to selectable scales (**A Minor Pentatonic**, **D Dorian**, **F Lydian**, **E Phrygian**).
+  - Left 4 (amber): **KICK**, **SNARE**, **HAT**, **CLAP** (velocity-sensitive from hand/controller strike speed).
+  - Right 4 (blue): **ROOT**, **3RD**, **5TH**, **OCT** lush detuned-saw & FM-shimmer triads locked to selectable scales (**A Minor Pentatonic**, **D Dorian**, **F Lydian**, **E Phrygian**).
 - **Stereo Ping-Pong Delay Tail:** adds lush room-filling ambience to melodic chords and harp gestures.
 
 ### 2. Floating 3D Spatial Sound Pad Deck (`Assets/XrMusicViz/Runtime/App/Hands/ArcanePadRig.cs`)
-- Anchors ergonomically in a **gentle curved semi-circle** directly below the World HUD (tilted toward the wrists to prevent shoulder fatigue).
+- The pads form an arc below the floating controls. Select **Pads** to open or close the deck. Each pad has a separate touch and ray target. The gap between two pads should play no sound. Check the reach of the outer pads while seated and standing on each headset.
 - Supports **direct fingertip/controller strikes**, **far aim-ray pinch triggering**, and **desktop keys `1`–`8`** (`K` toggles the 3D pad deck, `J` toggles the Beat Generator, `Shift+J` cycles Groove).
 - Displays a live **16-step LED sequencer arc** along the top edge and fires expanding golden shockwave rings + ember bursts on every hit.
+
+[![Eight sound pads and the Unity panel in a scripted capture](assets/vr-synth-pads.png)](media/vr-synth-pads.mp4)
+
+[Watch the scripted Unity demonstration](media/vr-synth-pads.mp4) · 14 seconds · Contains flashing lights
 
 ### 3. Hand and controller input
 

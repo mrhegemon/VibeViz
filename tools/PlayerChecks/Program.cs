@@ -6,6 +6,7 @@ using Microsoft.CodeAnalysis.CSharp.Syntax;
 
 const string project = "Assets/XrMusicViz";
 const string xr = "VIBEVIZ_ANDROID_XR";
+const string pico = "VIBEVIZ_PICO";
 
 static SyntaxNode Parse(string path, params string[] symbols)
 {
@@ -16,19 +17,20 @@ static SyntaxNode Parse(string path, params string[] symbols)
     return tree.GetRoot();
 }
 
-// The XR marker belongs in the shared APK/AAB options, outside either format's conditional.
+// Each XR marker belongs in its own shared build options, outside any format conditional.
 foreach (string path in Directory.GetFiles(project + "/Editor", "*Build.cs"))
+foreach (var (marker, file) in new[] { (xr, "AndroidXrBuild.cs"), (pico, "PicoBuild.cs") })
 {
     var markers = Parse(path, "UNITY_EDITOR").DescendantNodes().OfType<AssignmentExpressionSyntax>()
-        .Where(a => a.Left.ToString() == "extraScriptingDefines" && a.Right.DescendantTokens().Any(t => t.ValueText == xr))
+        .Where(a => a.Left.ToString() == "extraScriptingDefines" && a.Right.DescendantTokens().Any(t => t.ValueText == marker))
         .ToArray();
-    bool androidXr = Path.GetFileName(path) == "AndroidXrBuild.cs";
-    if (markers.Length != (androidXr ? 1 : 0) || markers.Any(m => m.Ancestors().OfType<IfStatementSyntax>().Any()))
-        throw new InvalidOperationException("Unexpected Android XR profile marker in " + path);
+    if (markers.Length != (Path.GetFileName(path) == file ? 1 : 0) || markers.Any(m => m.Ancestors().OfType<IfStatementSyntax>().Any()))
+        throw new InvalidOperationException($"Unexpected {marker} profile marker in {path}");
 }
 
 Check("Android XR", "canOpen", "UNITY_ANDROID", xr);
-Check("Phone, Quest and Pico", "canOpen", "UNITY_ANDROID");
+Check("Pico", "canOpen", "UNITY_ANDROID", pico);
+Check("Phone and Quest", "canOpen", "UNITY_ANDROID");
 Check("macOS", "PickMacTrack", "UNITY_STANDALONE_OSX");
 Check("Other desktop", null, "UNITY_STANDALONE_WIN");
 Check("Phone iOS", null, "UNITY_IOS");
@@ -56,6 +58,9 @@ static void Check(string profile, string picker, params string[] symbols)
     }) Require(tokens.Contains(feature) == diagnostics, feature);
     Require(tokens.Contains("getStringExtra") == (!editor && diagnostics && symbols.Contains("UNITY_ANDROID")), "Android capture intent");
     Require(tokens.Contains("android.permission.HAND_TRACKING") == symbols.Contains(xr), "hand tracking prompt");
+    Require(tokens.Contains("android.permission.SCENE_UNDERSTANDING_COARSE") == symbols.Contains(xr), "scene tracking prompt");
+    Require(tokens.Contains("com.picovr.permission.HAND_TRACKING") == symbols.Contains(pico), "PICO hand tracking prompt");
+    Require(tokens.Contains("StartPicoXr") == symbols.Contains(pico), "PICO loader startup");
     Require(!tokens.Contains("AndroidXrApplicationId"), "application ID independent XR detection");
     foreach (string implementation in new[] { "canOpen", "PickMacTrack", "OpenFilePanel" })
         Require(tokens.Contains(implementation) == (implementation == picker), implementation);

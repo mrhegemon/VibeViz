@@ -3,7 +3,10 @@
     "rootNamespace": "XrMusicViz.Tests",
     "references": [
         "XrMusicViz.Core",
-        "XrMusicViz.Runtime"
+        "XrMusicViz.Runtime",
+        "Unity.InputSystem",
+        "Unity.InputSystem.TestFramework",
+        "Unity.XR.OpenXR"
     ],
     "includePlatforms": [
         "Editor"

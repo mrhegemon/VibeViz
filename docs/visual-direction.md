@@ -2,6 +2,12 @@
 
 Make Phosphor Chandelier the first scene people see. The signature is a recognizable fixture in the room with sweeping, elastic music trails. Let the bass move the large shapes, the melody draw the paths and the high end add small details. Keep each scene recognizable from across a room.
 
+## Control surfaces
+
+Keep scene color in the artwork. Use near-black panels and warm white labels for the dark theme. Reserve amber for the main transport, active choices and focus. Pair selection color with text or a check mark. Preserve the same order of common actions when the dock wraps. Let the audio picker show the active source until a replacement succeeds.
+
+On mobile, keep frequently used controls reachable above the safe area. In a headset, leave gaps between buttons and keep utility actions below scene and sound selection. Check the [screen review](ui/review.md) before changing target sizes or the pad arc.
+
 ## Audit and priorities
 
 | Area | What to improve | How to verify it |

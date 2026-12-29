@@ -1,6 +1,6 @@
 # Notes for expansion
 
-> **History (2026-12-08).** Written while the app was smaller. The current app has 60 scenes and seven bundled tracks; [README.md](../README.md) and [GAP-ANALYSIS.md](GAP-ANALYSIS.md) describe it as it is now. Where this file disagrees with them, they win.
+> **Archive from December 2026.** The [README](../README.md), [screen review](ui/review.md) and [audio inventory](LICENSING.md) cover the current 80 native scenes, updated controls and removal of third-party tracks.
 
 **2026-12-09:** the catalog on main before this recovery was 45 visuals. This branch brings it to 60. The square store logo is [store/icon-1024.png](store/icon-1024.png). Desktop is a resizable windowed player (`XR Music Viz > Build Desktop Windowed Player`) and shows the VR room cue unless the background is passthrough or Synthwave. Phone AR enables `ARCameraBackground`. The headset panel names source, visual, palette, background, pin and recenter, and `G` pins. The on-screen controls (rebuilt on 2026-12-08) name source, scene, palette, backdrop and feel, and have a Recentre view button. Sections below include the original M0 notes; where they disagree with the README, the README is current.
 

@@ -23,7 +23,7 @@ export function bindXrGestures(session, space, audio, stepPalette, pointerHarp =
     const joint = source.hand?.get('index-finger-tip');
     const canHold = source.handedness === 'right' && audio.sourceMode === 'synth'
       && !!(joint || source.gripSpace) && !pointerHarp();
-    presses.set(source, { timeStamp, joint, canHold, mode: audio.sourceMode });
+    presses.set(source, { timeStamp, joint, canHold, mode: audio.sourceMode, requireTracking: !!source.hand });
   });
 
   // A canceled primary action gets selectend without select. Only commit a quick
@@ -54,10 +54,13 @@ export function bindXrGestures(session, space, audio, stepPalette, pointerHarp =
       }
       if (!press.canHold) continue;
       const pose = press.joint ? frame.getJointPose(press.joint, space) : frame.getPose(source.gripSpace, space);
-      if (!pose || pose.emulatedPosition || pointerHarp() || (harp && harp !== source)) {
+      if (!pose || (pose.emulatedPosition && press.requireTracking) || pointerHarp() || (harp && harp !== source)) {
         cancel(source);
         continue;
       }
+      // Some controllers always supply estimated positions. Once a press has
+      // a tracked position, falling back to an estimate means it lost tracking.
+      if (!pose.emulatedPosition) press.requireTracking = true;
       if (time - press.timeStamp < HOLD_MS) continue;
       harp = source;
       // The first column is the viewer's right axis. Use head-relative height

@@ -99,13 +99,13 @@ On compatible devices, use the camera in AR to place 3D music sculptures directl
 
 ### Reviewer notes
 
-On a fresh install, check that **Arcane Synth** starts without microphone access. Choose **Silent** from the source list and confirm that the visuals continue without playback. Relaunch to check that the last choice of **Arcane Synth** or **Silent** persists. Microphone, system audio and local files require a new selection each session. Choose **Microphone** to test permission and live response. **Open a file** appears in the on-screen controls only with a supported picker (Android, macOS or the Unity Editor). On a supported phone, try the camera-based AR experience. Open **Look → Privacy Policy** on a phone or desktop or the **Privacy** button on the headset panel. The app has no user accounts, ads or reviewer login.
+On a fresh install, check that **Arcane Synth** starts without microphone access. Choose **Silent** from the source list and confirm that the visuals continue without playback. Relaunch to check that the last choice of **Arcane Synth** or **Silent** persists. Microphone, system audio and local files require a new selection each session. Choose **Microphone** to test permission and live response. In **Audio**, **Open audio file** appears only with a supported picker on Android, macOS or the Unity Editor. The headset panel calls this **Open file**. On a supported phone, try the camera-based AR experience. Open **Look → Privacy Policy** on a phone or desktop or the **Privacy** button on the headset panel. The app has no user accounts, ads or reviewer login.
 
 ## Store media & trailers
 
-The [landscape trailer](../media/vision-reel.mp4) and [portrait edit](../media/vision-portrait.mp4) use existing simulator footage and a continuous synth soundtrack. The table lists the earlier simulator clips and stills for reference. Use current device captures for store review and identify simulator footage clearly.
+The [landscape trailer](../media/vision-reel.mp4) combines the desktop web player and scripted Unity controls. The [portrait edit](../media/vision-portrait.mp4) shows the mobile browser layout. Both use a continuous Arcane Synth recording. The [hand controls](../media/hand-controls.mp4) and [eight-pad instrument](../media/vr-synth-pads.mp4) clips use the updated Unity development player with scripted input and generated sound.
 
-The revised `-promoReel` capture path generates a synth soundtrack alongside the image sequence. Verify audio timing against a new Unity render before claiming frame synchronization. The existing videos predate that change.
+The table also lists older footage and its original master paths. Use current device captures for store review. Keep the capture method visible beside each video. The [screen review](../ui/review.md) records which tests used simulated input.
 
 | Asset | Aspect / Resolution | Length | Web copy (repo) | Original local master path | Original intended use |
 | --- | --- | --- | --- | --- | --- |

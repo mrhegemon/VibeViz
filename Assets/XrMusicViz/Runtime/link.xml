@@ -1,0 +1,9 @@
+<linker>
+  <!-- CreatePrimitive adds these native components before the visuals remove them.
+       A reference to the Collider base type alone does not survive player stripping. -->
+  <assembly fullname="UnityEngine.PhysicsModule">
+    <type fullname="UnityEngine.SphereCollider" preserve="all"/>
+    <type fullname="UnityEngine.CapsuleCollider" preserve="all"/>
+    <type fullname="UnityEngine.BoxCollider" preserve="all"/>
+  </assembly>
+</linker>

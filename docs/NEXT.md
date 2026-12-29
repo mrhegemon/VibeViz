@@ -1,5 +1,9 @@
 # Vibe Vision review and delivery plan
 
+The [28 December screen review](ui/review.md) covers the current web, desktop, handheld and headset controls. The [player guide](guide.html) explains how to choose an input and restore playback after a browser permission prompt.
+
+## Earlier review
+
 Baseline [7884f84](https://github.com/mrhegemon/VibeViz/tree/7884f84). The app has two different entry points. The Unity project has 80 scenes. The browser has 12 interpretations, a working synth and a separate WebXR particle view. The first visit should make it easy to see something interesting, play it with sound and return to the same scene.
 
 ## What the review found
@@ -38,7 +42,7 @@ The [native checks](../README.md#tests) use Unity **6000.3.14f1** and .NET **8**
 
 ## Controls and gesture update
 
-The [interaction guide](ui/current.md) covers the redesigned player, headset panel and gesture tests. The desktop build now excludes headset startup settings that caused Unity serialization errors on Linux. The updated tests passed 72 EditMode cases, 6 PlayMode cases, 27 desktop input checks and 25 portrait input checks in the Linux player. The browser tests cover WebXR input lifecycles with simulated events. Headset comfort, aiming and timing still need the hardware pass below.
+The [interaction guide](ui/current.md) covers the redesigned player, headset panel and gesture tests. The desktop build now excludes headset startup settings that caused Unity serialization errors on Linux. An earlier Linux run passed 72 EditMode cases, 6 PlayMode cases, 27 desktop input checks and 25 portrait input checks in the Linux player. The browser tests cover WebXR input lifecycles with simulated events. Headset comfort, aiming and timing still need the hardware pass below.
 
 ## 3. Prove the hardware experience
 

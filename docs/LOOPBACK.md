@@ -4,14 +4,14 @@ This guide covers the native Unity player. The [illustrations](loopback-audio/) 
 
 ## Goal
 
-Choose **System audio** to drive Vibe Vision from another app that allows playback capture. The headset panel calls this source **Loopback**.
+Open **Audio** and choose **System audio** to follow another app that allows playback capture. See the [desktop sheet](ui/images/desktop-audio.jpg) and [headset panel](ui/images/sources-preview.png). The available choices depend on the device.
 
 The first launch starts **Arcane Synth**. Choose **Silent** in the source list to animate without playback. Vibe Vision remembers the last of these two choices. Microphone, system audio and local files require explicit selection each session. The Unity project bundles no sample recordings.
 
 ## Architecture
 
 ```
-[S] source list
+Audio source list
   Arcane Synth → ArcaneSynthInput
   Silent → SyntheticInput
   Microphone → MicrophoneInput
@@ -44,10 +44,10 @@ The Android and Quest rows describe what the code is written to do. No file in t
 
 ## How to use
 
-1. Choose **System audio** in the on-screen source list, or cycle sources with **S** on desktop or **A** on the right Quest controller until you reach **Loopback**.
+1. Select **Audio → System audio** on the dock or the floating panel. If needed, use the arrows to see more inputs. You can also cycle sources with **S** on desktop or **A** on the right Quest controller.
 2. Grant the platform prompt (Android/Quest MediaProjection) or ensure a macOS virtual device is routed.
 3. Play music in another app that does **not** opt out of capture.
-4. While capture is not running, the on-screen controls show a notice such as `System audio: awaiting permission` (or a permission or device error). Once it is capturing the notice goes away. The headset panel shows only the state, for example `Loopback (capturing)`, in its Source value. The on-screen controls are not built in an Immersive session with an active XR device.
+4. Check the source label and meters. If a permission prompt or setup message appears, follow it before expecting movement from the other app. Select **Arcane Synth** or **Silent** to stop capture.
 
 ## macOS setup (BlackHole)
 
@@ -76,7 +76,7 @@ This repo ships the **BlackHole virtual-device path** as the working best-effort
 
 ## Other sources
 
-On iOS and visionOS, choose **Arcane Synth**, **Silent** or **Microphone**. The on-screen **Open a file** action appears only in the Editor, macOS players with `osascript` and Android players with an available document picker. Android copies the chosen file to the app cache.
+On iOS and visionOS, choose **Arcane Synth**, **Silent** or **Microphone**. The on-screen **Open audio file** action appears only in the Editor, macOS players with `osascript` and Android players with an available document picker. Android copies the chosen file to the app cache.
 
 ## Privacy
 

@@ -35,7 +35,9 @@ enum ChandelierSize: String, CaseIterable {
 final class Placement {
     enum Space { case closed, opening, open }
 
-    static let preview = SIMD3<Float>(0.68, 1.47, -1.83)
+    // At Large the animated trails reach 1.12 m from the fixture. Leave
+    // clearance for the centered control window, even at full bass.
+    static let preview = SIMD3<Float>(1.75, 1.47, -3.50)
     static let surfaceDepth: Float = -1.83
 
     var space: Space = .closed
@@ -60,7 +62,7 @@ struct VibeVisionApp: App {
         WindowGroup {
             ControlPanel(placement: placement)
         }
-        .defaultSize(width: 420, height: 280)
+        .defaultSize(width: 500, height: 320)
         .windowResizability(.contentSize)
 
         ImmersiveSpace(id: "phosphor-room") {
@@ -77,76 +79,122 @@ struct ControlPanel: View {
     @Environment(\.openImmersiveSpace) private var openSpace
     @Environment(\.dismissImmersiveSpace) private var dismissSpace
 
+    private let amber = Color(red: 1, green: 0.78, blue: 0.42)
+    private let ink = Color(red: 0.10, green: 0.08, blue: 0.04)
+    @Environment(\.dynamicTypeSize) private var typeSize
+
+    private var instructions: String {
+        switch placement.space {
+        case .closed: "Choose a light pattern and sound before you enter."
+        case .opening: "Opening the preview…"
+        case .open: placement.point == nil
+            ? "Pinch near the guide or choose Place here to keep the preview."
+            : "Chandelier placed."
+        }
+    }
+
     var body: some View {
-        VStack(alignment: .leading, spacing: 14) {
-            HStack {
-                Text("Phosphor Chandelier")
-                    .font(.title2.weight(.semibold))
-                Spacer()
+        VStack(alignment: .leading, spacing: 20) {
+            HStack(spacing: 12) {
+                VStack(alignment: .leading, spacing: 4) {
+                    Text("VIBE VISION")
+                        .font(.caption.weight(.bold))
+                        .tracking(1.5)
+                        .foregroundStyle(amber)
+                    Text("Phosphor Chandelier")
+                        .font(.title2.weight(.semibold))
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+                Spacer(minLength: 0)
                 Button {
                     explaining.toggle()
                 } label: {
                     Image(systemName: explaining ? "questionmark.circle.fill" : "questionmark.circle")
                         .font(.title2)
+                        .foregroundStyle(explaining ? amber : .primary)
                 }
                 .buttonBorderShape(.circle)
                 .accessibilityLabel(explaining ? "Hide explanation" : "Explain \(placement.effect.rawValue)")
                 .accessibilityIdentifier("explainEffect")
             }
-            Text(placement.space == .open
-                 ? (placement.point == nil ? "Look near the guide and pinch to place." : "Chandelier placed.")
-                 : "Set a music-reactive chandelier in your room.")
-                .foregroundStyle(.secondary)
-                .accessibilityIdentifier("placementStatus")
-                .fixedSize(horizontal: false, vertical: true)
 
-            Picker("Visual", selection: $placement.effect) {
-                ForEach(ChandelierEffect.allCases, id: \.self) { effect in
-                    Text(effect.rawValue).tag(effect)
-                }
-            }
-            .pickerStyle(.segmented)
-
-            if explaining {
-                Text(placement.effect.explanation)
-                    .fixedSize(horizontal: false, vertical: true)
-                    .accessibilityIdentifier("effectExplanation")
-            }
-
-            if placement.space == .open {
-                Picker("Scale", selection: $placement.size) {
-                    ForEach(ChandelierSize.allCases, id: \.self) { size in
-                        Text(size.rawValue).tag(size)
+            VStack(alignment: .leading, spacing: 12) {
+                setting("Effect") {
+                    Picker("Effect", selection: $placement.effect) {
+                        ForEach(ChandelierEffect.allCases, id: \.self) { effect in
+                            Text(effect.rawValue).tag(effect)
+                        }
                     }
                 }
-                .pickerStyle(.segmented)
+                if explaining {
+                    Text(placement.effect.explanation)
+                        .font(.callout)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .accessibilityIdentifier("effectExplanation")
+                        .padding(.vertical, 4)
+                }
+                if placement.space == .open {
+                    setting("Size") {
+                        Picker("Size", selection: $placement.size) {
+                            ForEach(ChandelierSize.allCases, id: \.self) { size in
+                                Text(size.rawValue).tag(size)
+                            }
+                        }
+                    }
+                }
             }
 
-            HStack {
-                Button(placement.space == .open ? "Close room" : placement.space == .opening ? "Opening room…" : "Open room") {
-                    Task { await toggleRoom() }
-                }
-                .buttonStyle(.borderedProminent)
-                .disabled(placement.space == .opening)
-                .accessibilityIdentifier("toggleRoom")
-
-                if placement.space == .open {
-                    Button("Move") { placement.point = nil }
-                        .disabled(placement.point == nil)
-                        .accessibilityIdentifier("moveChandelier")
-
+            VStack(alignment: .leading, spacing: 12) {
+                Text(instructions)
+                    .foregroundStyle(.secondary)
+                    .accessibilityIdentifier("placementStatus")
+                    .fixedSize(horizontal: false, vertical: true)
+                let layout = typeSize.isAccessibilitySize
+                    ? AnyLayout(VStackLayout(spacing: 12))
+                    : AnyLayout(HStackLayout(spacing: 12))
+                layout {
                     Button {
                         placement.audioEnabled.toggle()
                     } label: {
                         Image(systemName: placement.audioEnabled ? "speaker.wave.2.fill" : "speaker.slash.fill")
                     }
+                    .buttonBorderShape(.circle)
                     .accessibilityLabel(placement.audioEnabled ? "Mute demo music" : "Unmute demo music")
+
+                    if placement.space == .open {
+                        Button("Close room") { Task { await toggleRoom() } }
+                            .accessibilityIdentifier("toggleRoom")
+
+                        let isPlaced = placement.point != nil
+                        Button {
+                            placement.point = isPlaced ? nil : Placement.preview
+                        } label: {
+                            Text(isPlaced ? "Move" : "Place here")
+                                .frame(maxWidth: .infinity)
+                        }
+                        .buttonStyle(.borderedProminent)
+                        .tint(amber)
+                        .foregroundStyle(ink)
+                        .accessibilityIdentifier(isPlaced ? "moveChandelier" : "placeChandelier")
+                    } else {
+                        Button {
+                            Task { await toggleRoom() }
+                        } label: {
+                            Text(placement.space == .opening ? "Opening room…" : "Open room")
+                                .frame(maxWidth: .infinity)
+                        }
+                        .buttonStyle(.borderedProminent)
+                        .tint(amber)
+                        .foregroundStyle(ink)
+                        .disabled(placement.space == .opening)
+                        .accessibilityIdentifier("toggleRoom")
+                    }
                 }
             }
         }
-        .padding(24)
-        .frame(width: 420, alignment: .leading)
-        .frame(minHeight: 218, alignment: .leading)
+        .padding(28)
+        .frame(minWidth: 470, idealWidth: 500, maxWidth: 620, alignment: .leading)
+        .fixedSize(horizontal: false, vertical: true)
         #if DEBUG && targetEnvironment(simulator)
         .task {
             if ProcessInfo.processInfo.arguments.contains("--open-room"), placement.space == .closed {
@@ -155,6 +203,21 @@ struct ControlPanel: View {
             }
         }
         #endif
+    }
+
+    private func setting<Content: View>(_ label: LocalizedStringKey, @ViewBuilder controls: () -> Content) -> some View {
+        let layout = typeSize.isAccessibilitySize
+            ? AnyLayout(VStackLayout(alignment: .leading, spacing: 8))
+            : AnyLayout(HStackLayout(spacing: 16))
+        return layout {
+            Text(label)
+                .font(.subheadline.weight(.medium))
+                .foregroundStyle(.secondary)
+                .frame(minWidth: 58, alignment: .leading)
+            controls()
+                .labelsHidden()
+                .pickerStyle(.segmented)
+        }
     }
 
     private func toggleRoom() async {
@@ -187,9 +250,15 @@ struct PhosphorRoom: View {
     @State private var updates: EventSubscription?
 
     var body: some View {
-        RealityView { content in
+        // Read control state while SwiftUI tracks the body, even when the
+        // asynchronous RealityView has not created its stage yet.
+        let point = placement.point
+        let audible = placement.audioEnabled
+        let effect = placement.effect
+        let size = placement.size
+        return RealityView { content in
             do {
-                let scene = try PhosphorStage()
+                let scene = try await PhosphorStage(audible: placement.audioEnabled)
                 stage = scene
                 content.add(scene.root)
                 updates = content.subscribe(to: SceneEvents.Update.self) { event in
@@ -199,14 +268,16 @@ struct PhosphorRoom: View {
                 scene.setPlacement(placement.point)
                 scene.setAudioEnabled(placement.audioEnabled)
                 scene.setAppearance(effect: placement.effect, size: placement.size)
+            } catch is CancellationError {
+                return
             } catch {
                 Logger(subsystem: "com.mrhegemon.xrmusicviz.vision-prototype", category: "Rendering")
                     .error("Could not build Phosphor Chandelier: \(error.localizedDescription, privacy: .public)")
             }
         } update: { _ in
-            stage?.setPlacement(placement.point)
-            stage?.setAudioEnabled(placement.audioEnabled)
-            stage?.setAppearance(effect: placement.effect, size: placement.size)
+            stage?.setPlacement(point)
+            stage?.setAudioEnabled(audible)
+            stage?.setAppearance(effect: effect, size: size)
         }
         .gesture(SpatialTapGesture().targetedToAnyEntity().onEnded { value in
             guard value.entity.name == PhosphorStage.placementTarget, placement.point == nil else { return }

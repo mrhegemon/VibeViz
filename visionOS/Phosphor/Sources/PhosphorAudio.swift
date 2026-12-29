@@ -7,7 +7,6 @@ struct PhosphorAudioFrame {
     var sparkle: Float = 0
 }
 
-@MainActor
 final class PhosphorAudio {
     private let player: AVAudioPlayer
     private let samples: [Float]
@@ -15,7 +14,8 @@ final class PhosphorAudio {
     private let frames: [PhosphorAudioFrame]
     private static let framesPerSecond = 60.0
 
-    init() throws {
+    // Decode the demo and activate playback off the main actor.
+    init(audible: Bool) async throws {
         guard let url = Bundle.main.url(forResource: "PhosphorDemo", withExtension: "m4a") else {
             throw CocoaError(.fileNoSuchFile)
         }
@@ -38,8 +38,9 @@ final class PhosphorAudio {
 
         player = try AVAudioPlayer(contentsOf: url)
         player.numberOfLoops = -1
-        player.volume = 0.55
+        player.volume = audible ? 0.55 : 0
         player.prepareToPlay()
+        try Task.checkCancellation()
         player.play()
     }
 

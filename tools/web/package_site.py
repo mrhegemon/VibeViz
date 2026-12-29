@@ -12,7 +12,7 @@ for pattern in ('*.html', 'web/*.js', 'web/*.css', 'media/scenes/*.webp', 'media
     files.update(p.relative_to(docs).as_posix() for p in docs.glob(pattern))
 for page in docs.glob('*.html'):
     for url in re.findall(r'(?:src|href|content)="([^"]+)"', page.read_text()):
-        if url.startswith('https://mrhegemon.github.io/VibeViz/'):
+        if url.startswith(('https://lab.liambroza.com/VibeViz/', 'https://mrhegemon.github.io/VibeViz/')):
             url = url.split('/VibeViz/', 1)[1]
         name = re.split('[?#]', url)[0]
         if name.endswith(('.svg', '.css', '.webp', '.mp4', '.jpg', '.png')):

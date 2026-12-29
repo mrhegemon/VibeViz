@@ -60,7 +60,13 @@ export function addSceneButton(target, scene) {
     target.replaceWith(tile);
     tile.append(target, button);
   } else {
-    button.prepend(scene.name);
+    const thumb = document.createElement('img');
+    thumb.alt = '';
+    thumb.width = 52;
+    thumb.height = 44;
+    thumb.loading = 'lazy';
+    thumb.src = 'media/native/' + scene.thumbnail;
+    button.prepend(thumb, scene.name);
     target.replaceChildren(button);
   }
 }

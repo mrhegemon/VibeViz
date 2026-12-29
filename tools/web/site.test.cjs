@@ -94,15 +94,19 @@ function silence() {
     await page.locator('.featured .scene-info-button').first().click();
     assert.equal(await text('info-title'),'Pulsar Ridge');
     await page.click('#close-info');
-    await page.click('a[href="media/hand-controls.mp4"]');
-    await page.waitForSelector('#cinema[open]');
-    assert.equal(await text('movie-source'),'Scripted Unity preview');
-    assert.equal(await page.getAttribute('#cinema video','src'),base+'media/hand-controls.mp4');
-    assert.equal(await page.getAttribute('#cinema video','poster'),base+'media/hand-controls.webp');
-    await key('Escape');
-    await page.waitForSelector('#cinema[open]',{state:'hidden'});
+    for (const clip of ['hand-controls', 'vr-synth-pads', 'vision-portrait']) {
+      await page.click('a[href="media/' + clip + '.mp4"]');
+      await page.waitForSelector('#cinema[open]');
+      const portrait = clip === 'vision-portrait';
+      assert.equal(await text('movie-source'), portrait ? 'Browser at phone size' : 'Scripted Unity preview');
+      assert.equal(await page.locator('#cinema.vertical').count(), portrait ? 1 : 0);
+      assert.equal(await page.getAttribute('#cinema video','src'),base+'media/'+clip+'.mp4');
+      assert.equal(await page.getAttribute('#cinema video','poster'),base+'media/'+clip+'.webp');
+      await key('Escape');
+      await page.waitForSelector('#cinema[open]',{state:'hidden'});
+    }
     await page.click('.intro [data-film]');
-    assert.equal(await text('movie-source'),'Meta XR Simulator');
+    assert.equal(await text('movie-source'),'Browser and scripted Unity capture');
     await page.waitForSelector('#cinema[open]');
     assert.match(await page.locator('#cinema video').getAttribute('src'),/vision-reel.mp4$/);
     await key('Escape');
@@ -155,7 +159,22 @@ function silence() {
     // The static Start button can appear before the player applies the URL.
     await page.waitForURL(base+'play.html?scene=pulsar&palette=aurora', {waitUntil:'load'});
     assert.equal(await text('sceneName'),'Pulsar Ridge');
+    await key('o');
+    assert(await page.isVisible('#srcFile'));
+    await key('Escape');
+    assert.equal(await focused(),'startSources');
+    await key('s');
+    assert(await page.isVisible('#drawerScenes'));
+    await key('Escape');
+    assert.equal(await focused(),'startBrowse');
+    await page.click('#btnMore');
+    assert(await page.isVisible('#btnTheme'));
+    await key('Escape');
+    assert.equal(await page.getAttribute('#btnMore','aria-expanded'),'false');
+    assert.equal(await page.isVisible('#btnTheme'),false);
+    assert.equal(await page.isVisible('body.started'),false);
     await page.click('#btnStart');
+    assert.equal(await page.getAttribute('#btnPadsToggle','aria-expanded'),'false');
     await page.click('#btnPadsToggle');
     assert(await page.locator('.hex-pad').first().isVisible());
     await page.click('#btnBrowse');
@@ -194,6 +213,14 @@ function silence() {
     await key('Escape');
     assert.equal(await focused(),'btnHide');
     assert.equal(await text('btnPlayPause'),'Pause');
+    assert(await page.isHidden('#padDeck'));
+    await page.click('#btnPadsToggle');
+    await page.click('#btnSources');
+    assert.equal(await page.getAttribute('#btnPadsToggle','aria-expanded'),'false');
+    await page.click('#btnPadsToggle');
+    assert.equal(await page.getAttribute('#btnPadsToggle','aria-expanded'),'true');
+    assert(await page.isVisible('#padDeck'));
+    assert(await page.isHidden('#drawerSources'));
     await page.focus('.hex-pad');
     await key('Space');
     assert.equal(await text('btnPlayPause'),'Pause');
@@ -228,13 +255,27 @@ function silence() {
     console.log('OK EQ slider and bypass');
     await page.click('#btnSources');
     await page.click('#srcMic');
-    await waitFor('Microphone permission denied');
+    await page.locator('#sourceStatus').filter({hasText:'Microphone permission denied'}).waitFor();
     assert.equal(await text('btnPlayPause'),'Pause');
     assert.match(await text('npTitle'),/Synth/);
     await page.setInputFiles('#fileInput',{name:'invalid.wav',mimeType:'audio/wav',buffer:Buffer.from('bad file')});
-    await waitFor('Could not decode');
+    await page.locator('#sourceStatus').filter({hasText:'Could not decode'}).waitFor();
     assert.equal(await text('btnPlayPause'),'Pause');
+    // Simulate an interrupted first play. The file stays selected for a
+    // retry, while the previous source remains in the transport.
+    await page.evaluate(() => {
+      const media = HTMLMediaElement.prototype;
+      const play = media.play;
+      media.play = async function () {
+        media.play = play;
+        await play.call(this);
+        this.pause();
+      };
+    });
     await page.setInputFiles('#fileInput',{name:'blank.wav',mimeType:'audio/wav',buffer:silence()});
+    await page.waitForSelector('#retrySource');
+    assert.equal(await text('npTitle'),'Arcane Synth');
+    await page.click('#retrySource');
     await waitFor('Playing: blank.wav');
     assert.equal(await text('npTitle'),'blank');
     await page.click('#btnPlayPause');

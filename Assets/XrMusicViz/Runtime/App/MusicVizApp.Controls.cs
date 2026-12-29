@@ -25,6 +25,9 @@ namespace XrMusicViz.App
         float _volume = 1f;
         int _lastTrackIndex = -1;
         int _noticeState = -1;
+        int _sourceRequest;
+        string _audioFeedback;
+        float _audioFeedbackUntil;
 
         void BuildBackgroundList()
         {
@@ -33,8 +36,8 @@ namespace XrMusicViz.App
             _backgroundModes.Add(BackgroundController.BackgroundMode.Gradient);
             _backgroundModes.Add(BackgroundController.BackgroundMode.Synthwave);
             _backgroundModes.Add(BackgroundController.BackgroundMode.Stars);
-            // A flat screen has no room to show through.
-            if (_surface != DevicePresentation.Surface.Flat) _backgroundModes.Add(BackgroundController.BackgroundMode.Passthrough);
+            if (_passthrough != null && _passthrough.SupportsPassthrough)
+                _backgroundModes.Add(BackgroundController.BackgroundMode.Passthrough);
         }
 
         void CreateScreenUi()
@@ -87,7 +90,8 @@ namespace XrMusicViz.App
                 case ArcaneSynthInput _:
                     return new UiSource { Title = "Arcane Synth", Detail = "Generated beat and sound pads", Kind = UiSourceKind.Synth };
                 case LoopbackInput _:
-                    return new UiSource { Title = "System audio", Detail = "Reacts to what this device plays", Kind = UiSourceKind.SystemAudio };
+                    return new UiSource { Title = "System audio", Detail = Application.platform == RuntimePlatform.OSXPlayer
+                        ? "Requires a virtual audio device" : "Reacts to what this device plays", Kind = UiSourceKind.SystemAudio };
                 default:
                     return new UiSource { Title = "Silent", Detail = "Animate without sound", Kind = UiSourceKind.Silent };
             }
@@ -109,6 +113,7 @@ namespace XrMusicViz.App
         void SyncUi(float dt)
         {
             if (_ui == null) return;
+            if (_audioFeedback != null && Time.unscaledTime >= _audioFeedbackUntil) AudioFeedback(null);
 
             int notice = _pendingAudio != null ? 1 : _source is LoopbackInput ? 10 + (int)_loopback.State : 0;
             if (notice != _noticeState)
@@ -137,12 +142,24 @@ namespace XrMusicViz.App
             _ui.Tick(dt);
         }
 
+        void AudioFeedback(string message, float seconds = 5f)
+        {
+            if (_surface == DevicePresentation.Surface.Immersive && (message != null || _audioFeedback != null))
+                _worldHud.ShowNotice(message, message == null ? 0f : Mathf.Min(seconds, 8f));
+            _audioFeedback = message;
+            _audioFeedbackUntil = Time.unscaledTime + seconds;
+            _uiDirty = true;
+        }
+
         string CurrentNotice()
         {
+            if (_audioFeedback != null) return _audioFeedback;
             if (_pendingAudio is LoopbackInput) return "Allow audio capture to use system audio";
             if (_pendingAudio is MicrophoneInput) return "Allow microphone access to use the microphone";
             if (_source is LoopbackInput && _loopback.State != LoopbackCaptureState.Capturing)
             {
+                if (_loopback.State == LoopbackCaptureState.DeviceMissing && Application.platform == RuntimePlatform.OSXPlayer)
+                    return "No virtual audio device found. Set up BlackHole or choose another input in Audio.";
                 return "System audio: " + LoopbackStatusPresenter.StateLabel(_loopback.State);
             }
 
@@ -220,6 +237,8 @@ namespace XrMusicViz.App
         void ChooseSource(int index)
         {
             if (index < 0 || index >= _sources.Count) return;
+            int request = ++_sourceRequest;
+            AudioFeedback(null);
             IAudioInput source = _sources[index];
             _lastSourceChoice = index;
             _pendingAudio = null;
@@ -229,7 +248,9 @@ namespace XrMusicViz.App
                 _pendingAudio = source;
                 MicrophoneInput.RequestPermission(() =>
                 {
-                    if (_pendingAudio == source) _pendingAudio = null;
+                    if (_pendingAudio != source || request != _sourceRequest) return;
+                    _pendingAudio = null;
+                    AudioFeedback("Allow microphone access in Settings or choose another source.");
                 });
                 return;
             }
@@ -242,7 +263,13 @@ namespace XrMusicViz.App
                 return;
             }
 
+            if (source is MicrophoneInput && !source.IsAvailable)
+            {
+                AudioFeedback("No microphone available. Check app permissions.");
+                return;
+            }
             if (source is ArcaneSynthInput synth) synth.SetBeatEnabled(true);
+            if (source == _source && source is ClipInput { Paused: true } clip) clip.Resume();
             SelectSource(source);
         }
 
@@ -277,7 +304,7 @@ namespace XrMusicViz.App
             int at = tracks.IndexOf(_sourceIndex);
             int next = at >= 0 ? tracks[(at + direction + tracks.Count) % tracks.Count]
                 : tracks.Contains(_lastTrackIndex) ? _lastTrackIndex : tracks[0];
-            SelectSource(_sources[next]);
+            ChooseSource(next);
         }
 
         void SetVolume(float volume)
@@ -393,6 +420,9 @@ namespace XrMusicViz.App
 
         System.Collections.IEnumerator OpenUserTrack()
         {
+            int request = ++_sourceRequest;
+            _pendingAudio = null;
+            AudioFeedback(null);
             string path = null;
 #if UNITY_EDITOR
             path = UnityEditor.EditorUtility.OpenFilePanel("Open a track", "", "mp3,wav,ogg");
@@ -409,10 +439,11 @@ namespace XrMusicViz.App
             catch (System.Exception ex)
             {
                 Debug.LogWarning("XR Music Viz: file picker failed: " + ex.Message);
+                AudioFeedback("Could not open the file picker. Try again in Audio.");
             }
 
             float waited = 0f;
-            while (pickerStarted && waited < 120f)
+            while (pickerStarted && waited < 120f && request == _sourceRequest)
             {
                 bool done = false;
                 try
@@ -420,12 +451,19 @@ namespace XrMusicViz.App
                     using (var picker = new AndroidJavaClass("com.xrmusicviz.loopback.UserTrackPicker"))
                     {
                         done = picker.CallStatic<bool>("isDone");
-                        if (done) path = picker.CallStatic<string>("getPath");
+                        if (done)
+                        {
+                            path = picker.CallStatic<string>("getPath");
+                            string error = picker.CallStatic<string>("getError");
+                            if (string.IsNullOrEmpty(path) && !string.IsNullOrEmpty(error) && error != "No file chosen.")
+                                AudioFeedback("Could not read that file. Try another track.");
+                        }
                     }
                 }
                 catch (System.Exception ex)
                 {
                     Debug.LogWarning("XR Music Viz: file picker poll failed: " + ex.Message);
+                    if (request == _sourceRequest) AudioFeedback("Could not read the selected file. Try another track.");
                     break;
                 }
 
@@ -433,15 +471,38 @@ namespace XrMusicViz.App
                 waited += Time.unscaledDeltaTime;
                 yield return null;
             }
+            if (request == _sourceRequest && waited >= 120f) AudioFeedback("File picker timed out. Open Audio to retry.");
 #elif UNITY_STANDALONE_OSX || UNITY_EDITOR_OSX
             path = PickMacTrack();
 #endif
-            if (string.IsNullOrEmpty(path) || !System.IO.File.Exists(path)) yield break;
+            // A cancelled picker is silent. Never let a slow decode take over a newer selection.
+            if (request != _sourceRequest || string.IsNullOrEmpty(path)) yield break;
+            yield return LoadUserTrack(path, request);
+        }
 
+        System.Collections.IEnumerator LoadUserTrack(string path, int request)
+        {
+            if (!System.IO.File.Exists(path))
+            {
+                AudioFeedback("That file is unavailable. Choose another track in Audio.");
+                yield break;
+            }
+            AudioFeedback("Opening audio file…", 30f);
             AudioClip clip = null;
             yield return UserClipLoader.LoadClip(path, loaded => clip = loaded);
-            if (clip == null) yield break;
+            if (request != _sourceRequest)
+            {
+                if (clip != null) Destroy(clip);
+                yield break;
+            }
+            if (clip == null || clip.samples <= 0 || clip.loadState == AudioDataLoadState.Failed)
+            {
+                if (clip != null) Destroy(clip);
+                AudioFeedback("Could not play that file. Try MP3, WAV or Ogg.");
+                yield break;
+            }
 
+            AudioFeedback(null);
             var input = new ClipInput(clip);
             _sources.Add(input);
             if (_ui != null)

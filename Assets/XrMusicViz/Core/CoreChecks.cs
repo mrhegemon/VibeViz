@@ -111,6 +111,7 @@ namespace XrMusicViz.Core
             Expect(!phone.Contains("com.oculus.intent.category.VR"), "phone ar omits quest category");
             Expect(!phone.Contains("IMMERSIVE_HMD"), "phone ar omits hmd category");
             Expect(phone.Contains("android.intent.category.LAUNCHER"), "phone still launches");
+            Expect(!phone.Contains("android:screenOrientation="), "phone honors Unity's portrait and landscape settings");
             Expect(xr.Contains("org.khronos.openxr.intent.category.IMMERSIVE_HMD"), "android xr category");
             Expect(!xr.Contains("com.oculus.intent.category.VR"), "android xr omits quest category");
             Expect(xr.Contains("android.software.xr.api.openxr"), "android xr feature");
@@ -146,11 +147,17 @@ namespace XrMusicViz.Core
             Expect(!pico.Contains("com.oculus.intent.category.VR"), "pico omits quest category");
             Expect(pico.Contains("android.software.xr.api.openxr"), "pico openxr feature");
             Expect(!pico.Contains("android.permission.CAMERA"), "pico drops camera");
+            const string picoHands = "com.picovr.permission.HAND_TRACKING";
+            Expect(pico.Contains(picoHands), "pico requests PICO hand tracking");
+            Expect(pico.Contains("android:name=\"handtracking\" android:value=\"1\"") &&
+                pico.Contains("android:name=\"controller\" android:value=\"1\""), "generic PICO build supports hands and controllers");
+            Expect(!phone.Contains(picoHands) && !quest.Contains(picoHands) && !xr.Contains(picoHands), "PICO hands are PICO only");
             Expect(!pico.Contains("android.permission.HAND_TRACKING"), "pico does not request Android XR hands");
             Expect(!pico.Contains("singleTask"), "pico is not the home-space window profile");
             Expect(pico.Contains("android.hardware.vr.headtracking"), "pico requests head tracking");
             Expect(pico.Contains("android:version=\"1\""), "pico head tracking is the 6DoF feature version");
             string picoSdk = AndroidLaunchProfile.ManifestXml(AndroidLaunchProfile.Kind.Pico, useUnityPlayerActivity: true);
+            Expect(!picoSdk.Contains("android:name=\"handtracking\""), "PICO SDK owns its own input metadata");
             Expect(picoSdk.Contains("com.unity3d.player.UnityPlayerActivity"), "pico SDK uses UnityPlayerActivity");
             Expect(picoSdk.Contains("@style/UnityThemeSelector"), "pico SDK uses the Activity theme");
             Expect(picoSdk.Contains("org.khronos.openxr.intent.category.IMMERSIVE_HMD"), "pico SDK keeps the immersive category");

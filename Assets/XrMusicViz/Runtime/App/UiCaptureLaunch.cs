@@ -9,6 +9,8 @@ namespace XrMusicViz.App
     /// How a player or the editor asks for one PNG per UI screen.
     /// Command line: -uiCapture &lt;dir&gt; -uiCaptureQuit -uiCaptureHold 2 -uiCaptureNote "quest 3"
     /// Android intent extras use the same names (uiCapture=persistent writes under persistentDataPath).
+    /// Add -uiCapturePanelOnly (Android string extra uiCapturePanelOnly=1) to capture just the
+    /// world panel and source choices without switching audio inputs or exporting to Downloads.
     /// A file named ui-capture.request in persistentDataPath also starts a tour (deleted once read).
     /// </summary>
     public static class UiCaptureLaunch
@@ -16,6 +18,7 @@ namespace XrMusicViz.App
         public const string RequestFileName = "ui-capture.request";
 
         public static bool Completed { get; set; }
+        public static bool PanelOnly { get; private set; }
 
         public static bool TryConsume(out string directory, out bool quit, out float holdSeconds, out string note)
         {
@@ -23,6 +26,7 @@ namespace XrMusicViz.App
             quit = false;
             holdSeconds = 0f;
             note = "";
+            PanelOnly = HasArg("-uiCapturePanelOnly");
 
             if (TryCommandLine(out directory, out quit, out holdSeconds, out note)) return true;
             if (TryAndroidIntent(out directory, out quit, out holdSeconds, out note)) return true;
@@ -109,6 +113,8 @@ namespace XrMusicViz.App
                     directory = value == "persistent" ? PersistentDirectory() : value;
                     string quitValue = intent.Call<string>("getStringExtra", "uiCaptureQuit");
                     quit = quitValue == "1" || string.Equals(quitValue, "true", StringComparison.OrdinalIgnoreCase);
+                    string panelValue = intent.Call<string>("getStringExtra", "uiCapturePanelOnly");
+                    PanelOnly |= panelValue == "1" || string.Equals(panelValue, "true", StringComparison.OrdinalIgnoreCase);
                     holdSeconds = ParseFloat(intent.Call<string>("getStringExtra", "uiCaptureHold"), 0f);
                     note = intent.Call<string>("getStringExtra", "uiCaptureNote") ?? "";
                     return true;

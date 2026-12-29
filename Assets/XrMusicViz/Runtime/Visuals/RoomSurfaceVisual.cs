@@ -48,7 +48,7 @@ namespace XrMusicViz.Visuals
 
             ARPlaneManager manager = Object.FindFirstObjectByType<ARPlaneManager>();
             int live = 0;
-            if (manager != null)
+            if (manager != null && manager.isActiveAndEnabled)
             {
                 foreach (ARPlane plane in manager.trackables)
                 {

@@ -193,6 +193,53 @@ test('WebXR commits one step per quick select and none after cancellation', () =
   assert.deepEqual(notes, []);
 });
 
+test('WebXR accepts a controller with an emulated grip for taps and moving harp holds', () => {
+  const xr = xrFixture();
+  xr.pose.emulatedPosition = true;
+  xr.emit('selectstart', xr.grip);
+  xr.tick(16);
+  xr.emit('select', xr.grip, 50);
+  xr.emit('selectend', xr.grip, 50);
+  assert.deepEqual(xr.steps, [1]);
+  assert.deepEqual(xr.notes, []);
+
+  xr.emit('selectstart', xr.grip, 100);
+  xr.tick(380);
+  xr.pose.transform.position.y += 0.3;
+  xr.tick(430);
+  xr.emit('select', xr.grip, 470);
+  xr.emit('selectend', xr.grip, 470);
+  assert.deepEqual(xr.notes.map(note => note[0]), [true, true, false]);
+  assert.ok(xr.notes[1][1] > xr.notes[0][1]);
+  assert.deepEqual(xr.steps, [1]);
+
+  // A canceled estimated grip must not commit a tap.
+  xr.emit('selectstart', xr.grip, 500);
+  xr.tick(520);
+  xr.emit('selectend', xr.grip, 540);
+  assert.deepEqual(xr.steps, [1]);
+});
+
+test('WebXR cancels an estimated fingertip, a lost grip or a tracked grip falling back to estimation', () => {
+  for (const cause of ['estimated finger', 'lost grip', 'lost tracking']) {
+    const xr = xrFixture();
+    const source = cause === 'estimated finger' ? xr.hand : xr.grip;
+    xr.pose.emulatedPosition = true;
+    xr.emit('selectstart', source);
+    xr.tick(16);
+    if (cause === 'lost tracking') xr.pose.emulatedPosition = false;
+    xr.tick(300);
+    if (cause === 'lost grip') xr.frame.getPose = () => null;
+    else xr.pose.emulatedPosition = true;
+    xr.tick(320);
+    xr.pose.emulatedPosition = false;
+    xr.tick(340);
+    xr.emit('select', source, 360);
+    assert.deepEqual(xr.notes.map(note => note[0]), source === xr.hand ? [] : [true, false], cause);
+    assert.deepEqual(xr.steps, []);
+  }
+});
+
 test('WebXR right pinch and trigger hold modulate a head-relative harp without a chord on release', () => {
   for (const input of ['hand', 'grip']) {
     const xr = xrFixture();
