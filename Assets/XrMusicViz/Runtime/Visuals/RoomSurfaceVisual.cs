@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using UnityEngine;
+using UnityEngine.SceneManagement;
 using UnityEngine.XR.ARFoundation;
 using UnityEngine.XR.ARSubsystems;
 using XrMusicViz.Core;
@@ -18,6 +19,9 @@ namespace XrMusicViz.Visuals
         const float RebuildMetres = 0.08f;
 
         readonly List<SurfaceShow> _shows = new List<SurfaceShow>();
+        readonly List<GameObject> _roots = new List<GameObject>();
+        ARPlaneManager _planes;
+        float _retrySeconds;
         Material _material;
         bool _usingFallback;
 
@@ -28,10 +32,13 @@ namespace XrMusicViz.Visuals
         protected override void OnBuild()
         {
             _material = BarsKit.Owned("XrMusicViz/Bars", Context.BarMaterial);
+            _planes = Object.FindAnyObjectByType<ARPlaneManager>();
+            _retrySeconds = 0f;
         }
 
         protected override void OnTeardown()
         {
+            _planes = null;
             for (int i = 0; i < _shows.Count; i++) _shows[i].Release();
             _shows.Clear();
             if (_material != null)
@@ -46,14 +53,13 @@ namespace XrMusicViz.Visuals
             if (Root == null) return;
             Root.SetPositionAndRotation(Vector3.zero, Quaternion.identity);
 
-            ARPlaneManager manager = Object.FindFirstObjectByType<ARPlaneManager>();
+            ARPlaneManager manager = PlaneManager(dt);
             int live = 0;
             if (manager != null && manager.isActiveAndEnabled)
             {
                 foreach (ARPlane plane in manager.trackables)
                 {
-                    if (plane == null || plane.trackingState == TrackingState.None) continue;
-                    if (!RoomSurfaceLayout.Usable(plane.size.x, plane.size.y)) continue;
+                    if (!Usable(plane)) continue;
                     SurfaceShow show = Find(plane.trackableId);
                     if (show == null)
                     {
@@ -73,6 +79,37 @@ namespace XrMusicViz.Visuals
 
             DropMissing(manager);
             Paint(features, palette);
+        }
+
+        ARPlaneManager PlaneManager(float dt)
+        {
+            if (_planes != null && _planes.isActiveAndEnabled) return _planes;
+
+            // PassthroughBootstrap attaches the manager to the main camera, possibly after Build.
+            Camera camera = Camera.main;
+            if (camera != null && camera.TryGetComponent(out _planes) && _planes.isActiveAndEnabled)
+                return _planes;
+
+            // Custom rigs can live elsewhere. Retry with reusable storage while showing stand-ins.
+            _retrySeconds -= dt;
+            if (_retrySeconds > 0f) return null;
+            _retrySeconds = 0.5f;
+            for (int i = 0; i < SceneManager.sceneCount; i++)
+            {
+                Scene scene = SceneManager.GetSceneAt(i);
+                if (!scene.isLoaded) continue;
+                scene.GetRootGameObjects(_roots);
+                foreach (GameObject root in _roots)
+                {
+                    var manager = root.GetComponentInChildren<ARPlaneManager>();
+                    if (manager == null || !manager.isActiveAndEnabled) continue;
+                    _planes = manager;
+                    break;
+                }
+                _roots.Clear();
+                if (_planes != null && _planes.isActiveAndEnabled) return _planes;
+            }
+            return null;
         }
 
         void ShowFallback()
@@ -125,11 +162,16 @@ namespace XrMusicViz.Visuals
             }
         }
 
+        // Apply the same checks to existing rows when a refined plane shrinks or merges.
+        internal static bool Usable(ARPlane plane) =>
+            plane != null && plane.trackingState != TrackingState.None && plane.subsumedBy == null
+            && RoomSurfaceLayout.Usable(plane.size.x, plane.size.y);
+
         static bool StillTracked(ARPlaneManager manager, TrackableId id)
         {
             foreach (ARPlane plane in manager.trackables)
             {
-                if (plane != null && plane.trackableId == id && plane.trackingState != TrackingState.None) return true;
+                if (plane != null && plane.trackableId == id) return Usable(plane);
             }
 
             return false;
@@ -167,6 +209,16 @@ namespace XrMusicViz.Visuals
             }
         }
 
+        internal static Pose SurfacePose(ARPlane plane, Camera viewer)
+        {
+            // AR Foundation has already transformed the plane's centre into world space.
+            Vector3 center = plane.center;
+            Quaternion rotation = plane.transform.rotation;
+            if (viewer != null && Vector3.Dot(plane.normal, viewer.transform.position - center) < 0f)
+                rotation *= Quaternion.Euler(180f, 0f, 0f);
+            return new Pose(center, rotation);
+        }
+
         sealed class SurfaceShow
         {
             public readonly TrackableId Id;
@@ -184,15 +236,8 @@ namespace XrMusicViz.Visuals
 
             public void Follow(ARPlane plane, Transform parent, Material material)
             {
-                Quaternion rotation = plane.transform.rotation;
-                Camera cam = Camera.main;
-                Vector3 center = plane.transform.TransformPoint(plane.center);
-                if (cam != null && Vector3.Dot(plane.transform.up, cam.transform.position - center) < 0f)
-                {
-                    rotation *= Quaternion.Euler(180f, 0f, 0f);
-                }
-
-                Place(center, rotation, plane.size, parent, material);
+                Pose pose = SurfacePose(plane, Camera.main);
+                Place(pose.position, pose.rotation, plane.size, parent, material);
             }
 
             public void Place(Vector3 position, Quaternion rotation, Vector2 size, Transform parent, Material material)

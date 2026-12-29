@@ -134,6 +134,16 @@ namespace XrMusicViz.App
                 yield return new WaitForSecondsRealtime(0.3f);
                 yield return Shoot("source-sheet", FullScreen(), lines, holdSeconds);
                 _ui.CloseSheets();
+                if (_source == _arcaneSynth)
+                {
+                    _ui.TogglePads();
+                    yield return new WaitForSecondsRealtime(0.3f);
+                    yield return Shoot("pads-sheet", FullScreen(), lines, holdSeconds);
+                    _ui.ToggleSteps();
+                    yield return new WaitForSecondsRealtime(0.3f);
+                    yield return Shoot("beat-editor", FullScreen(), lines, holdSeconds);
+                    _ui.CloseSheets();
+                }
                 _ui.OpenHelp();
                 yield return new WaitForSecondsRealtime(0.3f);
                 yield return Shoot("help-sheet", FullScreen(), lines, holdSeconds);
@@ -171,6 +181,17 @@ namespace XrMusicViz.App
             yield return null;
             yield return Shoot("world-sources", WorldRectOrFull(), lines, holdSeconds);
             _worldHud.CloseSources();
+            if (!panelOnly && _surface == DevicePresentation.Surface.Flat && view != null && _source == _arcaneSynth)
+            {
+                _worldHud.SetVisible(false);
+                _padRig.SetVisible(true);
+                float distance = 0.12f + 0.44f / (view.aspect * Mathf.Tan(view.fieldOfView * 0.5f * Mathf.Deg2Rad));
+                _padRig.Root.SetPositionAndRotation(view.transform.position + view.transform.forward * distance
+                    + view.transform.up * 0.03f, view.transform.rotation);
+                _padRig.Tick(default, default, _arcaneSynth, null, _palettes[_paletteIndex], 0f, allowInput: false);
+                yield return Shoot("pads-world", FullScreen(), lines, holdSeconds);
+                _padRig.SetVisible(false);
+            }
             _worldHud.RequestPlace();
             if (panelOnly)
             {
@@ -281,7 +302,7 @@ namespace XrMusicViz.App
 
             lines.Add("music-line: " + CurrentMusicLine());
             lines.Add("music-beat-frame: " + caughtBeat);
-            lines.Add("music-bpm: " + _tempo.Bpm);
+            lines.Add("music-bpm: " + DisplayBpm);
             yield return ShootImmediate("music-meter", FullScreen(), lines, holdSeconds);
         }
 

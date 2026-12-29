@@ -10,6 +10,8 @@ It is not recorded. It is not written to a file. It is not stored. It is not upl
 
 Closing the app drops the in-memory samples. You can use the built-in synth without a microphone. On Android the native file picker can copy an imported track to the app cache for playback. Clearing that cache removes the copy.
 
+In native builds with the four-bar looper, Record keeps pad velocities and harp pitch and filter settings in memory for the current session. The looper never captures microphone, file or system audio. Clear empties the loop, and quitting the app discards it.
+
 ## Website and browser player
 
 The site host receives requests for the pages and media you open. Choosing internet radio connects your browser directly to the selected station, which receives your IP address and handles the request under its own policy. Microphone samples and files you select for local playback stay on your device.

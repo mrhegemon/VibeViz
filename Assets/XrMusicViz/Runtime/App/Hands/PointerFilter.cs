@@ -64,7 +64,8 @@ namespace XrMusicViz.App.Hands
             Vector3 delta = tip.Position - _previousPosition;
             _previousPosition = tip.Position;
             float maxTravel = Mathf.Max(0.10f, dt * 8f);
-            bool reset = !_last.Tracked || _last.IsHand != tip.IsHand || _last.RayOnly != tip.RayOnly || _wasScripted != scripted ||
+            bool reset = !_last.Tracked || _last.IsHand != tip.IsHand || _last.Controller != tip.Controller ||
+                _last.RayOnly != tip.RayOnly || _wasScripted != scripted ||
                 dt >= 0.1f || delta.sqrMagnitude > maxTravel * maxTravel;
 
             if (!scripted)

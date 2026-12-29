@@ -6,7 +6,7 @@ The Unity player has 80 scenes. The browser player has 12 scenes and a separate 
 
 ![Camera-aligned Unity preview of the headset controls](images/controls-preview.png)
 
-The upper right shows the input detected on each side. A tracked hand takes precedence on that side, with an independently tracked controller as a fallback. The current scene and audio source sit above the controls. The three bars show bass, mids and treble. The tempo is an estimate.
+The upper right shows the input detected on each side. A tracked hand takes precedence on that side, with an independently tracked controller as a fallback. The current scene and audio source sit above the controls. The three bars show bass, mids and treble. [Quest build 5](../releases.md) shows the exact Arcane Synth tempo and estimates the tempo for other inputs. The pad LEDs follow the last step triggered by the synth.
 
 | Controls | What to do |
 | --- | --- |
@@ -25,6 +25,8 @@ The panel shows up to four inputs per page. Use the arrows on longer lists. **Op
 
 Point at a button to see its hint, then pinch or pull a trigger. At close range, touch it and draw back before pressing again. A direct poke takes priority over the same hand’s ray. After tracking drops, open your fingers or release the trigger to re-arm.
 
+**Controller vibration in Phase 7.** With **Pads** open, each live strike requests a pulse on the controller that played it. Close the deck to return to beat pulses. **Feel → Calm** turns vibration off in both modes. The [controller feedback](../VR-INSTRUMENTS.md#controller-feedback) still needs headset testing.
+
 **Bring back the panel.** Hold your left palm toward your eyes for about 0.4 seconds. Turn away briefly to prepare for another summon. The controller Menu button also restores a hidden panel.
 
 **Switch scenes.** Pinch with your right hand clear of the controls, sweep sideways at least 10 cm and release within half a second. A leftward swipe goes back. The right stick moves one scene per deflection. The left stick changes Feel.
@@ -34,6 +36,14 @@ Point at a button to see its hint, then pinch or pull a trigger. At close range,
 ## Native desktop and phone
 
 Select the scene thumbnail or name to browse all 80 previews. A check marks the current scene and audio input. Play controls the synth beat or the current file. The speaker button restores the previous volume after mute. Phones use their hardware volume buttons. Open **Look** to adjust colors and intensity. **Help** opens **This scene**. Leave it open during Auto to follow the changes or select **Controls** to review the gestures.
+
+![The Linux preview playing a four-bar loop](images/linux-looper.png)
+
+Open **Audio → Synth pads** or press **K**. **Record** starts the beat and captures up to four bars. Press **L** to start or finish a take from the keyboard. Play the pads or drag across the Air Harp for pitch and up for brightness. See [overdubbing and undo](../VR-INSTRUMENTS.md#four-bar-looper).
+
+![The Linux preview with an added kick on step 16 while a recorded loop plays](images/beat-editor.png)
+
+In the [Phase 7 Linux preview](../releases.md), choose **Edit beat** on the deck or press **E** to open the [beat editor](../VR-INSTRUMENTS.md#beat-editor). On a phone the numbered ranges switch between groups of four or eight steps. Resizing or rotating keeps the last range you selected or the last step you edited in view. Short screens place play and pause in the header. **Pads** returns to the looper. The headset still uses the floating deck.
 
 On a phone, tap the scene to hide or restore the dock. Drag to orbit and pinch to zoom outside AR. In creature scenes a drag touches the creatures. In AR, walk around or choose **Look → Recenter**. On desktop, hover for shortcut hints or see the [full keyboard list](../../README.md#controls).
 
@@ -60,3 +70,4 @@ On each target headset, record the OS and build, then verify the following.
 3. Try a swipe in each direction, a stationary hold and a slow diagonal movement. Check that a sustained note never advances the scene. Interrupt a note with the system menu and confirm silence.
 4. Reach all eight pads while seated, then standing. Grab and release the scene with either hand and with both. Verify Pin, Hide and palm recovery.
 5. Check microphone denial and recovery, visual comfort in Calm, hand jitter, audio latency and frame timing. Report hardware results separately from simulator captures.
+6. With Phase 7, compare slow and fast controller taps, then point and hold the trigger. Expect one pulse per accepted note on the correct side. Cross hands to reach opposite pads and switch one controller to hand tracking. Check that replay alone gives no pulse with **Pads** open. Close the deck to hear and feel the beat, then select **Calm**. Repeat after the system menu opens and closes.

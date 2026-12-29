@@ -45,6 +45,7 @@
             <a class="btn primary" id="launch" href="play.html?scene=mobius&amp;palette=synthwave"><svg class="icon" aria-hidden="true"><use href="assets/icons.svg#play"/></svg> Play in browser</a>
             <a class="btn" data-film="Browser and scripted Unity capture" href="media/vision-reel.mp4"><svg class="icon" aria-hidden="true"><use href="assets/icons.svg#film"/></svg> Watch trailer</a>
           </div>
+          <a class="text-link download-shortcut" href="#downloads"><svg class="icon" aria-hidden="true"><use href="assets/icons.svg#download"/></svg> Download for Quest 3 &amp; Linux</a>
         </div>
         <div class="demo" aria-label="Scene preview" role="group">
           <div class="art">
@@ -95,6 +96,37 @@
           <img src="media/scenes/meadow.webp" width="640" height="400" alt="">
           <div class="caption"><h3>Filament Meadow</h3><span>Creatures</span><svg class="icon" aria-hidden="true"><use href="assets/icons.svg#up"/></svg></div>
         </a>
+      </div>
+    </section>
+    <section class="wrap section" id="downloads" aria-labelledby="download-title">
+      <h2 id="download-title">Native downloads</h2>
+      <p class="download-intro">Both downloads include 80 scenes, Explain Mode and a four-bar looper. Controls may differ from the latest previews below.</p>
+      <div class="platforms">
+        <div id="linux">
+          <h3><svg class="icon" aria-hidden="true"><use href="assets/icons.svg#desktop"/></svg> Linux preview</h3>
+          <p id="linux-details">Phase 7 · x86-64 · tar.gz · 40 MB</p>
+          <p>Extract and run <code>./Play</code>. Press <strong>E</strong> to edit a 16-step beat while your loop plays.</p>
+          <a class="btn primary" href="https://github.com/mrhegemon/VibeViz/releases/download/quest-build-5/VibeVision-Phase7-Linux-x86_64.tar.gz" aria-describedby="linux-details"><svg class="icon" aria-hidden="true"><use href="assets/icons.svg#download"/></svg> Download Linux preview</a>
+          <div class="download-links">
+            <a href="https://github.com/mrhegemon/VibeViz/releases/tag/quest-build-5" aria-label="Linux release notes and setup">Setup &amp; notes</a>
+            <a href="https://github.com/mrhegemon/VibeViz/releases/download/quest-build-5/SHA256SUMS" aria-label="Linux SHA-256 checksum">SHA-256</a>
+          </div>
+        </div>
+        <div id="quest">
+          <h3><svg class="icon" aria-hidden="true"><use href="assets/icons.svg#headset"/></svg> Quest 3</h3>
+          <p id="quest-details">Build 5 · ARM64 · 39 MB</p>
+          <p>New pad vibration. Debug-signed for sideloading. Tested offline only.</p>
+          <a class="btn primary" href="https://github.com/mrhegemon/VibeViz/releases/download/quest-build-5/VibeVision-Quest3-Phase7-v5-DebugSigned.apk" aria-describedby="quest-details"><svg class="icon" aria-hidden="true"><use href="assets/icons.svg#download"/></svg> Download Quest 3 APK</a>
+          <div class="download-links">
+            <a href="https://github.com/mrhegemon/VibeViz/releases/tag/quest-build-5" aria-label="Quest 3 release notes and setup">Setup &amp; notes</a>
+            <a href="https://github.com/mrhegemon/VibeViz/releases/download/quest-build-5/SHA256SUMS" aria-label="Quest 3 SHA-256 checksums">SHA-256</a>
+          </div>
+        </div>
+      </div>
+      <div class="download-links">
+        <a href="guide.html#beat-editor">Linux beat editor guide</a>
+        <a href="guide.html#looper">Four-bar looper guide</a>
+        <a href="https://polyformproject.org/licenses/noncommercial/1.0.0/">Noncommercial license</a>
       </div>
     </section>
     <section class="wrap section">

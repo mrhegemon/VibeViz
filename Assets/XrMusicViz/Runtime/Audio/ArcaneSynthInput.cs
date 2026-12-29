@@ -43,11 +43,15 @@ namespace XrMusicViz.Audio
         static readonly int[] TriadOffsets = { 0, 2, 4 };
         static readonly int[] ShimmerOffsets = { 0, 2, 5 };
 
-        // 16-step bitmasks per groove: Kick, Snare, Hat, Bass.
-        static readonly ushort[] KickPatterns  = { 0x1111, 0x1151, 0x0921, 0x0101 };
-        static readonly ushort[] SnarePatterns = { 0x1010, 0x1010, 0x2010, 0x0010 };
-        static readonly ushort[] HatPatterns   = { 0x4444, 0x5555, 0xFFFF, 0x2244 };
-        static readonly ushort[] BassPatterns  = { 0x9249, 0xFFFF, 0x8925, 0x0501 };
+        // GroovePreset order. Each synth edits its own copy of these values.
+        static readonly BeatPattern[] FactoryPatterns =
+        {
+            //              Kick    Snare   Hat     Bass
+            new BeatPattern(0x1111, 0x1010, 0x4444, 0x9249), // House
+            new BeatPattern(0x1151, 0x1010, 0x5555, 0xFFFF), // Synthwave
+            new BeatPattern(0x0921, 0x2010, 0xFFFF, 0x8925), // Breakbeat
+            new BeatPattern(0x0101, 0x0010, 0x2244, 0x0501)  // Ambient
+        };
         static readonly float[] GrooveBpms     = { 124f,   112f,   130f,   96f };
         static readonly int[] BassDegrees      = { 0, 0, 3, 2, 0, 4, 3, 1, 0, 0, 2, 3, 4, 3, 2, 1 };
 
@@ -101,7 +105,10 @@ namespace XrMusicViz.Audio
         int _scaleIndex = 0;  // A Minor Pentatonic
         float _bpm = 112f;
         double _stepPhase;
-        int _currentStep;
+        volatile int _playingStep = -1;
+        readonly BeatPattern[] _patterns = (BeatPattern[])FactoryPatterns.Clone();
+        readonly PerformanceLoop _loop = new PerformanceLoop();
+        PerformanceLoop.HarpNote _loopHarp;
         ulong _rng = 0x9E3779B97F4A7C15UL;
 
         volatile bool _running;
@@ -137,7 +144,16 @@ namespace XrMusicViz.Audio
         public int ScaleIndex => _scaleIndex;
         public string ScaleName => ScaleNames[_scaleIndex];
         public float Bpm => _bpm;
-        public int CurrentStep => _currentStep;
+        // CurrentStep is the next step for scheduling. Display PlayingStep instead.
+        public int CurrentStep => (_playingStep + 1) % BeatPattern.Steps;
+        /// <summary>Last step played, or -1 before the first tick. Pausing holds this position.</summary>
+        public int PlayingStep => _playingStep;
+        public BeatPattern Pattern => _patterns[_grooveIndex];
+        public bool PatternEdited => Pattern != FactoryPatterns[_grooveIndex];
+        public bool LoopRecording => _loop.Recording;
+        public bool HasLoop => _loop.HasLoop;
+        public bool CanUndoLoop => _loop.CanUndo;
+        public int LoopStep => _loop.Step;
 
 #if UNITY_5_3_OR_NEWER
         /// <summary>Attaches a live Unity AudioSource driver so pads and beats are heard through speakers/headset.</summary>
@@ -178,6 +194,7 @@ namespace XrMusicViz.Audio
         public void Stop()
         {
             _running = false;
+            EndLiveInput();
 #if UNITY_5_3_OR_NEWER
             if (!_offline && _audioSource != null && _audioSource.isPlaying)
             {
@@ -188,12 +205,73 @@ namespace XrMusicViz.Audio
 
         public void SetBeatEnabled(bool enabled)
         {
-            lock (_dspLock) _beatEnabled = enabled;
+            lock (_dspLock)
+            {
+                if (!enabled) _loop.Finish();
+                _beatEnabled = enabled;
+            }
         }
 
         public void ToggleBeat()
         {
-            lock (_dspLock) _beatEnabled = !_beatEnabled;
+            SetBeatEnabled(!_beatEnabled);
+        }
+
+        public void EndLiveInput()
+        {
+            lock (_dspLock)
+            {
+                _harpActive = false;
+                _loop.Finish();
+            }
+        }
+
+        public void ToggleLoopRecording()
+        {
+            lock (_dspLock)
+            {
+                if (_loop.Recording) _loop.Finish();
+                else
+                {
+                    _beatEnabled = true;
+                    _loop.Begin();
+                }
+            }
+        }
+
+        public void UndoLoop()
+        {
+            lock (_dspLock)
+            {
+                if (!_loop.Recording) _loopHarp = default;
+                _loop.Undo();
+            }
+        }
+
+        public void ClearLoop()
+        {
+            lock (_dspLock)
+            {
+                _loopHarp = default;
+                _loop.Clear();
+            }
+        }
+
+        // The main thread owns the patterns. Serialize writes with the DSP so an edit
+        // affects the next matching tick without advancing either the beat or the looper.
+        public void ToggleStep(int lane, int step)
+        {
+            lock (_dspLock) _patterns[_grooveIndex] = Pattern.Toggle(lane, step);
+        }
+
+        public void ClearPattern()
+        {
+            lock (_dspLock) _patterns[_grooveIndex] = default;
+        }
+
+        public void ResetPattern()
+        {
+            lock (_dspLock) _patterns[_grooveIndex] = FactoryPatterns[_grooveIndex];
         }
 
         public void CycleGroove()
@@ -232,17 +310,24 @@ namespace XrMusicViz.Audio
             float vel = CoreMath.Clamp(velocity, 0.25f, 1.15f);
             lock (_dspLock)
             {
-                switch (padIndex)
-                {
-                    case 0: TriggerKick(vel); break;
-                    case 1: TriggerSnare(vel); break;
-                    case 2: TriggerHat(vel); break;
-                    case 3: TriggerClap(vel); break;
-                    case 4: TriggerScaleChord(0, vel, false); break;
-                    case 5: TriggerScaleChord(2, vel, false); break;
-                    case 6: TriggerScaleChord(4, vel, true); break;
-                    case 7: TriggerScaleChord(5, vel, true); break;
-                }
+                _loop.RecordPad(padIndex, vel);
+                SoundPad(padIndex, vel);
+            }
+        }
+
+        // Both live and looped hits use the same voices. Playback never records itself.
+        void SoundPad(int padIndex, float vel)
+        {
+            switch (padIndex)
+            {
+                case 0: TriggerKick(vel); break;
+                case 1: TriggerSnare(vel); break;
+                case 2: TriggerHat(vel); break;
+                case 3: TriggerClap(vel); break;
+                case 4: TriggerScaleChord(0, vel, false); break;
+                case 5: TriggerScaleChord(2, vel, false); break;
+                case 6: TriggerScaleChord(4, vel, true); break;
+                case 7: TriggerScaleChord(5, vel, true); break;
             }
         }
 
@@ -251,10 +336,24 @@ namespace XrMusicViz.Audio
         {
             lock (_dspLock)
             {
+                bool attack = active && !_harpActive;
                 _harpActive = active;
                 _harpPitch01 = CoreMath.Clamp01(pitch01);
                 _harpFilter01 = CoreMath.Clamp01(filter01);
+                // Keep short pinches even if released before the next beat subdivision.
+                if (attack) _loop.RecordHarp(_harpPitch01, _harpFilter01);
             }
+        }
+
+        void HarpTarget(int[] scale, out bool active, out float frequency, out float filter)
+        {
+            // The live hand takes priority over the recorded line on this single-voice instrument.
+            bool replay = !_harpActive && _beatEnabled && _loopHarp.Active;
+            active = _harpActive || replay;
+            float pitch = replay ? _loopHarp.Pitch : _harpPitch01;
+            filter = replay ? _loopHarp.Filter : _harpFilter01;
+            int index = CoreMath.Clamp((int)Math.Floor(pitch * (scale.Length - 1)), 0, scale.Length - 1);
+            frequency = MidiToHz(scale[index]);
         }
 
 #if UNITY_EDITOR || DEVELOPMENT_BUILD
@@ -397,36 +496,43 @@ namespace XrMusicViz.Audio
 
             lock (_dspLock)
             {
-                double stepsPerSample = (_bpm / 60.0) * 4.0 * invSr; // 16th-note resolution
+                // Accumulate tempo in BPM units. A sixteenth is 15 / BPM seconds.
+                // This keeps integer-tempo boundaries exact even across callback sizes.
+                double stepThreshold = 15.0 * _sampleRate;
                 int[] scale = Scales[_scaleIndex];
 
-                // Target pitch for continuous Air Harp (quantized softly to scale notes).
-                float scalePos = _harpPitch01 * (scale.Length - 1);
-                int idxLow = CoreMath.Clamp((int)Math.Floor(scalePos), 0, scale.Length - 1);
-                float targetHarpFreq = MidiToHz(scale[idxLow]);
+                HarpTarget(scale, out bool harpActive, out float targetHarpFreq, out float harpFilter);
 
                 for (int f = 0; f < frames; f++)
                 {
                     // 1. 16-step beat generator
                     if (_beatEnabled)
                     {
-                        _stepPhase += stepsPerSample;
-                        if (_stepPhase >= 1.0)
+                        _stepPhase += _bpm;
+                        if (_stepPhase >= stepThreshold)
                         {
-                            _stepPhase -= 1.0;
-                            int step = _currentStep;
-                            ushort mask = (ushort)(1 << step);
-                            if ((KickPatterns[_grooveIndex] & mask) != 0) TriggerKick(0.95f);
-                            if ((SnarePatterns[_grooveIndex] & mask) != 0) TriggerSnare(0.82f);
-                            if ((HatPatterns[_grooveIndex] & mask) != 0) TriggerHat((step & 1) == 0 ? 0.52f : 0.34f);
-                            if ((BassPatterns[_grooveIndex] & mask) != 0)
+                            _stepPhase -= stepThreshold;
+                            int step = CurrentStep;
+                            BeatPattern pattern = Pattern;
+                            if (pattern.IsOn(BeatPattern.Kick, step)) TriggerKick(0.95f);
+                            if (pattern.IsOn(BeatPattern.Snare, step)) TriggerSnare(0.82f);
+                            if (pattern.IsOn(BeatPattern.Hat, step)) TriggerHat((step & 1) == 0 ? 0.52f : 0.34f);
+                            if (pattern.IsOn(BeatPattern.Bass, step))
                             {
                                 int deg = BassDegrees[step % BassDegrees.Length] % scale.Length;
                                 _bassFreq = MidiToHz(scale[deg] - 24);
                                 _bassEnv = 0.78f;
                             }
 
-                            _currentStep = (step + 1) & 15;
+                            _playingStep = step;
+                            if (_loop.Recording || _loop.HasLoop)
+                            {
+                                if (_harpActive) _loop.RecordHarp(_harpPitch01, _harpFilter01);
+                                var hits = _loop.Advance(out _loopHarp);
+                                for (int pad = 0; pad < hits.Length; pad++)
+                                    if (hits[pad] > 0f) SoundPad(pad, hits[pad]);
+                                HarpTarget(scale, out harpActive, out targetHarpFreq, out harpFilter);
+                            }
                         }
                     }
 
@@ -519,8 +625,8 @@ namespace XrMusicViz.Audio
                     }
 
                     // 5. Continuous Air Harp (Dr. Strange pinch-hold magic)
-                    float targetHarpEnv = _harpActive ? 0.55f : 0f;
-                    _harpEnv += (targetHarpEnv - _harpEnv) * (1f - Mathf.Exp(-(_harpActive ? 18f : 7f) * invSr));
+                    float targetHarpEnv = harpActive ? 0.55f : 0f;
+                    _harpEnv += (targetHarpEnv - _harpEnv) * (1f - Mathf.Exp(-(harpActive ? 18f : 7f) * invSr));
                     if (_harpEnv > 0.001f)
                     {
                         _harpCurrentFreq += (targetHarpFreq - _harpCurrentFreq) * (1f - Mathf.Exp(-24f * invSr));
@@ -528,9 +634,9 @@ namespace XrMusicViz.Audio
                         if (_harpPhaseA >= 1f) _harpPhaseA -= 1f;
                         _harpPhaseB += _harpCurrentFreq * 2.003f * invSr;
                         if (_harpPhaseB >= 1f) _harpPhaseB -= 1f;
-                        float tone = Mathf.Sin(_harpPhaseA * twoPi + Mathf.Sin(_harpPhaseB * twoPi) * (0.5f + _harpFilter01 * 1.4f)) * 0.65f
+                        float tone = Mathf.Sin(_harpPhaseA * twoPi + Mathf.Sin(_harpPhaseB * twoPi) * (0.5f + harpFilter * 1.4f)) * 0.65f
                                    + (_harpPhaseA * 2f - 1f) * 0.25f;
-                        float cut = 0.08f + _harpFilter01 * 0.45f;
+                        float cut = 0.08f + harpFilter * 0.45f;
                         _harpLp += (tone - _harpLp) * cut;
                         float hs = _harpLp * _harpEnv * 0.45f;
                         synthL += hs * 0.9f;

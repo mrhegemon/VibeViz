@@ -2,7 +2,7 @@
 
 ![Vibe Vision — See your sound](docs/media/vibe-vision.jpg)
 
-**[Explore the site](https://lab.liambroza.com/VibeViz/) · [Play in the browser](https://lab.liambroza.com/VibeViz/play.html) · [Project review and roadmap](docs/NEXT.md)**
+**[Explore the site](https://lab.liambroza.com/VibeViz/) · [Play in the browser](https://lab.liambroza.com/VibeViz/play.html) · [Quest 3 and Linux downloads](https://lab.liambroza.com/VibeViz/#downloads) · [Project review and roadmap](docs/NEXT.md)**
 
 Vibe Vision turns music into 3D visuals and lets you play an instrument inside them. The browser player has 12 scenes, six palettes and a separate immersive WebXR particle view. The native Unity app has 80 scenes in six groups, including Room Surfaces, which places spectrum bars on detected floors, tables and walls.
 
@@ -39,6 +39,12 @@ Run `python3 -m http.server 4317 --bind 127.0.0.1 --directory docs` and visit [l
 All four cuts use the project’s Arcane Synth audio. They contain flashing lights.
 
 ## Native Unity app
+
+[Quest 3 build 5 APK](https://github.com/mrhegemon/VibeViz/releases/download/quest-build-5/VibeVision-Quest3-Phase7-v5-DebugSigned.apk) · [Phase 7 Linux x86-64 preview](https://github.com/mrhegemon/VibeViz/releases/download/quest-build-5/VibeVision-Phase7-Linux-x86_64.tar.gz) · [SHA-256 checksums](https://github.com/mrhegemon/VibeViz/releases/download/quest-build-5/SHA256SUMS) · [Installation guide](docs/releases.md)
+
+Both builds include the four-bar looper and Explain Mode. Select **?** beside the scene title to see how each of the 80 scenes reacts to sound. Quest build 5 adds controller feedback for live pad strikes. The APK is debug-signed for sideloading and still needs testing on a headset. The Linux beat editor now keeps your place when you resize the window.
+
+The current source includes the updated controls shown below. The downloads above use the earlier layout.
 
 ![Unity desktop with scene navigation, transport, Audio, Look and Help](docs/media/ui-desktop.jpg)
 
@@ -84,7 +90,7 @@ These controls apply to native builds. The [browser guide](docs/guide.html#short
 
 ### Desktop
 
-Click the scene name in the dock to browse, step through scenes or enable auto-advance. The dock shows the current audio source, estimated tempo and bass, mid and treble meters. Click the source name to change inputs. Open **Look** to change palette, backdrop and feel, recenter the view or pick a random scene.
+Click the scene name in the dock to browse, step through scenes or enable auto-advance. The dock shows the current audio source, tempo and bass, mid and treble meters. Arcane Synth reports its exact tempo. Other inputs use the analyzer’s estimate. Click the source name to change inputs. Open **Look** to change palette, backdrop and feel, recenter the view or pick a random scene.
 
 Play/pause toggles the synth beat or pauses an imported track. Volume controls their speaker output. The speaker button mutes and restores the previous level. When a local track is playing and there are at least two files, wider windows also show previous and next track buttons. Use **Help** to explain the current scene or select **Controls** to review gestures.
 
@@ -112,9 +118,23 @@ The dock fades away after 6 seconds without mouse movement and returns when you 
 | `Esc` | Close the open panel |
 | `G` | Pin or unpin the stage (headset and AR) |
 | `T` | Switch between passthrough and the Solid backdrop (headset and AR) |
-| `K` | Show or hide the 3D Arcane Sound Pad deck &amp; World HUD |
+| `K` | Open or close the synth deck |
+| `E` | Open or close the beat editor on a flat screen |
+| `L` | Start or finish a four-bar loop or overdub |
 | `J` / `Shift+J` | Toggle the 16-step Beat Generator / cycle groove (`House`, `Synthwave`, `Breakbeat`, `Ambient`) |
 | `1`–`8` | Strike the 8 Arcane Sound Pads (`1–4` drums, `5–8` scale-locked synth chords) |
+
+### Edit a beat
+
+In the [Phase 7 Linux preview](https://github.com/mrhegemon/VibeViz/releases/tag/quest-build-5), press **E** or choose **Audio input → Synth pads → Edit beat**. Each column is a sixteenth note. Tap a cell to turn a kick, snare, hi-hat or bass hit on or off. Try adding a kick on step 16 and listen as the bar repeats. Switch grooves by selecting the groove name. Each groove keeps its edits until you quit.
+
+**Clear beat** silences the four rows and **Restore** returns this groove to its preset. Both leave recorded loops intact. See the [beat editor guide](docs/VR-INSTRUMENTS.md#beat-editor). The editor is available on flat screens. Quest 3 build 5 uses the floating pad deck and looper. Its LEDs follow the last step triggered by the synth.
+
+### Four-bar looper
+
+Open **Audio → Synth pads** on screen or **Pads** in the headset. Press **Record**, play pads or drag across the Air Harp, then listen as the four bars repeat. Choose **Overdub** to add another layer. **Undo** cancels the current take or removes the last layer. **Clear** empties the loop. Closing the deck keeps it playing. The loop lasts for this app session.
+
+See [loop timing and controls](docs/VR-INSTRUMENTS.md#four-bar-looper).
 
 The scene browser filters by group (All, Spectrum, Waves, Light, Fractals, Creatures, Mobiles) and has a shuffle button. The arrow keys ignore the filter and step through all 80 scenes.
 
@@ -155,6 +175,8 @@ The panel stays where it is in the room. It moves back in front of you when you 
 ![Updated headset panel and eight sound pads in a scripted Unity capture](docs/assets/vr-synth-pads.png)
 
 Each side prefers a tracked hand and can fall back to a tracked controller. After losing tracking, release a held pinch or trigger before trying again. A pinch that begins over the panel, a pad or the sculpture stays with it until release.
+
+In [Quest build 5](docs/NEXT.md#7-controller-feedback-and-placement-checks), each live pad hit requests a pulse on the controller that played it. Faster strikes request stronger pulses. Close **Pads** to return to beat pulses. **Feel → Calm** turns vibration off. Physical feedback still needs a headset test.
 
 **Audio** opens a list of available inputs. The check marks the active source. Choose a file where supported or select **Back** to leave the input unchanged. Only select the microphone or system audio when you want to grant capture access. **Beat** toggles the synth rhythm. **Pads** opens the eight-pad instrument. Use the headset volume buttons for output. See the [interaction guide](docs/ui/current.md) and [instrument notes](docs/VR-INSTRUMENTS.md).
 
@@ -230,7 +252,7 @@ dotnet run --project tools/PlayerChecks
 dotnet run --project tools/PromoAudioChecks -c Release
 ```
 
-These checks cover the catalog and thumbnails, HUD, placement, manifests, audio policy, simulation and analysis. PlayerChecks parses platform-specific C# branches. PromoAudioChecks compares two generated WAVs, including a run with extra callbacks and reads. Run the final package scan described in [Licensing](docs/LICENSING.md) after signing.
+These checks cover the catalog and thumbnails, HUD, placement, manifests, audio policy, simulation and analysis. PlayerChecks parses platform-specific C# branches. PromoAudioChecks compares two generated WAVs, including a run with extra callbacks and reads. It also compares the looper and edited beats with manual input across all four grooves, two sample rates and two audio buffer sizes. It checks that the four voices are distinct and that clearing and restoring a beat work at bar and loop boundaries. Run the final package scan described in [Licensing](docs/LICENSING.md) after signing.
 
 Unity EditMode tests cover the audio inputs, FFT, beat detector, shader compilation and simulations. PlayMode runs the real app, exercises synth and silent selection and visits every visual. Run both with graphics enabled for the rendering tests.
 
@@ -242,13 +264,15 @@ Unity EditMode tests cover the audio inputs, FFT, beat detector, shader compilat
 /Applications/Unity/Hub/Editor/6000.3.14f1/Unity.app/Contents/MacOS/Unity -batchmode -projectPath . -runTests -testPlatform PlayMode -testResults play.xml -logFile play.log
 ```
 
-A development desktop player can drive its own on-screen controls with a virtual mouse and keyboard. It sets its own window size, logs `UI-SELFTEST PASS` with the number of checks and exits with 0 when every check passed. On a failed check it logs `UI-SELFTEST FAIL` and exits with 1. It exists only in development players and the editor, it fails on a headset surface because no on-screen controls are built there, and it does not cover touch:
+Add `-visualSweepCsv /absolute/path/visual-sweep.csv` to the PlayMode command to measure each scene after 90 warm-up ticks. Each row summarizes 600 calls to the scene's update function, including CPU time percentiles and main-thread allocation events. Empty allocation fields indicate an unavailable counter. These synthetic updates exclude rendering, headset tracking and audio output.
+
+A development desktop player can drive its own on-screen controls with a virtual mouse, keyboard and touchscreen. It sets its own window size, logs `UI-SELFTEST PASS` with the number of checks and exits with 0 when every check passed. On a failed check it logs `UI-SELFTEST FAIL` and exits with 1. It exists only in development players and the editor, and needs an on-screen control panel. The beat checks include simulated taps. Real touch still needs a device.
 
 ```bash
 "Builds/Desktop/XRMusicViz.app/Contents/MacOS/Vibe Vision" -uiSelfTest -logFile selftest.log
 ```
 
-Add `-uiHandheld` to run it with the phone layout. To save screenshots of the controls, run the player with `-uiCapture <folder> -uiCaptureQuit`, and optionally `-uiCaptureSize 390x844 -uiHandheld` for a phone.
+Add `-uiCaptureSize 390x844 -uiHandheld` for portrait or `-uiCaptureSize 844x390 -uiHandheld` for landscape. The handheld test resizes the window twice to check the last page of the beat editor. Use a display that can fit both orientations. Use `-uiCaptureSize 740x820` for the intermediate grid. To save screenshots of the controls, run the player with `-uiCapture <folder> -uiCaptureQuit`, and optionally `-uiCaptureSize 390x844 -uiHandheld` for a phone.
 
 To render every scene to images (needs a GPU, so no `-nographics`, and no `-quit` either: the capture exits the editor itself with 0 on success, 1 on an error and 2 if it stalls):
 
@@ -309,7 +333,7 @@ Microphone and system audio are analysed on the device. The last four seconds si
 
 In phone AR the camera image is drawn behind the scene. The app does not read camera frames in code or send them anywhere, and ARCore and ARKit use the camera for tracking. The screenshot switches (`-uiCapture`, `-captureDir`, an Android intent extra and a `ui-capture.request` file) save screen images to disk, and in AR those include the camera view.
 
-On Android and Quest, system audio goes through Android's own capture prompt. On macOS it comes from a virtual input device that you install. Audio permissions vary by build. The phone AR build also asks for camera access. Unity adds the INTERNET permission to Android development builds, and a release build may get it too, because the clip loader references UnityWebRequest (it reads local files only). Development builds also list the build machine's IP addresses in their `boot.config` and accept Unity profiler and script debugger connections. No release build has been made, so none has been inspected.
+On Android and Quest, system audio goes through Android's own capture prompt. On macOS it comes from a virtual input device that you install. The phone AR build also asks for camera access. The inspected Quest 3 build 5 manifest includes microphone, audio settings, media projection, notifications, Bluetooth, internet, OpenXR and hand tracking permissions. The Unity clip loader uses UnityWebRequest for local files. Development builds can also list the build machine's IP addresses in `boot.config` and accept Unity profiler and debugger connections. The published APK has development mode disabled.
 
 ## Music and licence
 

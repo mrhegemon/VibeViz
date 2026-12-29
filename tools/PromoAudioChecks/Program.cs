@@ -12,6 +12,8 @@ string output = Path.Combine(Path.GetTempPath(), $"promo-check-{Guid.NewGuid():N
 try
 {
     CheckChordPads();
+    PerformanceLoopChecks.Run();
+    BeatPatternChecks.Run();
     var first = Render(output, false);
     var second = Render(output, true);
     Require(first.SequenceEqual(second), "repeat takes must have byte-identical WAVs");

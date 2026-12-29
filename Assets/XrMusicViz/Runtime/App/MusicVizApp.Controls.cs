@@ -71,6 +71,7 @@ namespace XrMusicViz.App
 #endif
             _ui = new ScreenUi(transform, _state, Execute, handheld, showHint,
                 _surface == DevicePresentation.Surface.Augmented, usesArCore);
+            _ui.HarpChanged = _arcaneSynth.SetAirHarp;
             if (showHint) UserSettings.SetInt("hint", 1);
             if (usesArCore && UserSettings.GetInt("arcorePrivacyNotice", 0) == 0)
             {
@@ -126,7 +127,15 @@ namespace XrMusicViz.App
             _state.Bass = features.Bass;
             _state.Mid = features.Mid;
             _state.Treble = features.Treble;
-            _state.Bpm = _tempo.Bpm;
+            _state.Bpm = DisplayBpm;
+            _state.LoopRecording = _arcaneSynth.LoopRecording;
+            _state.HasLoop = _arcaneSynth.HasLoop;
+            _state.CanUndoLoop = _arcaneSynth.CanUndoLoop;
+            _state.LoopStep = _arcaneSynth.LoopStep;
+            _state.Groove = _arcaneSynth.GrooveName;
+            _state.Pattern = _arcaneSynth.Pattern;
+            _state.PatternEdited = _arcaneSynth.PatternEdited;
+            _state.PlayingStep = _arcaneSynth.PlayingStep;
 
             if (_uiDirty)
             {
@@ -179,6 +188,18 @@ namespace XrMusicViz.App
                     _autoTimer = 0f;
                     break;
                 case UiCommandType.PlayPause: PlayPause(); break;
+                case UiCommandType.TogglePads: ToggleSynthDeck(); break;
+                case UiCommandType.StrikePad: TriggerDesktopPad(command.Index); return;
+                case UiCommandType.CycleGroove: _arcaneSynth.CycleGroove(); break;
+                case UiCommandType.ToggleLoopRecording: _arcaneSynth.ToggleLoopRecording(); break;
+                case UiCommandType.UndoLoop: _arcaneSynth.UndoLoop(); break;
+                case UiCommandType.ClearLoop: _arcaneSynth.ClearLoop(); break;
+                // The beat grid refreshes from the synth. Edits never write player preferences.
+                case UiCommandType.ToggleStep:
+                    _arcaneSynth.ToggleStep(command.Index / BeatPattern.Steps, command.Index % BeatPattern.Steps);
+                    return;
+                case UiCommandType.ClearPattern: _arcaneSynth.ClearPattern(); return;
+                case UiCommandType.ResetPattern: _arcaneSynth.ResetPattern(); return;
                 case UiCommandType.NextTrack: StepTrack(1); break;
                 case UiCommandType.PreviousTrack: StepTrack(-1); break;
                 case UiCommandType.SetVolume: SetVolume(command.Index / 100f); break;
@@ -388,8 +409,15 @@ namespace XrMusicViz.App
 
         void OnApplicationPause(bool paused)
         {
+            _paused = paused;
+            if (paused) StopHaptics();
             if (!_ready) return;
-            if (paused) UserSettings.Save();
+            if (paused)
+            {
+                _ui?.ReleaseHarp();
+                _arcaneSynth.EndLiveInput();
+                UserSettings.Save();
+            }
             else if (_source is MicrophoneInput) _source.Start();   // recording stops in the background
         }
 

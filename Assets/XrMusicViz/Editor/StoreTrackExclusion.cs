@@ -22,8 +22,10 @@ namespace XrMusicViz.EditorTools
             if (developmentBuild != options.options.HasFlag(BuildOptions.Development))
                 throw new BuildFailedException("The development flag must match the player build options.");
 
+            // An incremental player build can reuse packed content and leave report.packedAssets
+            // empty. Repack for the release audit while keeping development builds incremental.
             if (RequiresValidation(options.options))
-                options.options |= BuildOptions.DetailedBuildReport | BuildOptions.StrictMode;
+                options.options |= BuildOptions.CleanBuildCache | BuildOptions.DetailedBuildReport | BuildOptions.StrictMode;
 
             return BuildPipeline.BuildPlayer(options);
         }
