@@ -642,6 +642,38 @@
 .xr-root.xr-short .xr-wide-steps .xr-step-tools { flex-direction: row; }
 .xr-root.xr-short .xr-wide-steps .xr-step-tools .xr-row { flex-grow: 1; }
 
+/* Keep the instrument and its controls in view together on landscape phones. */
+.xr-root.xr-split-deck .xr-pads { width: 640px; }
+.xr-root.xr-split-deck .xr-deck-layout { flex-direction: row; }
+.xr-root.xr-split-deck .xr-pad-bank,
+.xr-root.xr-split-deck .xr-steps { flex-grow: 1; }
+.xr-root.xr-split-deck .xr-harp-bank {
+    width: 260px;
+    margin-left: 14px;
+}
+.xr-root.xr-split-deck .xr-harp .xr-sub {
+    white-space: normal;
+    -unity-text-align: middle-center;
+}
+.xr-root.xr-split-deck .xr-synth-link {
+    background-color: var(--raised);
+}
+.xr-root.xr-split-deck .xr-wide-steps .xr-step-tools {
+    width: 128px;
+    margin: 14px 0 0 12px;
+    flex-direction: column;
+}
+.xr-root.xr-split-deck .xr-wide-steps .xr-step-tools .xr-row { flex-grow: 0; }
+.xr-root.xr-split-deck .xr-step-actions {
+    flex-direction: column;
+    align-items: stretch;
+}
+.xr-root.xr-split-deck .xr-step-actions .xr-pad-key {
+    flex-grow: 0;
+    flex-basis: auto;
+    background-color: var(--raised);
+}
+
 /* Beat editor. A column follows the audio clock while the player keeps the selected page. */
 .xr-root .xr-beat-status {
     flex-grow: 1;

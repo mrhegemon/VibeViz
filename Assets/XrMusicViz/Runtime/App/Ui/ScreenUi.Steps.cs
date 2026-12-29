@@ -44,9 +44,11 @@ namespace XrMusicViz.App.Ui
             _beatStatus = Text(info, "xr-beat-status");
             _takeStatus = Text(info, "xr-sub");
 
+            var split = Box("xr-deck-layout", false);
+            body.Add(split);
             var grid = Box("xr-row", false);
             grid.AddToClassList("xr-steps");
-            body.Add(grid);
+            split.Add(grid);
             var labels = Box("xr-lanes", false);
             grid.Add(labels);
             Text(labels, "xr-step-number").text = "STEP";
@@ -80,7 +82,7 @@ namespace XrMusicViz.App.Ui
             }
 
             var tools = Box("xr-step-tools", false);
-            body.Add(tools);
+            split.Add(tools);
             _stepPages = Box("xr-row", false);
             tools.Add(_stepPages);
             for (int i = 0; i < _pages.Length; i++)
@@ -92,6 +94,7 @@ namespace XrMusicViz.App.Ui
                 _pages[i] = tab;
             }
             var actions = Box("xr-row", false);
+            actions.AddToClassList("xr-step-actions");
             tools.Add(actions);
             var pads = IconButton(UiIcon.Kind.Pads, TogglePads, "xr-pad-key");
             pads.name = "beat-pads";
@@ -117,10 +120,13 @@ namespace XrMusicViz.App.Ui
         {
             _shortDeck = height < 600;
             _root.EnableInClassList("xr-deck-focus", DeckFillsScreen);
-            int size = width >= 930 ? 16 : width >= 540 ? 8 : 4;
+            // Leave room for a side column of controls on landscape phones.
+            bool split = height < 480 && width >= 660;
+            _root.EnableInClassList("xr-split-deck", split);
+            int size = width >= (split ? 1080 : 930) ? 16 : width >= 540 ? 8 : 4;
+            _stepsSheet.style.width = (size == 16 ? 886 : size == 8 ? 512 : 388) + (split ? 140 : 0);
             if (_pageSize == size) return;
             _pageSize = size;
-            _stepsSheet.style.width = size == 16 ? 886 : size == 8 ? 512 : 388;
             _stepsSheet.EnableInClassList("xr-wide-steps", size > 4);
             if (_stepPages != null) ShowPage(_anchorStep);
         }

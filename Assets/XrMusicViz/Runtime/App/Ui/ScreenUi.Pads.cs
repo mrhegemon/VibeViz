@@ -50,7 +50,11 @@ namespace XrMusicViz.App.Ui
 
             var scroll = new ScrollView(ScrollViewMode.Vertical) { horizontalScrollerVisibility = ScrollerVisibility.Hidden };
             sheet.Add(scroll);
-            var body = scroll.contentContainer;
+            sheet.AddToClassList("xr-pads");
+            var split = Box("xr-deck-layout", false);
+            scroll.Add(split);
+            var body = Box("xr-pad-bank", false);
+            split.Add(body);
             _loopStatus = Text(body, "xr-heading");
             var timeline = Box("xr-row", false);
             body.Add(timeline);
@@ -92,9 +96,11 @@ namespace XrMusicViz.App.Ui
                 }
             }
 
+            var harp = Box("xr-harp-bank", false);
+            split.Add(harp);
             _harpStrip = Box("xr-harp", true);
             _harpStrip.name = "air-harp";
-            body.Add(_harpStrip);
+            harp.Add(_harpStrip);
             Text(_harpStrip, "xr-title").text = "Air Harp";
             Text(_harpStrip, "xr-sub").text = "Drag across for pitch and up for brightness";
             _harpStrip.RegisterCallback<PointerDownEvent>(e =>
@@ -116,8 +122,8 @@ namespace XrMusicViz.App.Ui
             var edit = IconButton(UiIcon.Kind.Grid, ToggleSteps, "xr-synth-link");
             edit.name = "edit-beat";
             AddCaption(edit, _handheld ? "Edit beat" : "Edit beat  (E)");
-            body.Add(edit);
-            var help = Text(body, "xr-sub");
+            harp.Add(edit);
+            var help = Text(harp, "xr-sub");
             help.style.whiteSpace = WhiteSpace.Normal;
             help.style.marginTop = 6;
             help.text = "Record up to four bars. Overdub adds a layer. Undo cancels a take or removes the last layer.";
