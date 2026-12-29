@@ -27,18 +27,33 @@ Select **Look** to change the palette, backdrop and intensity. For softer pulses
 
 These are Unity 6000.3.14f1 development player captures on macOS. The portrait and landscape views use handheld layout mode in the same player. Available sources reflect the Mac. Phone hardware, the system file dialog and AR camera tracking need separate checks.
 
-Build **XR Music Viz → Build Desktop Windowed Player**. In the project root, run the development player with virtual mouse and keyboard input, or capture seven screens without requesting live audio permissions.
+Build **XR Music Viz → Build Desktop Windowed Player**. From the project root, launch one test at a time. Leave the window in front and avoid moving the pointer while the virtual mouse, keyboard and touchscreen drive the player. If another app takes focus, Unity can miss clicks. Check for the pass line in each log.
 
 ```sh
-player="Builds/Desktop/XRMusicViz.app/Contents/MacOS/Vibe Vision"
-"$player" -uiSelfTest -uiCaptureSize 1920x1080 -logFile "$PWD/Builds/ui-desktop.log"
-"$player" -uiSelfTest -uiHandheld -uiCaptureSize 390x844 -logFile "$PWD/Builds/ui-phone.log"
-"$player" -uiCapture "$PWD/Builds/UiScreens/landscape" -uiCaptureScreensOnly -uiCaptureQuit -uiHandheld -uiCaptureSize 844x390
+app="$PWD/Builds/Desktop/XRMusicViz.app"
+for size in 1280x800 390x844 844x390; do
+  case "$size" in
+    1280x800) handheld="" ;;
+    *) handheld="-uiHandheld" ;;
+  esac
+  log="$PWD/Builds/ui-$size-$$.log"
+  open -n -W "$app" --args -screen-width "${size%x*}" -screen-height "${size#*x}" \
+    -screen-fullscreen 0 -force-metal -uiSelfTest -uiCaptureSize "$size" $handheld -logFile "$log" &&
+    grep 'UI-SELFTEST PASS' "$log" || break
+done
 ```
 
-The self-test exercises navigation, gallery filters, Help, Look, source changes, playback, hiding and restoring the dock, and import of a temporary silent WAV. It also checks that an unreadable file leaves the previous source playing and a late import cannot override a newer selection. The capture command writes the first-run hint, gallery, Look, Audio, both Help tabs, dock and a manifest.
+The self-test exercises navigation, gallery filters, Help, Look, playback, the loop deck, beat editing and dock visibility. It loads a temporary silent WAV and checks that a corrupt file leaves the previous source playing and a late import cannot override a newer selection.
 
-Results from the December 28, 2026 macOS development player, with the window dimensions in pixels.
+To capture the controls, choose Arcane Synth before closing the player. This command saves nine screens and a manifest without requesting microphone access. The set includes the first-run hint, gallery, Look, Audio, synth pads, beat editor, both Help tabs and dock.
+
+```sh
+open -n -W "$PWD/Builds/Desktop/XRMusicViz.app" --args \
+  -uiCapture "$PWD/Builds/UiScreens/landscape" -uiCaptureScreensOnly -uiCaptureQuit \
+  -uiHandheld -uiCaptureSize 844x390
+```
+
+The following results are from the December 28, 2026 macOS development player before the loop deck and beat editor checks were added. Window dimensions are in pixels.
 
 | Layout | Window | Virtual input checks |
 | --- | --- | --- |

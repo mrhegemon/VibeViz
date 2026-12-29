@@ -268,11 +268,15 @@ Add `-visualSweepCsv /absolute/path/visual-sweep.csv` to the PlayMode command to
 
 A development desktop player can drive its own on-screen controls with a virtual mouse, keyboard and touchscreen. It sets its own window size, logs `UI-SELFTEST PASS` with the number of checks and exits with 0 when every check passed. On a failed check it logs `UI-SELFTEST FAIL` and exits with 1. It exists only in development players and the editor, and needs an on-screen control panel. The beat checks include simulated taps. Real touch still needs a device.
 
+On macOS, launch the [windowed player](docs/ui/desktop-macos.md#reproduce-the-checks) in the foreground. Keep its window active until it closes. Background windows can miss simulated clicks even when keyboard shortcuts work. Check the log for the test result because `open` reports the launch status.
+
 ```bash
-"Builds/Desktop/XRMusicViz.app/Contents/MacOS/Vibe Vision" -uiSelfTest -logFile selftest.log
+log="$PWD/Builds/ui-selftest-$$.log"
+open -n -W "$PWD/Builds/Desktop/XRMusicViz.app" --args -uiSelfTest -logFile "$log" &&
+  grep 'UI-SELFTEST PASS' "$log"
 ```
 
-Add `-uiCaptureSize 390x844 -uiHandheld` for portrait or `-uiCaptureSize 844x390 -uiHandheld` for landscape. The handheld test resizes the window twice to check the last page of the beat editor. Use a display that can fit both orientations. Use `-uiCaptureSize 740x820` for the intermediate grid. To save screenshots of the controls, run the player with `-uiCapture <folder> -uiCaptureQuit`, and optionally `-uiCaptureSize 390x844 -uiHandheld` for a phone.
+Add `-uiCaptureSize 390x844 -uiHandheld` after `-uiSelfTest` for portrait or `-uiCaptureSize 844x390 -uiHandheld` for landscape. The handheld test resizes the window twice to check the last page of the beat editor. Use a display that can fit both orientations. Use `-uiCaptureSize 740x820` for the intermediate grid. To save screenshots of the controls, run the player with `-uiCapture <folder> -uiCaptureQuit`, and optionally `-uiCaptureSize 390x844 -uiHandheld` for a phone.
 
 To render every scene to images (needs a GPU, so no `-nographics`, and no `-quit` either: the capture exits the editor itself with 0 on success, 1 on an error and 2 if it stalls):
 
