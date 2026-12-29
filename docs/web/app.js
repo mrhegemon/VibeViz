@@ -665,8 +665,10 @@ $('srcMic').addEventListener('click', playMic);
 
 function chooseFile() {
   cancelSourceRequest();
-  audio.prepareContext();
+  // Opening the audio device can outlast the browser's transient user activation.
+  // Request the picker first, then warm up Web Audio in this same gesture.
   $('fileInput').click();
+  audio.prepareContext();
 }
 $('startFile').addEventListener('click', chooseFile);
 $('srcFile').addEventListener('click', chooseFile);

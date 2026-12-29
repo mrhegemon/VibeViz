@@ -40,7 +40,7 @@ test('audio picker, blocked first drop and live spectrum in ' + engine.name(), a
     const viewport = touch ? {width:390, height:844} : {width:1280, height:800};
     const page = await browser.newPage({viewport, isMobile:touch, hasTouch:touch, reducedMotion:'reduce'});
     page.on('pageerror', e => errors.push(e.message));
-    page.setDefaultTimeout(8000);
+    page.setDefaultTimeout(30000);
     const choose = selector => touch ? page.tap(selector) : page.click(selector);
     const pickFile = async selector => {
       const [picker] = await Promise.all([page.waitForEvent('filechooser'), choose(selector)]);
@@ -50,7 +50,15 @@ test('audio picker, blocked first drop and live spectrum in ' + engine.name(), a
       Object.defineProperty(navigator, 'mediaDevices', {value: {
         async getUserMedia() { throw new DOMException('Denied by test', 'NotAllowedError'); },
       }});
+      window.inputEvents = [];
+      document.addEventListener('click', event => {
+        if (event.target.id === 'fileInput') window.inputEvents.push('picker');
+      }, true);
       window.AudioContext = class extends AudioContext {
+        constructor(...args) {
+          super(...args);
+          window.inputEvents.push('audio');
+        }
         createAnalyser() {
           return window.fft = super.createAnalyser();
         }
@@ -64,6 +72,11 @@ test('audio picker, blocked first drop and live spectrum in ' + engine.name(), a
     }, touch ? null : [...buffer]);
     await page.goto(url);
     if (touch) {
+      // A cold audio device can take longer to initialize than a tap stays valid.
+      const [picker] = await Promise.all([page.waitForEvent('filechooser'), choose('#startFile')]);
+      await picker.setFiles([]);
+      assert.deepEqual(await page.evaluate(() => window.inputEvents), ['picker', 'audio']);
+      assert.equal(await page.isVisible('#startFile'), true);
       await choose('#startSources');
       assert.equal(await page.getAttribute('#srcSynth','aria-pressed'), 'false');
       await choose('#srcMic');
