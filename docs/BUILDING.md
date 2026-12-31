@@ -35,9 +35,13 @@ Android AR, Android XR, and Pico switch profile for that build, then restore the
 
 The Unity project bundles no sample recordings in either build mode. On first launch **Arcane Synth** generates the beat. Select **Silent** in the source list for animated visuals without playback. The last of these two choices persists. Microphone, system audio and local files require explicit selection each session.
 
-The on-screen **Open a file** action supports MP3, WAV and OGG in the Unity Editor, macOS players with `osascript`, and Android players with an available document picker. Android copies selected files into the app cache. The immersive headset panel has no file picker.
+**Audio → Open a file** supports MP3, WAV and OGG. The editor has a built-in picker. On Linux install Zenity or KDialog in `/usr/bin`. Windows uses the common file dialog and macOS uses `osascript`. Android requires a document provider and caches a copy. The headset Audio page shows File only when the picker is available. The iOS and visionOS exports use the [Apple picker bridge](../Assets/Plugins/AppleUserTrackPicker.mm), UIKit and UniformTypeIdentifiers. Verify its target membership, linking, import and cancellation in Xcode on both platforms. Until native selection works on your platform, use **Open file** in the browser player.
 
 Screenshot and promo automation (`-uiCapture`, `-captureDir`, `-promoReel`), Android capture triggers, UI self-tests and detailed hand and head pose logs are available only in the Editor and development builds.
+
+## Linux preview
+
+Copy [Play](../tools/linux/Play) beside the built `XRMusicViz` executable, run `chmod 755 Play` and include both files and the Unity data directories in the archive. Launch with `./Play`. The launcher selects OpenGL Core, uses four Unity job workers and defaults software Mesa to four threads. This works around intermittent missing text seen with the default worker pool on a 128-thread Linux host using software rendering. Check the interface and frame times on a physical GPU before changing the defaults.
 
 ## Signing
 
@@ -47,7 +51,7 @@ Screenshot and promo automation (`-uiCapture`, `-captureDir`, `-promoReel`), And
 
 ## Quest
 
-See the [Quest 3 and Linux downloads and installation steps](releases.md). Quest build 5 and the Phase 7 Linux preview used Unity 6000.7.1f1 in separate project copies with development mode disabled. The Quest batch build used `-questVersionCode 5 -development 0`. The project stays pinned to 6000.3.14f1. **XR Music Viz > Apply App Icons** uses the adaptive foreground’s alpha for the monochrome layer when Unity requires three Android icon layers.
+See the [Quest 3 and Linux downloads and installation steps](releases.md). Quest build 7 and the Phase 9 Linux preview used Unity 6000.7.1f1 in separate project copies with development mode disabled. The Quest batch build used `-questVersionCode 7 -development 0`. The project stays pinned to 6000.3.14f1. **XR Music Viz > Apply App Icons** uses the adaptive foreground’s alpha for the monochrome layer when Unity requires three Android icon layers.
 
 Install and start the Quest APK with Meta's `metavr` command line tool, with the headset in developer mode:
 

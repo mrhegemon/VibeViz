@@ -10,7 +10,9 @@ It is not recorded. It is not written to a file. It is not stored. It is not upl
 
 Closing the app drops the in-memory samples. You can use the built-in synth without a microphone. On Android the native file picker can copy an imported track to the app cache for playback. Clearing that cache removes the copy.
 
-In native builds with the four-bar looper, Record keeps pad velocities and harp pitch and filter settings in memory for the current session. The looper never captures microphone, file or system audio. Clear empties the loop, and quitting the app discards it.
+In native builds with Save & timing or Performance, the app saves the latest synth performance locally and lets you keep a separate manual copy. These contain pad events, harp pitch and filter settings, edited beats and synth choices. The looper never captures microphone, file or system audio. Neither save contains track paths. Older builds without these controls keep the performance only for the session.
+
+Clear loop affects the current take. The saved copy remains until you replace it or clear the app's data. Favorites, recent scenes, timing and panel preferences are also local. The iOS and visionOS file picker can make a temporary copy for decoding.
 
 ## Website and browser player
 
