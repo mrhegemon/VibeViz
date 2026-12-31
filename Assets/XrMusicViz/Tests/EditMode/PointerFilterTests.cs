@@ -1,5 +1,6 @@
 using NUnit.Framework;
 using UnityEngine;
+using XrMusicViz.App;
 using XrMusicViz.App.Hands;
 
 namespace XrMusicViz.Tests
@@ -26,6 +27,40 @@ namespace XrMusicViz.Tests
             };
             sample.SetFingerDistance(gap);
             return sample;
+        }
+
+        [Test]
+        public void SteadierSettingDampsRestingAimButKeepsFastTravel()
+        {
+            var quick = new PointerFilter { Smoothing = 0 };
+            var steady = new PointerFilter { Smoothing = 2 };
+            quick.Step(Hand(), Frame, null);
+            steady.Step(Hand(), Frame, null);
+            var jitter = Hand(x: .002f);
+            Assert.Less(steady.Step(jitter, Frame, null).AimOrigin.x, quick.Step(jitter, Frame, null).AimOrigin.x);
+            var swipe = Hand(x: .065f);
+            Assert.That(steady.Step(swipe, Frame, null).Position.x,
+                Is.EqualTo(quick.Step(swipe, Frame, null).Position.x).Within(.0002f));
+        }
+
+        [Test]
+        public void SelectProfileTakeoverRequiresReleaseBeforeFirstClick()
+        {
+            var filter = new PointerFilter();
+            var pad = Hand();
+            pad.Tip.IsHand = false;
+            pad.SetControllerPress(0f, false);
+            filter.Step(pad, Frame, null);
+            pad.Tip.SelectIsPrimary = true;
+            pad.SetControllerPress(1f, true);
+            var changed = filter.Step(pad, Frame, null);
+            Assert.IsTrue(changed.Reacquired);
+            Assert.IsTrue(changed.PinchCanceled);
+            Assert.IsFalse(filter.Step(pad, Frame, null).Pinching);
+            pad.SetControllerPress(0f, false);
+            filter.Step(pad, Frame, null);
+            pad.SetControllerPress(1f, true);
+            Assert.IsTrue(filter.Step(pad, Frame, null).Pinching);
         }
 
         [Test]
@@ -70,6 +105,33 @@ namespace XrMusicViz.Tests
         }
 
         [Test]
+        public void ReturningHeldPressCannotPokeOrSummonUntilReleased()
+        {
+            foreach (bool hand in new[] { true, false })
+            {
+                var side = new PointerFilter();
+                var pad = new PadPress();
+                var summon = new PalmSummon();
+                var held = Hand(0.018f);
+                held.Tip.IsHand = hand;
+                if (!hand) held.SetControllerPress(1f, true);
+                for (int i = 0; i < 40; i++)
+                {
+                    var tip = side.Step(held, Frame, Vector3.zero);
+                    Assert.False(pad.Tick(tip, i < 4 ? -0.03f : 0f), "held press became a poke");
+                    Assert.False(summon.Tick(tip, false, Frame), "held pinch became an open palm");
+                }
+
+                var open = Hand();
+                open.Tip.IsHand = hand;
+                if (!hand) open.SetControllerPress(0f, false);
+                Assert.False(pad.Tick(side.Step(open, Frame, null), 0f));
+                Assert.False(pad.Tick(side.Step(open, Frame, null), -0.03f));
+                Assert.True(pad.Tick(side.Step(open, Frame, null), 0f));
+            }
+        }
+
+        [Test]
         public void ControllerTakeoverRequiresNeutralOnThatSideOnly()
         {
             var left = new PointerFilter();
@@ -99,6 +161,53 @@ namespace XrMusicViz.Tests
             Assert.True(left.Step(pad, Frame, null).Pinching);
             pad.SetControllerPress(0.4f, false);
             Assert.False(left.Step(pad, Frame, null).Pinching);
+        }
+
+        [Test]
+        public void ControllerShortcutsNeedTheirOwnReleaseAfterReconnectOrMissingSample()
+        {
+            var primary = new XrButton(UnityEngine.XR.CommonUsages.primaryButton);
+            var menu = new XrButton(UnityEngine.XR.CommonUsages.menuButton);
+            Assert.False(primary.Step(true, true));
+            Assert.False(primary.Step(true, false));
+            Assert.False(menu.Step(false, true));
+            Assert.True(menu.Step(true, false));
+            Assert.False(menu.Step(true, false));
+            Assert.False(primary.Step(false, false));
+            Assert.False(primary.Step(true, true), "controller changed while press was armed");
+            Assert.False(primary.Step(false, false));
+            Assert.False(primary.Step(null, false));
+            Assert.False(primary.Step(true, false), "missing feature cannot count as a release");
+            Assert.False(primary.Step(false, false));
+            Assert.True(primary.Step(true, false));
+            Assert.False(primary.Step(false, false));
+            Assert.False(primary.WasPressedThisFrame(Hand().Tip));
+            Assert.False(primary.Step(true, false), "an intervening hand disarms the old controller");
+        }
+
+        [Test]
+        public void ReservedPalmCanSummonButCannotCarryAPinchIntoThePanel()
+        {
+            var side = new PointerFilter();
+            var summon = new PalmSummon();
+            var palm = Hand();
+            palm.Tip.PalmOnly = true;
+            palm.HasPinch = false;
+            side.Step(Hand(), Frame, null);
+            Assert.True(side.Step(Hand(0.015f), Frame, null).Pinching);
+            var canceled = side.Step(palm, Frame, Vector3.zero);
+            Assert.True(canceled.PinchCanceled);
+            int calls = 0;
+            for (int i = 0; i < 60; i++)
+            {
+                var tip = side.Step(palm, Frame, Vector3.zero);
+                if (summon.Tick(tip, false, Frame)) calls++;
+                Assert.False(tip.Pinching);
+            }
+            Assert.AreEqual(1, calls);
+            var returned = side.Step(Hand(0.015f), Frame, null);
+            Assert.True(returned.Reacquired);
+            Assert.False(returned.Pinching);
         }
 
         [Test]

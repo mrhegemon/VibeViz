@@ -25,6 +25,9 @@ namespace XrMusicViz.App
         float _volume = 1f;
         int _lastTrackIndex = -1;
         int _noticeState = -1;
+        string _audioError;
+        bool _retryFile, _openingFile;
+        int _audioRequest;
 
         void BuildBackgroundList()
         {
@@ -34,7 +37,9 @@ namespace XrMusicViz.App
             _backgroundModes.Add(BackgroundController.BackgroundMode.Synthwave);
             _backgroundModes.Add(BackgroundController.BackgroundMode.Stars);
             // A flat screen has no room to show through.
-            if (_surface != DevicePresentation.Surface.Flat) _backgroundModes.Add(BackgroundController.BackgroundMode.Passthrough);
+            if (_surface == DevicePresentation.Surface.Augmented || (_surface == DevicePresentation.Surface.Immersive
+                && _passthrough != null && _passthrough.HasCameraProvider))
+                _backgroundModes.Add(BackgroundController.BackgroundMode.Passthrough);
         }
 
         void CreateScreenUi()
@@ -63,13 +68,15 @@ namespace XrMusicViz.App
             bool usesArCore = Application.platform == RuntimePlatform.Android
                 && _surface == DevicePresentation.Surface.Augmented;
             bool handheld = Application.isMobilePlatform;
+#if UNITY_VISIONOS
+            handheld = true; // Windowed gaze and pinch need the larger touch controls.
+#endif
 #if UNITY_EDITOR || DEVELOPMENT_BUILD
             handheld |= HasArg("-uiHandheld");
 #endif
             _ui = new ScreenUi(transform, _state, Execute, handheld, showHint,
                 _surface == DevicePresentation.Surface.Augmented, usesArCore);
             _ui.HarpChanged = _arcaneSynth.SetAirHarp;
-            if (showHint) UserSettings.SetInt("hint", 1);
             if (usesArCore && UserSettings.GetInt("arcorePrivacyNotice", 0) == 0)
             {
                 _ui.OpenLook();
@@ -105,6 +112,12 @@ namespace XrMusicViz.App
             _state.Paused = _source is ClipInput clip && clip.Paused
                 || _source is ArcaneSynthInput synth && !synth.BeatEnabled;
             _state.Notice = CurrentNotice();
+            _state.AudioError = !string.IsNullOrEmpty(_audioError) || (_source is LoopbackInput &&
+                _loopback.State is LoopbackCaptureState.PermissionDenied or LoopbackCaptureState.Error or LoopbackCaptureState.DeviceMissing);
+            _state.SteadyCamera = _steadyCamera;
+            _state.HasSavedPerformance = !string.IsNullOrEmpty(_manualPerformance);
+            _state.SyncDelayMs = _syncDelayMs;
+            _state.Diagnostics = _diagnostics;
         }
 
         void SyncUi(float dt)
@@ -130,7 +143,13 @@ namespace XrMusicViz.App
             _state.Groove = _arcaneSynth.GrooveName;
             _state.Pattern = _arcaneSynth.Pattern;
             _state.PatternEdited = _arcaneSynth.PatternEdited;
-            _state.PlayingStep = _arcaneSynth.PlayingStep;
+            _state.PlayingStep = _displayStep;
+            _state.UndoClear = _arcaneSynth.UndoClear;
+            _state.CountInBeats = _arcaneSynth.CountInBeats;
+            _state.Metronome = _arcaneSynth.Metronome;
+            _state.CountIn = _arcaneSynth.CountInEnabled;
+            _state.RoomStatus = RoomStatus();
+            _state.DiagnosticsText = DiagnosticsLine();
 
             if (_uiDirty)
             {
@@ -148,6 +167,9 @@ namespace XrMusicViz.App
 
         string CurrentNotice()
         {
+            if (_audioError != null) return _audioError;
+            if (_openingFile) return "Opening audio…";
+            if (_messageTimer > 0) return _performanceMessage;
             if (_pendingAudio is LoopbackInput) return "Allow audio capture to use system audio";
             if (_pendingAudio is MicrophoneInput) return "Allow microphone access to use the microphone";
             if (_source is LoopbackInput && _loopback.State != LoopbackCaptureState.Capturing)
@@ -156,6 +178,14 @@ namespace XrMusicViz.App
             }
 
             return string.Empty;
+        }
+
+        void AudioFailure(string message, bool file = false)
+        {
+            _retryFile = file;
+            _audioError = message;
+            _worldHud.ShowNotice(message, 9f);
+            MarkDirty();
         }
 
         void Execute(UiCommand command)
@@ -177,7 +207,24 @@ namespace XrMusicViz.App
                 case UiCommandType.ToggleLoopRecording: _arcaneSynth.ToggleLoopRecording(); break;
                 case UiCommandType.UndoLoop: _arcaneSynth.UndoLoop(); break;
                 case UiCommandType.ClearLoop: _arcaneSynth.ClearLoop(); break;
-                // The beat grid refreshes from the synth. Edits never write player preferences.
+                case UiCommandType.ToggleSteadyCamera:
+                    _steadyCamera = !_steadyCamera;
+                    UserSettings.SetInt("steadyCamera", _steadyCamera ? 1 : 0);
+                    break;
+                case UiCommandType.ToggleFavorite: ToggleFavorite(command.Index); return;
+                case UiCommandType.ToggleCountIn: _arcaneSynth.ToggleCountIn(); break;
+                case UiCommandType.ToggleMetronome: _arcaneSynth.ToggleMetronome(); break;
+                case UiCommandType.ToggleDiagnostics: ToggleDiagnostics(); return;
+                case UiCommandType.SetSyncDelay: SetSyncDelay(command.Index); return;
+                case UiCommandType.SavePerformance: ManualPerformance(true); return;
+                case UiCommandType.LoadPerformance: ManualPerformance(false); return;
+                case UiCommandType.HintSeen: UserSettings.SetInt("hint", 1); return;
+                case UiCommandType.RetryAudio:
+                    if (_retryFile && _state.CanOpenTrack) StartCoroutine(OpenUserTrack());
+                    else ChooseSource(_lastSourceChoice);
+                    break;
+                case UiCommandType.UseSynth: ChooseSource(_sources.IndexOf(_arcaneSynth)); break;
+                // The synth marks changed patterns for the next autosave.
                 case UiCommandType.ToggleStep:
                     _arcaneSynth.ToggleStep(command.Index / BeatPattern.Steps, command.Index % BeatPattern.Steps);
                     return;
@@ -242,16 +289,25 @@ namespace XrMusicViz.App
         {
             if (index < 0 || index >= _sources.Count) return;
             IAudioInput source = _sources[index];
+            ++_audioRequest;
             _lastSourceChoice = index;
+            _audioError = null;
+            _retryFile = false;
             _pendingAudio = null;
             // Android playback capture also needs RECORD_AUDIO before the MediaProjection prompt.
             if ((source is MicrophoneInput || source is LoopbackInput) && !MicrophoneInput.PermissionGranted)
             {
                 _pendingAudio = source;
+#if (UNITY_IOS || UNITY_VISIONOS) && !UNITY_EDITOR
+                StartCoroutine(RequestAppleMicrophone(_audioRequest));
+#else
                 MicrophoneInput.RequestPermission(() =>
                 {
-                    if (_pendingAudio == source) _pendingAudio = null;
+                    if (_pendingAudio != source) return;
+                    _pendingAudio = null;
+                    AudioFailure("Audio permission denied. Check Settings.");
                 });
+#endif
                 return;
             }
 
@@ -266,6 +322,16 @@ namespace XrMusicViz.App
             if (source is ArcaneSynthInput synth) synth.SetBeatEnabled(true);
             SelectSource(source);
         }
+
+#if (UNITY_IOS || UNITY_VISIONOS) && !UNITY_EDITOR
+        System.Collections.IEnumerator RequestAppleMicrophone(int request)
+        {
+            yield return Application.RequestUserAuthorization(UserAuthorization.Microphone);
+            if (request != _audioRequest || MicrophoneInput.PermissionGranted) yield break;
+            _pendingAudio = null;
+            AudioFailure("Microphone denied. Check Settings.");
+        }
+#endif
 
         void PlayPause()
         {
@@ -312,7 +378,7 @@ namespace XrMusicViz.App
         void TickAutoCycle(float dt)
         {
             // The scene explanation follows the music. Keep other sheets still while choosing controls.
-            if (!_autoCycle || (_ui != null && _ui.SheetOpen && !_ui.Explaining)) return;
+            if (!_autoCycle || HeadsetMenuOpen || (_ui != null && _ui.SheetOpen && !_ui.Explaining)) return;
             _autoTimer += dt;
             // Change on a beat if one comes soon, so the cut lands with the music.
             if (_autoTimer < AutoCycleSeconds || (!_analyzer.Features.Beat && _autoTimer < AutoCycleSeconds + 6f)) return;
@@ -383,18 +449,22 @@ namespace XrMusicViz.App
         void OnApplicationPause(bool paused)
         {
             _paused = paused;
-            if (paused) StopHaptics();
             if (!_ready) return;
             if (paused)
             {
-                _ui?.ReleaseHarp();
-                _arcaneSynth.EndLiveInput();
+                InterruptInput();
+                SaveIfChanged();
                 UserSettings.Save();
             }
             else if (_source is MicrophoneInput) _source.Start();   // recording stops in the background
         }
 
-        void OnApplicationQuit() => UserSettings.Save();
+        void OnApplicationQuit()
+        {
+            _arcaneSynth?.EndLiveInput();
+            SaveIfChanged();
+            UserSettings.Save();
+        }
 
         static bool HasTrackPicker()
         {
@@ -414,6 +484,10 @@ namespace XrMusicViz.App
             }
 #elif UNITY_STANDALONE_OSX
             return System.IO.File.Exists("/usr/bin/osascript");
+#elif UNITY_STANDALONE_LINUX
+            return LinuxPicker != null;
+#elif UNITY_STANDALONE_WIN || UNITY_IOS || UNITY_VISIONOS
+            return true;
 #else
             return false;
 #endif
@@ -421,10 +495,32 @@ namespace XrMusicViz.App
 
         System.Collections.IEnumerator OpenUserTrack()
         {
+            if (_openingFile) yield break;
+            _openingFile = true;
+            _audioError = null;
+            _retryFile = false;
+            _pendingAudio = null;
+            MarkDirty();
+            try { yield return PickAndLoadTrack(++_audioRequest); }
+            finally
+            {
+#if (UNITY_IOS || UNITY_VISIONOS) && !UNITY_EDITOR
+                ReleaseAppleTrack();
+#endif
+                _openingFile = false;
+                MarkDirty();
+            }
+        }
+
+        // A picker returns null for cancellation and an empty path on failure.
+        System.Collections.IEnumerator PickAndLoadTrack(int request)
+        {
             string path = null;
 #if UNITY_EDITOR
             path = UnityEditor.EditorUtility.OpenFilePanel("Open a track", "", "mp3,wav,ogg");
+            if (string.IsNullOrEmpty(path)) yield break;
 #elif UNITY_ANDROID && !UNITY_EDITOR
+            path = "";
             bool pickerStarted = false;
             try
             {
@@ -448,7 +544,11 @@ namespace XrMusicViz.App
                     using (var picker = new AndroidJavaClass("com.xrmusicviz.loopback.UserTrackPicker"))
                     {
                         done = picker.CallStatic<bool>("isDone");
-                        if (done) path = picker.CallStatic<string>("getPath");
+                        if (done)
+                        {
+                            path = picker.CallStatic<string>("getPath");
+                            if (path == null && picker.CallStatic<string>("getError") != "No file chosen.") path = "";
+                        }
                     }
                 }
                 catch (System.Exception ex)
@@ -463,12 +563,33 @@ namespace XrMusicViz.App
             }
 #elif UNITY_STANDALONE_OSX || UNITY_EDITOR_OSX
             path = PickMacTrack();
+#elif UNITY_STANDALONE_LINUX
+            yield return PickLinuxTrack(result => path = result);
+#elif UNITY_STANDALONE_WIN
+            path = PickWindowsTrack();
+#elif UNITY_IOS || UNITY_VISIONOS
+            yield return PickAppleTrack(result => path = result);
 #endif
-            if (string.IsNullOrEmpty(path) || !System.IO.File.Exists(path)) yield break;
+            if (path == null || request != _audioRequest) yield break;
+            if (!System.IO.File.Exists(path))
+            {
+                AudioFailure("Could not open the file. Choose another track.", true);
+                yield break;
+            }
+            if (!UserClipLoader.Supports(path))
+            {
+                AudioFailure("Choose an MP3, WAV or OGG file.", true);
+                yield break;
+            }
 
             AudioClip clip = null;
             yield return UserClipLoader.LoadClip(path, loaded => clip = loaded);
-            if (clip == null) yield break;
+            if (request != _audioRequest || clip == null || clip.samples <= 0 || clip.loadState == AudioDataLoadState.Failed)
+            {
+                if (clip != null) Destroy(clip);
+                if (request == _audioRequest) AudioFailure("Cannot decode track. Try MP3, WAV or OGG.", true);
+                yield break;
+            }
 
             var input = new ClipInput(clip);
             _sources.Add(input);
@@ -495,7 +616,7 @@ namespace XrMusicViz.App
                 };
                 using (var process = System.Diagnostics.Process.Start(start))
                 {
-                    if (process == null) return null;
+                    if (process == null) return "";
                     string output = process.StandardOutput.ReadToEnd().Trim();
                     process.WaitForExit();
                     return process.ExitCode == 0 ? output : null;
@@ -504,7 +625,7 @@ namespace XrMusicViz.App
             catch (System.Exception ex)
             {
                 Debug.LogWarning("XR Music Viz: Mac file picker failed: " + ex.Message);
-                return null;
+                return "";
             }
         }
 #endif

@@ -45,7 +45,7 @@ namespace XrMusicViz.App.Hands
         public bool Tick(in HandsPointer.TipState left, bool busy, float dt)
         {
             // A missing hand, accidental pinch or momentary wobble cannot re-arm a held palm.
-            if (!left.Tracked || !left.IsHand || left.Reacquired || left.Pinching || busy
+            if (!left.Tracked || !left.IsHand || left.Reacquired || left.Pinching || left.PinchCanceled || busy
                 || left.PalmNormal.sqrMagnitude < 0.01f)
             {
                 _away = _hold = 0f;
@@ -64,6 +64,33 @@ namespace XrMusicViz.App.Hands
             _hold += dt;
             if (_hold < 0.42f) return false;
             _summoned = true;
+            return true;
+        }
+    }
+
+    /// <summary>Controllers without Menu need a way back after Hide. Never reuse the press that hid the deck.</summary>
+    internal struct ControllerRecall
+    {
+        bool _ready;
+        float _hold;
+
+        public bool Tick(in HandsPointer.TipState tip, bool hidden, float dt)
+        {
+            if (!hidden || !tip.NeedsHoldToRestore || tip.Reacquired || tip.PinchCanceled)
+            {
+                this = default;
+                return false;
+            }
+            if (!tip.Pinching)
+            {
+                _ready = true;
+                _hold = 0f;
+                return false;
+            }
+            if (!_ready) return false;
+            _hold += dt;
+            if (_hold < .6f) return false;
+            this = default;
             return true;
         }
     }
@@ -88,12 +115,11 @@ namespace XrMusicViz.App.Hands
     }
 
     /// <summary>
-    /// The right pinch starts undecided. A quick lateral motion can change scenes on release.
+    /// The preferred hand's pinch starts undecided. A quick lateral motion can change scenes on release.
     /// A steady hold starts the synth instead and keeps it until release.
     /// </summary>
     public struct AirGesture
     {
-        const float SwipeDistance = 0.10f;
         const float SwipeTolerance = 0.0025f;
         const float SwipeWindow = 0.5f;
         const float HarpDelay = 0.28f;
@@ -114,7 +140,7 @@ namespace XrMusicViz.App.Hands
             : string.Empty;
 
         public int Tick(in HandsPointer.TipState tip, PinchCapture.Target owner,
-            Vector3 headRight, bool harpAvailable, float dt)
+            Vector3 headRight, bool harpAvailable, float dt, float swipeDistance = 0.10f)
         {
             if (owner != PinchCapture.Target.Air || !tip.Tracked || tip.Reacquired || tip.PinchCanceled)
             {
@@ -150,11 +176,11 @@ namespace XrMusicViz.App.Hands
                 && (!lateral || Mathf.Abs(x) < 0.06f || _elapsed > SwipeWindow))
                 HarpPlaying = true;
 
-            // Allow for millimetre-scale joint noise at the 10 cm boundary. Direction and
+            // Allow for millimetre-scale joint noise at the chosen boundary. Direction and
             // harp activation still use the smoothed path, never the unpinched release pose.
             float travel = x + Vector3.Dot(tip.SwipeOffset, _right) - _startOffset;
             bool swipe = !HarpPlaying && _elapsed >= 0.05f && _elapsed < SwipeWindow
-                && lateral && Mathf.Abs(travel) >= SwipeDistance - SwipeTolerance;
+                && lateral && Mathf.Abs(travel) >= swipeDistance - SwipeTolerance;
             _direction = swipe ? (x > 0f ? 1 : -1) : 0;
             return 0;
         }

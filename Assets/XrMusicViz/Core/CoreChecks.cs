@@ -33,7 +33,8 @@ namespace XrMusicViz.Core
         {
             Expect(HudCopy.Fit("abcdefghijklmnopqrstuvwxyz", 8) == "abcde...", "fit");
             Expect(HudCopy.Fit(null, 8) == "none", "fit nothing");
-            Expect(HudCopy.DesktopHint.Contains("space play/pause") && HudCopy.DesktopHint.Contains("H hide"), "key hint");
+            Expect(HudCopy.DesktopHint.Contains("Space play/pause") && HudCopy.DesktopHint.Contains("H hide")
+                && HudCopy.DesktopHint.Contains("Ctrl+F"), "key hint");
             Expect(HudCopy.TrackTitle("my_own-loop") == "My own loop", "other clip");
             Expect(HudCopy.ThumbnailKey("Tónandi Grove") == "tonandi-grove", "thumbnail key accents");
             Expect(HudCopy.ThumbnailKey("Dual-Hub Wave Bridge") == "dual-hub-wave-bridge", "thumbnail key dashes");

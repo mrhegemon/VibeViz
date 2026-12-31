@@ -167,6 +167,13 @@ namespace XrMusicViz.App
             yield return Shoot("world-hud", WorldRectOrFull(), lines, holdSeconds);
             if (_surface == DevicePresentation.Surface.Flat && view != null && _source == _arcaneSynth)
             {
+                foreach (var page in new[] { HeadsetPage.Groups, HeadsetPage.Gallery, HeadsetPage.Setup,
+                    HeadsetPage.Audio, HeadsetPage.Performance, HeadsetPage.Beats })
+                {
+                    ShowHeadsetPage(page);
+                    yield return Shoot("xr-" + page.ToString().ToLowerInvariant(), WorldRectOrFull(), lines, holdSeconds);
+                }
+                ShowHeadsetPage(HeadsetPage.Home);
                 _worldHud.SetVisible(false);
                 _padRig.SetVisible(true);
                 float distance = 0.12f + 0.44f / (view.aspect * Mathf.Tan(view.fieldOfView * 0.5f * Mathf.Deg2Rad));

@@ -50,6 +50,7 @@ namespace XrMusicViz.App.Hands
         bool _hadMetaAim;
         bool _pinchReady;
         bool _stickReady;
+        internal int Smoothing { get; set; } = 1;
 
         public TipState Step(in PointerSample sample, float dt, Vector3? eye, bool scripted = false)
         {
@@ -65,17 +66,19 @@ namespace XrMusicViz.App.Hands
             _previousPosition = tip.Position;
             float maxTravel = Mathf.Max(0.10f, dt * 8f);
             bool reset = !_last.Tracked || _last.IsHand != tip.IsHand || _last.Controller != tip.Controller ||
-                _wasScripted != scripted ||
+                _last.PalmOnly != tip.PalmOnly || _last.SelectIsPrimary != tip.SelectIsPrimary || _wasScripted != scripted ||
                 dt >= 0.1f || delta.sqrMagnitude > maxTravel * maxTravel;
 
             if (!scripted)
             {
                 tip.Reacquired = reset;
-                tip.PinchCanceled = _last.Pinching && (reset || !sample.HasPinch);
                 // A hand can return with its fingers still together. Wait for a real
                 // release, including after losing only the thumb joint.
                 if (reset || !sample.HasPinch) _pinchReady = false;
                 if (sample.HasPinch && !sample.Hold) _pinchReady = true;
+                // A suppressed pinch must not look like a free fingertip to poke targets.
+                tip.PinchCanceled = (_last.Pinching && (reset || !sample.HasPinch)) ||
+                    (!_pinchReady && sample.HasPinch && sample.Hold);
                 tip.Pinching = _pinchReady && (_last.Pinching ? sample.Hold : sample.Press);
                 if (!_pinchReady) tip.PinchStrength = 0f;
                 if (reset) _stickReady = false;
@@ -99,7 +102,7 @@ namespace XrMusicViz.App.Hands
             tip.Velocity = reset || tip.PinchCanceled ? Vector3.zero : Vector3.Lerp(_last.Velocity,
                 Vector3.ClampMagnitude(delta / dt, 8f), 1f - Mathf.Exp(-dt * 22f));
             tip.PalmUpToHead = false;
-            if (eye.HasValue && tip.IsHand && !tip.Pinching && tip.PalmNormal.sqrMagnitude > 0.01f)
+            if (eye.HasValue && tip.IsHand && !tip.Pinching && !tip.PinchCanceled && tip.PalmNormal.sqrMagnitude > 0.01f)
             {
                 Vector3 toEye = eye.Value - tip.PalmPosition;
                 float threshold = !reset && _last.PalmUpToHead ? 0.53f : 0.68f;
@@ -129,15 +132,17 @@ namespace XrMusicViz.App.Hands
             tip.AimDirection = Direction(_last.AimDirection, tip.AimDirection, dt);
         }
 
-        static Vector3 Direction(Vector3 from, Vector3 to, float dt)
+        Vector3 Direction(Vector3 from, Vector3 to, float dt)
         {
             float blend = Blend((from - to).sqrMagnitude, 0.14f, dt);
             return Vector3.Lerp(from, to, blend).normalized;
         }
 
-        static float Blend(float squaredError, float fastAt, float dt)
+        float Blend(float squaredError, float fastAt, float dt)
         {
-            float rate = Mathf.Lerp(26f, 180f, squaredError / (fastAt * fastAt));
+            // Only change the resting response. Preserve fast motions and strike velocity.
+            float resting = Smoothing == 0 ? 60f : Smoothing == 2 ? 14f : 26f;
+            float rate = Mathf.Lerp(resting, 180f, squaredError / (fastAt * fastAt));
             return 1f - Mathf.Exp(-dt * rate);
         }
     }

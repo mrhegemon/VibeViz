@@ -28,13 +28,15 @@ namespace XrMusicViz.Audio
 
         public static bool HasDevice => Microphone.devices.Length > 0;
 
-        /// <summary>True when microphone access is allowed. Always true outside Android builds (iOS prompts on first use).</summary>
+        /// <summary>Mobile builds explicitly request access when the listener picks the input.</summary>
         public static bool PermissionGranted
         {
             get
             {
 #if UNITY_ANDROID && !UNITY_EDITOR
                 return Permission.HasUserAuthorizedPermission(Permission.Microphone);
+#elif (UNITY_IOS || UNITY_VISIONOS) && !UNITY_EDITOR
+                return Application.HasUserAuthorization(UserAuthorization.Microphone);
 #else
                 return true;
 #endif

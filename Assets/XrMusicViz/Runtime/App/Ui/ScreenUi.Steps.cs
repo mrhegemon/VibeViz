@@ -27,8 +27,11 @@ namespace XrMusicViz.App.Ui
         {
             _userHidden = false;
             _idle = 0f;
-            OpenSheet(_stepsSheet, _sourceButton, FillSteps, reuse: true);
-            if (StepsOpen) RefreshSteps();
+            OpenSheet(_stepsSheet, _padsButton, FillSteps, reuse: true);
+            if (!StepsOpen) return;
+            RefreshSteps();
+            if (UnityEngine.InputSystem.Keyboard.current?.eKey.wasPressedThisFrame == true)
+                MoveGrid(0, 0);
         }
 
         void FillSteps(VisualElement sheet)
@@ -68,10 +71,12 @@ namespace XrMusicViz.App.Ui
                     int index = lane * BeatPattern.Steps + step;
                     var cell = Plain(() =>
                     {
+                        _anchorLane = index / BeatPattern.Steps;
                         _anchorStep = index % BeatPattern.Steps;
                         Send(UiCommandType.ToggleStep, index);
                     }, "xr-step");
                     cell.name = "step-" + lane + "-" + step;
+                    cell.tooltip = LaneNames[lane] + " step " + (step + 1);
                     cell.AddToClassList("xr-lane-" + lane);
                     cell.Add(Box("xr-step-dot", false));
                     column.Add(cell);
@@ -103,12 +108,13 @@ namespace XrMusicViz.App.Ui
             actions.Add(_clearBeat);
             _resetBeat = Plain(() => Send(UiCommandType.ResetPattern), "xr-pad-key");
             _resetBeat.name = "beat-restore";
-            _resetBeat.text = "Restore";
+            _resetBeat.text = "Reset to preset";
             actions.Add(_resetBeat);
             var help = Text(body, "xr-sub");
             help.style.whiteSpace = WhiteSpace.Normal;
             help.style.marginTop = 6;
-            help.text = "Tap a step to toggle a hit. Restore brings back the preset.";
+            help.text = _handheld ? "Tap to add or remove a hit. Reset restores the groove's original beat." :
+                "Use arrows to move, Space to toggle a hit and Tab to change controls.";
             ShowPage(_anchorStep);
         }
 

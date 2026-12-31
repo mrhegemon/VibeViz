@@ -89,8 +89,17 @@ namespace XrMusicViz.Tests
             loop.Begin();
             loop.RecordPad(5, 0.8f);
             loop.Clear();
+            Assert.True(loop.UndoClear);
+            Assert.That(loop.Advance(out var silent).Length, Is.Zero);
+            Assert.False(silent.Active);
+            loop.Clear();
             loop.Undo();
-            Assert.That(loop.HasLoop || loop.Recording || loop.CanUndo, Is.False);
+            Assert.That(loop.HasLoop && !loop.Recording && !loop.CanUndo);
+            var recovered = loop.Advance(out var savedHarp);
+            Assert.That(recovered[2], Is.EqualTo(1f));
+            Assert.That(recovered[5], Is.EqualTo(0.8f));
+            Assert.True(savedHarp.Active);
+            loop.Clear();
             loop.Begin();
             loop.RecordPad(-1, 0.5f);
             loop.RecordPad(8, 0.5f);

@@ -1,5 +1,4 @@
 using UnityEngine;
-using UnityEngine.XR;
 
 namespace XrMusicViz.App.Hands
 {
@@ -80,21 +79,6 @@ namespace XrMusicViz.App.Hands
                 _currentScale = Mathf.Clamp(_scaleGrab.x * ratio, MinScale, MaxScale);
                 _stage.localScale = Vector3.one * _currentScale;
             }
-        }
-
-        /// <summary>Controller menu button rising edge → recenter request helper.</summary>
-        public static bool MenuWasPressedThisFrame(ref bool wasPressed)
-        {
-            bool pressed = MenuPressed(XRNode.LeftHand) || MenuPressed(XRNode.RightHand);
-            bool rising = pressed && !wasPressed;
-            wasPressed = pressed;
-            return rising;
-        }
-
-        static bool MenuPressed(XRNode node)
-        {
-            InputDevice device = InputDevices.GetDeviceAtXRNode(node);
-            return device.isValid && device.TryGetFeatureValue(CommonUsages.menuButton, out bool v) && v;
         }
 
         bool NearStage(Vector3 tip)

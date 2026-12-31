@@ -8,7 +8,7 @@ namespace XrMusicViz.Core
     public static class HudCopy
     {
         public const string DesktopHint =
-            "Tab browse · ← → scenes · space play/pause · H hide";
+            "Ctrl+F browse · ← → scenes · Space play/pause · H hide";
 
         public const string TouchHint = "Tap the name to browse · Tap the scene to hide";
 

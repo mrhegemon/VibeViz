@@ -13,7 +13,7 @@ namespace XrMusicViz.App.Ui
         {
             Previous, Next, Play, Pause, Back, Forward, Grid, Palette, Note, Mic, Wave, Speaker,
             Shuffle, Auto, EyeOff, Close, Target, System, Check, Folder, Mute, Sliders,
-            Lock, Unlock, Privacy, Landscape, Pulse, Pads, Help, Hand, ChevronDown
+            Lock, Unlock, Privacy, Landscape, Pulse, Pads, Help, Hand, ChevronDown, Bookmark, Bookmarked
         }
 
         Kind _kind;
@@ -261,6 +261,12 @@ namespace XrMusicViz.App.Ui
                         break;
                     case Kind.ChevronDown:
                         Line(6, 9, 12, 15, 18, 9);
+                        break;
+                    case Kind.Bookmark:
+                        Line(5, 3, 19, 3, 19, 21, 12, 16, 5, 21, 5, 3);
+                        break;
+                    case Kind.Bookmarked:
+                        Polygon(5, 3, 19, 3, 19, 21, 12, 16, 5, 21);
                         break;
                 }
             }

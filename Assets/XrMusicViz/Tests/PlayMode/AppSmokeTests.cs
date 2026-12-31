@@ -5,6 +5,7 @@ using UnityEngine;
 using UnityEngine.TestTools;
 using UnityEngine.XR.Management;
 using XrMusicViz.App;
+using XrMusicViz.App.Hands;
 using XrMusicViz.Core;
 using XrMusicViz.Audio;
 using XrMusicViz.Visuals;
@@ -158,6 +159,88 @@ namespace XrMusicViz.Tests
             Object.Destroy(cameraObject);
             yield return null;
         }
+
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+        [UnityTest, Order(3)]
+        public IEnumerator HeadsetOverlayClosesLiveTakeAndCancelsGesturesUntilFocusReturns()
+        {
+            var cameraObject = new GameObject("Input camera") { tag = "MainCamera" };
+            var head = cameraObject.AddComponent<Camera>();
+            var appObject = new GameObject("Input app");
+            try
+            {
+                var app = appObject.AddComponent<MusicVizApp>();
+                yield return null;
+                // Drive the actual immersive interaction handlers without starting an XR loader.
+                typeof(MusicVizApp).GetField("_surface", Anything).SetValue(app, DevicePresentation.Surface.Immersive);
+                Call(app, "OnApplicationFocus", true);
+                Assert.That(Call(app, "UpdateInputFocus", true), Is.True);
+                var pointer = (HandsPointer)GetField(app, "_handsPointer");
+                var synth = (ArcaneSynthInput)GetField(app, "_arcaneSynth");
+                var stage = (Transform)GetField(app, "_stage");
+                var grab = (ChandelierManipulator)GetField(app, "_chandelier");
+                var tip = new HandsPointer.TipState
+                {
+                    Tracked = true, IsHand = true, Pinching = true,
+                    Position = stage.position + Vector3.right * 1.2f
+                };
+                void Frame()
+                {
+                    pointer.SetVirtualOverride(true, default, tip);
+                    Call(app, "TickHandsUx", head, 1f / 72f);
+                }
+
+                synth.ToggleLoopRecording();
+                for (int i = 0; i < 25; i++) Frame();
+                Assert.That(((AirGesture)GetField(app, "_air")).HarpPlaying);
+                Assert.That(synth.LoopRecording);
+                Assert.That(Call(app, "UpdateInputFocus", false), Is.False, "XR overlay without Android pause");
+                Assert.That(pointer.Right.Tracked || synth.LoopRecording, Is.False);
+                Assert.That(((AirGesture)GetField(app, "_air")).HarpPlaying, Is.False);
+                Assert.That(GetField(synth, "_harpActive"), Is.False);
+                Assert.That(synth.HasLoop, "preserve recorded input");
+                Call(app, "OnApplicationPause", true);
+                Call(app, "OnApplicationFocus", false);
+                Call(app, "OnApplicationPause", false);
+                Assert.That(Call(app, "UpdateInputFocus", true), Is.False, "window still unfocused");
+                Call(app, "OnApplicationFocus", true);
+                Assert.That(Call(app, "UpdateInputFocus", false), Is.False, "XR session still unfocused");
+                Assert.That(Call(app, "UpdateInputFocus", true), Is.True);
+
+                int before = (int)GetField(app, "_visualIndex");
+                Frame();
+                for (int i = 0; i < 6; i++)
+                {
+                    tip.Position += head.transform.right * 0.02f;
+                    Frame();
+                }
+                Assert.That(((AirGesture)GetField(app, "_air")).Hint, Does.Contain("Release"));
+                Call(app, "OnApplicationFocus", false);
+                Call(app, "OnApplicationFocus", true);
+                Assert.That(Call(app, "UpdateInputFocus", true), Is.True);
+                tip.Pinching = false;
+                Frame();
+                Assert.That(GetField(app, "_visualIndex"), Is.EqualTo(before), "interrupted swipe cannot fire");
+
+                tip.Position = stage.position;
+                tip.Pinching = true;
+                Frame();
+                Assert.That(grab.IsManipulating);
+                Call(app, "OnApplicationPause", true);
+                Assert.That(grab.IsManipulating, Is.False);
+                Assert.That(Call(app, "UpdateInputFocus", true), Is.False, "Android pause still active");
+                Call(app, "OnApplicationPause", false);
+                Assert.That(Call(app, "UpdateInputFocus", true), Is.True);
+                Assert.That(synth.HasLoop);
+            }
+            finally
+            {
+                Object.Destroy(appObject);
+                Object.Destroy(cameraObject);
+            }
+            yield return null;
+        }
+#endif
 
         static object GetField(object target, string name)
         {

@@ -5,6 +5,7 @@
         "XrMusicViz.Core",
         "Unity.InputSystem",
         "Unity.XR.Management",
+        "Unity.XR.OpenXR",
         "Unity.XR.ARFoundation",
         "Unity.XR.ARSubsystems",
         "Unity.XR.Hands"

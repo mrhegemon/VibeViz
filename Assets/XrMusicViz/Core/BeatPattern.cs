@@ -15,6 +15,8 @@ namespace XrMusicViz.Core
             : this(kick | ((ulong)snare << 16) | ((ulong)hat << 32) | ((ulong)bass << 48)) { }
 
         BeatPattern(ulong bits) => _bits = bits;
+        internal ulong Bits => _bits;
+        internal static BeatPattern FromBits(ulong bits) => new BeatPattern(bits);
 
         // Validate both coordinates before shifting. A shift by 64 would wrap to step zero.
         static ulong Mask(int lane, int step) => (uint)lane < Lanes && (uint)step < Steps

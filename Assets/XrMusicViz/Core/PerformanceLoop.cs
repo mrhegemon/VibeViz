@@ -49,6 +49,8 @@ namespace XrMusicViz.Core
         public bool Recording => _remaining > 0;
         public bool HasLoop => _mix.HasNotes;
         public bool CanUndo => Recording || _canUndo;
+        public bool UndoClear => !Recording && _canUndo && !HasLoop;
+        public int Revision { get; private set; }
         public int Step { get; private set; }
 
         public void Begin()
@@ -93,6 +95,7 @@ namespace XrMusicViz.Core
             _mix = _take;
             _take = spare;
             _mix.HasNotes = true;
+            Revision++;
             _canUndo = true;
             _deferStep = deferStep;
         }
@@ -106,16 +109,47 @@ namespace XrMusicViz.Core
                 _mix = _previous;
                 _previous = spare;
                 _canUndo = _deferStep = false;
+                Revision++;
             }
             if (!HasLoop) Step = 0;
         }
 
         public void Clear()
         {
+            // Preserve a partial take too. Repeating Clear must not erase the recovery copy.
+            Finish();
+            if (!HasLoop) return;
+            Pattern spare = _previous;
+            _previous = _mix;
+            _mix = spare;
+            _canUndo = true;
+            Revision++;
+            ResetMix();
+        }
+
+        void ResetMix()
+        {
             _remaining = Step = 0;
-            _canUndo = _deferStep = _mix.HasNotes = false;
+            _deferStep = _mix.HasNotes = false;
             Array.Clear(_mix.Hits, 0, _mix.Hits.Length);
             Array.Clear(_mix.Harp, 0, _mix.Harp.Length);
+        }
+
+        public void CopyTo(SynthPerformance snapshot)
+        {
+            _mix.Hits.CopyTo(snapshot.Hits, 0);
+            _mix.Harp.CopyTo(snapshot.Harp, 0);
+        }
+
+        public void Restore(SynthPerformance snapshot)
+        {
+            ResetMix();
+            _canUndo = false;
+            snapshot.Hits.CopyTo(_mix.Hits, 0);
+            snapshot.Harp.CopyTo(_mix.Harp, 0);
+            foreach (float velocity in _mix.Hits) _mix.HasNotes |= velocity > 0f;
+            foreach (HarpNote note in _mix.Harp) _mix.HasNotes |= note.Active;
+            Revision++;
         }
 
         /// <summary>Consume the returned pad velocities before the next edit.</summary>

@@ -5,18 +5,28 @@ import test from 'node:test';
 import { GROOVES, VibeAudioEngine } from '../../docs/web/synth.js';
 import { PALETTES, SCENES } from '../../docs/web/scenes.js';
 import { FEELS, settingsAt, indicesFor, readLink, shareLink, readSets } from '../../docs/web/sets.js';
+import { createXrControls, hitControl, openSession } from '../../docs/web/xr-controls.js';
 import { bindXrGestures } from '../../docs/web/xr-gestures.js';
+
+const param = () => ({
+  setTargetAtTime(value) { this.value = value; },
+  setValueAtTime() {}, exponentialRampToValueAtTime() {}, linearRampToValueAtTime() {},
+});
 
 const node = () => ({
   outputs: [],
   connect(next) { this.outputs.push(next); },
   disconnect() { this.outputs.length = 0; },
-  gain: { setTargetAtTime(value) { this.value = value; } },
-  frequency: {}, delayTime: {}, pan: {}, Q: {},
-  start() {},
+  gain: param(), frequency: param(), delayTime: {}, pan: {}, Q: {},
+  frequencyBinCount: 1024,
+  getByteFrequencyData(data) { data.fill(0); },
+  getFloatTimeDomainData(data) { data.fill(0); },
+  start() {}, stop() {},
 });
 
 class MockContext {
+  currentTime = 0;
+  createBufferSource = node;
   sampleRate = 48000;
   destination = node();
   createBuffer() { return { getChannelData: () => [] }; }
@@ -84,6 +94,7 @@ test('microphone has no speaker path and pausing releases its track', async () =
 
 test('permission denial preserves the current source and late grants are discarded', async () => {
   const audio = new VibeAudioEngine();
+  audio.useSynth();
   const { stream, track } = mockMic();
   navigator.mediaDevices.getUserMedia = async () => { throw new Error('denied'); };
   await assert.rejects(audio.useMic(), /denied/);
@@ -156,7 +167,7 @@ test('EQ bypass silences gain changes while preserving slider settings', () => {
   assert.equal(audio.eqLow.gain.value, 5);
 });
 
-function xrFixture() {
+function xrFixture(controls) {
   const handlers = new Map();
   const session = {
     visibilityState: 'visible',
@@ -173,8 +184,8 @@ function xrFixture() {
     getPose(g, s) { assert.equal(g, grip.gripSpace); assert.equal(s, space); return pose; },
   };
   const notes = [], steps = [];
-  const audio = { sourceMode: 'synth', setAirHarp(...args) { notes.push(args); } };
-  const update = bindXrGestures(session, space, audio, direction => steps.push(direction), () => audio.pointer);
+  const audio = { sourceMode: 'synth', playing: true, setAirHarp(...args) { notes.push(args); } };
+  const update = bindXrGestures(session, space, audio, direction => steps.push(direction), () => audio.pointer, controls);
   const emit = (type, inputSource, timeStamp = 0) => handlers.get(type)({ inputSource, timeStamp, removed: [inputSource] });
   return { emit, session, hand, grip, audio, notes, steps, pose, frame, tick: t => update(t, frame, viewer) };
 }
@@ -296,4 +307,184 @@ test('saved sets ignore malformed input and keep the first valid row per trimmed
     { ...set, name: 'niGHT', groove: 'ambient' }, longest,
   ];
   assert.deepEqual(readSets(JSON.stringify(rows)), [set, longest]);
+});
+
+test('preparing an audio context or declining an input never auto-starts a beat', async () => {
+  const audio = new VibeAudioEngine();
+  audio.ensureContext();
+  navigator.mediaDevices = { getUserMedia: async () => { throw new Error('denied'); } };
+  await assert.rejects(audio.useMic(), /denied/);
+  assert.equal(audio.playing, false);
+  assert.equal(audio.clockTimer, null);
+  assert.deepEqual(audio.queuedSteps, []);
+});
+
+for (const fps of [60, 20, 15, 10, 0]) {
+  test('audio clock keeps 112 BPM for one minute at ' + fps + ' FPS', t => {
+    const audio = new VibeAudioEngine();
+    const onsets = [], shown = [];
+    const interval = t.mock.method(globalThis, 'setInterval', () => ({}));
+    t.mock.method(globalThis, 'clearInterval', () => {});
+    t.mock.method(audio, 'playKick', (_, time) => onsets.push(time));
+    audio.onStep = step => { if (step >= 0) shown.push(step); };
+    audio.useSynth();
+    assert.equal(interval.mock.callCount(), 1);
+    const [pulse, period] = interval.mock.calls[0].arguments;
+    let frame = 1;
+    for (let ms = 0; ms <= 60000; ms += period) {
+      audio.ctx.currentTime = ms / 1000;
+      pulse();
+      while (frame * 1000 <= fps * ms) {
+        audio.tick(Math.min(0.05, 1 / fps));
+        frame++;
+      }
+    }
+    assert.deepEqual(shown, Array.from({ length: 448 }, (_, i) => i % 16));
+    const expected = shown.flatMap((step, i) => GROOVES[1].kick & (1 << step) ? [0.02 + i * 60 / 448] : []);
+    const heard = onsets.filter(time => time <= 60);
+    assert.equal(heard.length, expected.length);
+    heard.forEach((time, i) => assert.ok(Math.abs(time - expected[i]) < 1e-8));
+    audio.setBeatEnabled(false);
+  });
+}
+
+test('lookahead respects speaker delay, skips suspended time and cancels queued sounds', async () => {
+  const audio = new VibeAudioEngine();
+  audio.syncDelayMs = 100;
+  audio.useSynth();
+  audio.ctx.currentTime = 0.11;
+  audio.scheduleAhead();
+  assert.equal(audio.features.step, -1);
+  audio.ctx.currentTime = 0.13;
+  audio.scheduleAhead();
+  assert.equal(audio.features.step, 0);
+  audio.ctx.currentTime = 80;
+  audio.scheduleAhead();
+  const pending = audio.queuedSteps;
+  assert.ok(pending.length && pending.length < 3);
+  assert.ok(pending.every(({ time }) => time >= 80));
+  const output = pending[0].output;
+  audio.setGroove(2);
+  assert.deepEqual(output.outputs, []);
+  const changed = audio.queuedSteps[0].output;
+  await audio.useLocalFile(file());
+  assert.deepEqual(changed.outputs, []);
+  assert.equal(audio.clockTimer, null);
+  assert.equal(audio.queuedSteps.length, 0);
+});
+
+test('silence clears stale BPM and Calm still measures external tempo without flashes', async () => {
+  const audio = new VibeAudioEngine();
+  audio.setGroove(2);
+  audio.useSynth();
+  mockMic();
+  await audio.useMic();
+  for (let i = 0; i < 3600; i++) {
+    audio.ctx.currentTime = i / 60;
+    assert.equal(audio.tick(1 / 60, 0.4, true).bpm, null);
+  }
+  audio.analyser.getByteFrequencyData = data => data.fill(Math.round(audio.ctx.currentTime * 60) % 30 < 3 ? 255 : 0);
+  for (let i = 0; i < 180; i++) {
+    audio.ctx.currentTime = 60 + i / 60;
+    const frame = audio.tick(1 / 60, 0.1, true);
+    assert.equal(frame.bassHit, false);
+    assert.equal(frame.pulse, 0);
+  }
+  assert.equal(audio.features.bpm, 120);
+  audio.analyser.getByteFrequencyData = data => data.fill(0);
+  audio.ctx.currentTime = 67;
+  assert.equal(audio.tick(1 / 60).bpm, null);
+  audio.estimatedBpm = 126;
+  await audio.useLocalFile(file());
+  assert.equal(audio.tick(1 / 60).bpm, null);
+});
+
+test('WebXR ray selects viewer-relative help, transport and exit only inside each button', () => {
+  const aim = (x, y = -0.38, z = 1) => hitControl([1, 0, 0, 0, 0, 1, 0, 0, 0, 0, z, 0, x, y, 0, 1]);
+  assert.equal(aim(-0.36), 'help');
+  assert.equal(aim(0), 'playback');
+  assert.equal(aim(0.36), 'exit');
+  for (const miss of [aim(0, 0), aim(0.18), aim(3), aim(0, -0.38, -1), hitControl(null)]) {
+    assert.equal(miss, null);
+  }
+});
+
+test('WebXR controls consume their own gesture and only commit on matching release', () => {
+  let target = 'playback';
+  const actions = [];
+  const xr = xrFixture({ hit: () => target, activate: action => actions.push(action) });
+  xr.emit('selectstart', xr.hand);
+  xr.tick(500);
+  xr.emit('select', xr.hand, 600);
+  xr.emit('selectstart', xr.hand);
+  target = 'exit';
+  xr.emit('select', xr.hand, 200);
+  xr.emit('selectstart', xr.hand);
+  xr.emit('selectend', xr.hand);
+  assert.deepEqual(actions, ['playback']);
+  assert.deepEqual(xr.steps, []);
+  assert.deepEqual(xr.notes, []);
+  target = null;
+  xr.emit('selectstart', xr.hand);
+  xr.tick(300);
+  xr.audio.playing = false;
+  xr.tick(320);
+  assert.equal(xr.notes.at(-1)[0], false);
+  xr.emit('selectstart', xr.hand);
+  xr.tick(600);
+  assert.equal(xr.notes.length, 2);
+});
+
+test('WebXR cancels half-initialized sessions and leaves existing playback unchanged', async () => {
+  const audio = new VibeAudioEngine();
+  const xr = { requestSession: async () => { throw new Error('denied'); } };
+  const fail = async () => { throw new Error('WebGL unavailable'); };
+  await assert.rejects(openSession(xr, fail), /denied/);
+  assert.equal(audio.started, false);
+  let ended = 0;
+  xr.requestSession = async () => ({ end() { ended++; } });
+  await audio.useLocalFile(file());
+  const original = audio.mediaEl;
+  await assert.rejects(openSession(xr, fail), /WebGL unavailable/);
+  assert.equal(ended, 1);
+  assert.equal(audio.mediaEl, original);
+  assert.equal(audio.playing, true);
+});
+
+test('WebXR draws controls for both eyes and refreshes the texture only when needed', async t => {
+  const labels = [];
+  const paint = { clearRect() {}, fillRect() {}, fillText(text) { labels.push(text); } };
+  t.mock.method(document, 'createElement', () => ({ getContext: () => paint }));
+  const draws = [], uploads = [], views = [];
+  const gl = new Proxy({
+    getProgramParameter() { return true; },
+    texImage2D() { uploads.push(labels.splice(0)); },
+    viewport(x) { views.push(x); },
+    drawArrays(type, first, count) { draws.push(count); },
+  }, { get(target, prop) { return target[prop] ?? (() => {}); } });
+  const viewer = {};
+  const audio = { playing: false };
+  let ended = false;
+  const session = { visibilityState: 'visible', inputSources: [], async end() { ended = true; } };
+  const controls = createXrControls(gl, session, viewer, audio, () => { audio.playing = !audio.playing; });
+  const layer = { getViewport: eye => ({ x: eye.x, y: 0, width: 128, height: 128 }) };
+  const frame = { getViewerPose(space) {
+    assert.equal(space, viewer);
+    return { views: [0, 128].map(x => ({ x, transform: { inverse: { matrix: [] } } })) };
+  } };
+  controls.draw(frame, layer);
+  controls.draw(frame, layer);
+  assert.deepEqual(draws, [4, 4, 4, 4]);
+  assert.deepEqual(views, [0, 128, 0, 128]);
+  assert.deepEqual(uploads, [['Help', 'Play', 'Exit VR']]);
+  await controls.activate('help');
+  await controls.activate('playback');
+  controls.draw(frame, layer);
+  assert.equal(uploads.length, 2);
+  assert.ok(uploads[1].includes('Particle Chandelier'));
+  assert.ok(uploads[1].includes('Pause'));
+  await controls.activate('playback');
+  assert.equal(audio.playing, false);
+  await controls.activate('exit');
+  assert.equal(ended, true);
 });

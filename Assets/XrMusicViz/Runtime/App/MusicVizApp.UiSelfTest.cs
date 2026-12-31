@@ -74,6 +74,13 @@ namespace XrMusicViz.App
 
             yield return Click("chip");
             Check(_ui.BrowserOpen, "scene chip opens the browser");
+            yield return Click("favorite-0");
+            yield return Click("filter-Favorites");
+            Check(_favorites[0] && _ui.BrowserOpen && _ui.TryScreenPoint("tile-0", out _) &&
+                !_ui.TryScreenPoint("tile-3", out _), "favorite filter shows the bookmarked scene");
+            yield return Click("filter-Recent");
+            Check(_ui.TryScreenPoint("tile-1", out _), "recent scenes include the last auto-advanced scene");
+            yield return Click("filter-All");
             yield return Click("tile-3");
             Check(_visualIndex == 3 && !_ui.BrowserOpen, "browser tile picks scene 3 and closes, now " + _visualIndex);
 
@@ -93,14 +100,16 @@ namespace XrMusicViz.App
             Check(!_arcaneSynth.BeatEnabled, "pause stops the generated beat");
             yield return Click("play");
             Check(_arcaneSynth.BeatEnabled, "play resumes the generated beat");
-            if (!HasArg("-uiHandheld") && Screen.width >= 1180)
-            {
-                float audibleVolume = _state.Volume;
-                yield return Click("mute");
-                Check(_volume == 0f, "mute silences the audio output");
-                yield return Click("mute");
-                Check(Mathf.Approximately(_volume, audibleVolume), "unmute restores the listener's volume");
-            }
+            float audibleVolume = _state.Volume;
+            yield return Click("mute");
+            Check(_volume == 0f, "mute silences the audio output");
+            yield return Click("mute");
+            Check(Mathf.Approximately(_volume, audibleVolume), "unmute restores the listener's volume");
+            AudioFailure("Cannot decode track. Try MP3, WAV or OGG.", true);
+            yield return null;
+            Check(_state.AudioError && _ui.TryScreenPoint("retry-audio", out _), "decoder error exposes retry");
+            yield return Click("use-synth");
+            Check(!_state.AudioError && _source == _arcaneSynth, "Use synth recovers without a picker");
             yield return Click("source");
             yield return Click("source-close");
             Check(!_ui.SheetOpen, "the audio close button returns to the dock");
@@ -120,10 +129,31 @@ namespace XrMusicViz.App
             yield return CheckBeatEditor();
             yield return Click("loop-clear");
             Check(!_arcaneSynth.HasLoop && !_arcaneSynth.LoopRecording, "clear empties the deck");
+            yield return Click("loop-undo");
+            Check(_arcaneSynth.HasLoop, "undo clear restores the take");
+            yield return Click("pad-options");
+            yield return Click("metronome");
+            yield return Click("count-in");
+            Check(_arcaneSynth.Metronome && _arcaneSynth.CountInEnabled, "recording aids switch on independently");
+            yield return Click("save-performance");
+            yield return Click("metronome");
+            yield return Click("load-performance");
+            Check(!_arcaneSynth.Metronome, "load waits for confirmation");
+            yield return Click("load-performance");
+            Check(_arcaneSynth.Metronome && _arcaneSynth.HasLoop, "load restores the saved loop and settings");
+            yield return Click("back-to-pads");
             yield return Press(Key.K);
             Check(!_ui.SheetOpen, "K closes the deck");
             yield return Press(Key.E);
             Check(_ui.StepsOpen, "E opens the beat editor");
+            int scene = _visualIndex;
+            var beat = _arcaneSynth.Pattern;
+            yield return Press(Key.LeftArrow);
+            yield return Press(Key.Space);
+            Check(_visualIndex == scene && _arcaneSynth.Pattern == beat.Toggle(BeatPattern.Bass, 14),
+                "arrows and space edit the grid without changing scenes");
+            yield return Press(Key.Space);
+            Check(beat == _arcaneSynth.Pattern, "a second keyboard press restores the step");
             yield return Press(Key.Escape);
             Check(!_ui.SheetOpen, "Esc closes the beat editor");
             yield return Click("source");
@@ -146,9 +176,14 @@ namespace XrMusicViz.App
             Check(!_ui.SheetOpen, "Esc closes the sheet");
 
             yield return Press(Key.Tab);
-            Check(_ui.BrowserOpen, "Tab opens the browser");
-            yield return Press(Key.Tab);
-            Check(!_ui.BrowserOpen, "Tab closes the browser");
+            Check(!_ui.BrowserOpen && _ui.FocusedControl == "chip", "Tab focuses the scene chip");
+            yield return Press(Key.Enter);
+            Check(_ui.BrowserOpen, "Enter opens the focused gallery");
+            yield return Press(Key.Escape);
+            Check(!_ui.BrowserOpen && _ui.FocusedControl == "chip", "Escape restores the opener");
+            yield return Press(Key.LeftCtrl, Key.F);
+            Check(_ui.BrowserOpen && _ui.FocusedControl == "scene-search", "Ctrl+F focuses scene search");
+            yield return Press(Key.Escape);
 
             int before = _visualIndex;
             yield return Press(Key.RightArrow);
@@ -335,10 +370,10 @@ namespace XrMusicViz.App
             yield return null;
         }
 
-        IEnumerator Press(Key key)
+        IEnumerator Press(params Key[] keys)
         {
             _testKeyboard.MakeCurrent();
-            InputSystem.QueueStateEvent(_testKeyboard, new KeyboardState(key));
+            InputSystem.QueueStateEvent(_testKeyboard, new KeyboardState(keys));
             yield return null;
             yield return null;
             InputSystem.QueueStateEvent(_testKeyboard, new KeyboardState());

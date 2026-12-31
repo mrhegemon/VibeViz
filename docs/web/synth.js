@@ -59,11 +59,13 @@ export class VibeAudioEngine {
 
     this.sourceMode = 'synth'; // 'synth' | 'mic' | 'file' | 'radio'
     this.volume = 0.85;
-    this.beatEnabled = true;
+    this.beatEnabled = false;
     this.grooveIndex = 1; // Synthwave default
     this.scaleIndex = 0;
     this.currentStep = 0;
-    this.stepTimer = 0;
+    this.clockTimer = null;
+    this.queuedSteps = [];
+    this.nextStepTime = 0;
     this.started = false;
 
     // External inputs
@@ -100,6 +102,9 @@ export class VibeAudioEngine {
     this.trebleAvg = 0.1;
     this.lastBeatTime = 0;
     this.beatIntervals = [];
+    this.lastOnset = null;
+    this.onsetAverage = 0.1;
+    this.aboveThreshold = false;
     this.estimatedBpm = 112;
 
     this.features = {
@@ -116,7 +121,7 @@ export class VibeAudioEngine {
       trebleHit: false,
       beatStrength: 0,
       bpm: 112,
-      step: 0,
+      step: -1,
     };
 
     // Callback when step advances
@@ -251,20 +256,129 @@ export class VibeAudioEngine {
   }
 
   setGroove(idx) {
+    const prev = this.grooveIndex;
     this.grooveIndex = ((idx % GROOVES.length) + GROOVES.length) % GROOVES.length;
     if (this.sourceMode === 'synth') {
       this.nowPlaying = `Arcane Synth · ${GROOVES[this.grooveIndex].name}`;
-      this.estimatedBpm = GROOVES[this.grooveIndex].bpm;
+      this.estimatedBpm = this.features.bpm = GROOVES[this.grooveIndex].bpm;
+      if (prev !== this.grooveIndex && this.beatEnabled) this.restartClock();
     }
   }
 
   setScale(idx) {
+    const prev = this.scaleIndex;
     this.scaleIndex = ((idx % SCALES.length) + SCALES.length) % SCALES.length;
+    if (prev !== this.scaleIndex && this.beatEnabled) this.restartClock();
   }
 
   setBeatEnabled(on) {
-    this.beatEnabled = !!on;
     if (on) this.ensureContext();
+    if (this.beatEnabled === !!on) return;
+    this.beatEnabled = !!on;
+    this.restartClock();
+  }
+
+  // The interval only fills a lookahead window. Actual notes start on the
+  // AudioContext timeline, including during slow draws or a switch to XR.
+  restartClock() {
+    clearInterval(this.clockTimer);
+    this.clockTimer = null;
+    const now = this.ctx.currentTime;
+    for (const event of this.queuedSteps) {
+      // Let already sounding notes decay, cancel all unplayed voices together.
+      if (event.time > now) event.output.disconnect();
+    }
+    this.queuedSteps.length = 0;
+    this.currentStep = 0;
+    if (this.features.step !== -1) this.onStep?.(-1);
+    this.features.step = -1;
+    if (!this.beatEnabled) return;
+    this.nextStepTime = now + 0.02;
+    this.scheduleAhead();
+    this.clockTimer = setInterval(() => this.scheduleAhead(), 25);
+    this.clockTimer.unref?.();
+  }
+
+  scheduleAhead() {
+    if (!this.beatEnabled || this.sourceMode !== 'synth') return;
+    const now = this.ctx.currentTime;
+    const groove = GROOVES[this.grooveIndex];
+    const duration = 60 / (groove.bpm * 4);
+    // A throttled tab can miss an entire bar. Skip expired notes instead
+    // of replaying them in a burst or permanently slowing the groove.
+    if (this.nextStepTime < now) {
+      const skipped = Math.ceil((now - this.nextStepTime) / duration);
+      this.nextStepTime += skipped * duration;
+      this.currentStep = (this.currentStep + skipped) % 16;
+    }
+    while (this.nextStepTime <= now + 0.15) {
+      const step = this.currentStep;
+      const bit = 1 << step;
+      const time = this.nextStepTime;
+      const output = this.ctx.createGain();
+      output.connect(this.synthBus);
+      if (groove.kick & bit)  this.playKick(0.92, time, output);
+      if (groove.snare & bit) this.playSnare(0.78, time, output);
+      if (groove.hat & bit)   this.playHat(0.55, time, output);
+      if (groove.bass & bit)  this.playBassStep(step, 0.62, time, output);
+      this.queuedSteps.push({ time, step, output });
+      this.currentStep = (step + 1) % 16;
+      this.nextStepTime += duration;
+    }
+    // LEDs follow audible steps, never the lookahead cursor.
+    const target = now - this.syncDelayMs / 1000;
+    let due;
+    while (this.queuedSteps[0]?.time <= target) due = this.queuedSteps.shift();
+    if (due && target - due.time < duration) {
+      this.features.step = due.step;
+      this.onStep?.(due.step);
+    }
+  }
+
+  resetAnalysis() {
+    this.lastOnset = null;
+    this.onsetAverage = 0.1;
+    this.aboveThreshold = false;
+    this.beatIntervals.length = 0;
+    this.estimatedBpm = this.features.bpm = null;
+    this.lastBeatTime = this.features.pulse = 0;
+    this.bassAvg = this.midAvg = this.trebleAvg = 0.1;
+    this.smoothBands.fill(0);
+    this.bandHistory.length = 0;
+  }
+
+  // Estimate tempo from rising edges in the unscaled input. Calm suppresses
+  // flashes, but it should never suppress measurement or alter the speed.
+  trackTempo(dt) {
+    const now = this.ctx.currentTime * 1000;
+    if (this.lastOnset !== null && now - this.lastOnset > 2400) {
+      this.lastOnset = this.estimatedBpm = null;
+      this.beatIntervals.length = 0;
+    }
+    let energy = 0;
+    for (let b = 0; b < 12; b++) energy += this.bands[b] / 12;
+    this.onsetAverage += (energy - this.onsetAverage) * Math.min(1, dt * 2.5);
+    const high = energy > Math.max(0.18, this.onsetAverage * 1.32);
+    const rising = high && !this.aboveThreshold;
+    this.aboveThreshold = high;
+    if (!rising) return;
+    const interval = now - this.lastOnset;
+    if (this.lastOnset !== null && interval < 280) return;
+    if (this.lastOnset !== null && interval <= 1200) {
+      this.beatIntervals.push(interval);
+      if (this.beatIntervals.length > 8) this.beatIntervals.shift();
+      if (this.beatIntervals.length >= 3) {
+        const sorted = [...this.beatIntervals].sort((a, b) => a - b);
+        let bpm = 60000 / sorted[Math.floor(sorted.length / 2)];
+        while (bpm < 80) bpm *= 2;
+        while (bpm > 160) bpm *= 0.5;
+        this.estimatedBpm = Math.round(bpm);
+      }
+    } else {
+      this.beatIntervals.length = 0;
+      this.estimatedBpm = null;
+    }
+    this.lastOnset = now;
   }
 
   get playing() {
@@ -300,6 +414,7 @@ export class VibeAudioEngine {
     this.ensureContext();
     this.cancelPendingInput();
     this.stopExternalSources();
+    if (this.sourceMode !== 'synth') this.resetAnalysis();
     this.sourceMode = 'synth';
     this.setGroove(this.grooveIndex);
     this.setBeatEnabled(true);
@@ -324,7 +439,8 @@ export class VibeAudioEngine {
       this.micStream = stream;
       this.micNode = node;
       this.sourceMode = 'mic';
-      this.beatEnabled = false;
+      this.setBeatEnabled(false);
+      this.resetAnalysis();
       this.nowPlaying = 'Microphone';
       for (const track of stream.getTracks()) {
         track.onended = () => {
@@ -403,7 +519,8 @@ export class VibeAudioEngine {
       this.mediaEl = el;
       this.radioCorsFallback = !node;
       if (!node) el.volume = this.volume;
-      this.beatEnabled = false;
+      this.setBeatEnabled(false);
+      this.resetAnalysis();
       this.sourceMode = mode;
       this.nowPlaying = local ? title : `Radio · ${title}`;
       el.onplay = el.onpause = el.onended = el.onerror = () => this.onPlaybackChange?.();
@@ -444,7 +561,7 @@ export class VibeAudioEngine {
   }
 
   // --- Procedural Synth Voices ---
-  playKick(vel = 0.9, time = null) {
+  playKick(vel = 0.9, time = null, output = null) {
     this.ensureContext();
     const t = time ?? this.ctx.currentTime;
     const osc = this.ctx.createOscillator();
@@ -456,12 +573,12 @@ export class VibeAudioEngine {
     gain.gain.linearRampToValueAtTime(0.85 * vel, t + 0.004);
     gain.gain.exponentialRampToValueAtTime(0.0001, t + 0.34);
     osc.connect(gain);
-    gain.connect(this.synthBus);
+    gain.connect(output ?? this.synthBus);
     osc.start(t);
     osc.stop(t + 0.36);
   }
 
-  playSnare(vel = 0.85, time = null) {
+  playSnare(vel = 0.85, time = null, output = null) {
     this.ensureContext();
     const t = time ?? this.ctx.currentTime;
     // Noise snap
@@ -476,7 +593,7 @@ export class VibeAudioEngine {
     ng.gain.exponentialRampToValueAtTime(0.0001, t + 0.19);
     src.connect(bp);
     bp.connect(ng);
-    ng.connect(this.synthBus);
+    ng.connect(output ?? this.synthBus);
     src.start(t);
     src.stop(t + 0.21);
 
@@ -489,12 +606,12 @@ export class VibeAudioEngine {
     og.gain.setValueAtTime(0.32 * vel, t);
     og.gain.exponentialRampToValueAtTime(0.0001, t + 0.12);
     osc.connect(og);
-    og.connect(this.synthBus);
+    og.connect(output ?? this.synthBus);
     osc.start(t);
     osc.stop(t + 0.13);
   }
 
-  playHat(vel = 0.7, time = null) {
+  playHat(vel = 0.7, time = null, output = null) {
     this.ensureContext();
     const t = time ?? this.ctx.currentTime;
     const src = this.ctx.createBufferSource();
@@ -507,7 +624,7 @@ export class VibeAudioEngine {
     g.gain.exponentialRampToValueAtTime(0.0001, t + 0.065);
     src.connect(hp);
     hp.connect(g);
-    g.connect(this.synthBus);
+    g.connect(output ?? this.synthBus);
     src.start(t);
     src.stop(t + 0.075);
   }
@@ -534,7 +651,7 @@ export class VibeAudioEngine {
     }
   }
 
-  playBassStep(step, vel = 0.55, time = null) {
+  playBassStep(step, vel = 0.55, time = null, output = null) {
     this.ensureContext();
     const t = time ?? this.ctx.currentTime;
     const scale = SCALES[this.scaleIndex].notes;
@@ -556,7 +673,7 @@ export class VibeAudioEngine {
     g.gain.exponentialRampToValueAtTime(0.0001, t + 0.20);
     osc.connect(lp);
     lp.connect(g);
-    g.connect(this.synthBus);
+    g.connect(output ?? this.synthBus);
     osc.start(t);
     osc.stop(t + 0.22);
   }
@@ -623,24 +740,7 @@ export class VibeAudioEngine {
   }
 
   tick(dt, feelGain = 1.0, calmMode = false) {
-    // 1. Step 16-step beat generator when active
-    if (this.started && this.beatEnabled && this.sourceMode === 'synth') {
-      const groove = GROOVES[this.grooveIndex];
-      const stepDur = 60 / (groove.bpm * 4);
-      this.stepTimer += dt;
-      if (this.stepTimer >= stepDur) {
-        this.stepTimer -= stepDur;
-        const bit = 1 << this.currentStep;
-        if (groove.kick & bit)  this.playKick(0.92);
-        if (groove.snare & bit) this.playSnare(0.78);
-        if (groove.hat & bit)   this.playHat(0.55);
-        if (groove.bass & bit)  this.playBassStep(this.currentStep, 0.62);
-        if (this.onStep) this.onStep(this.currentStep);
-        this.currentStep = (this.currentStep + 1) % 16;
-      }
-    }
-
-    // 2. Analyze live FFT or synthesize fallback motion before first user gesture
+    // Analyze live FFT or synthesize fallback motion before first user gesture
     const hasAudio = this.started && this.analyser && !(this.radioCorsFallback && this.playing);
     if (hasAudio) {
       this.analyser.getByteFrequencyData(this.freqRaw);
@@ -670,7 +770,7 @@ export class VibeAudioEngine {
     } else {
       // Gentle living breathing demo spectrum before first click or on CORS-restricted radio
       const now = performance.now() * 0.001;
-      const pulse = Math.pow(0.5 + 0.5 * Math.sin(now * Math.PI * (this.estimatedBpm / 30)), 3);
+      const pulse = Math.pow(0.5 + 0.5 * Math.sin(now * Math.PI * ((this.estimatedBpm ?? 112) / 30)), 3);
       for (let b = 0; b < 48; b++) {
         const u = b / 47;
         const wave = 0.5 + 0.5 * Math.sin(now * (2.4 + u * 5.0) - b * 0.35);
@@ -682,16 +782,24 @@ export class VibeAudioEngine {
       }
     }
 
+    if (hasAudio && this.sourceMode !== 'synth' && this.playing) this.trackTempo(dt);
+
     // Optional speaker sync delay buffer (0..300 ms)
     let activeBands = this.bands;
     if (this.syncDelayMs > 4) {
-      const snap = new Float32Array(this.bands);
-      this.bandHistory.push({ t: performance.now(), b: snap });
-      const targetTime = performance.now() - this.syncDelayMs;
+      const now = performance.now();
+      const targetTime = now - this.syncDelayMs;
+      let snap;
       while (this.bandHistory.length > 1 && this.bandHistory[1].t <= targetTime) {
-        this.bandHistory.shift();
+        snap = this.bandHistory.shift();
       }
+      snap ??= { b: new Float32Array(48), wave: new Float32Array(128) };
+      snap.t = now;
+      snap.b.set(this.bands);
+      snap.wave.set(this.waveform);
+      this.bandHistory.push(snap);
       activeBands = this.bandHistory[0].b;
+      this.waveform.set(this.bandHistory[0].wave);
     } else if (this.bandHistory.length > 0) {
       this.bandHistory.length = 0;
     }
@@ -722,32 +830,20 @@ export class VibeAudioEngine {
     const midHit = !calmMode && mid > this.midAvg * 1.38 && mid > 0.20;
     const trebleHit = !calmMode && treble > this.trebleAvg * 1.42 && treble > 0.16;
 
-    if (bassHit) {
-      const interval = nowMs - this.lastBeatTime;
-      this.lastBeatTime = nowMs;
-      if (interval > 280 && interval < 1200) {
-        this.beatIntervals.push(interval);
-        if (this.beatIntervals.length > 8) this.beatIntervals.shift();
-        const avgMs = this.beatIntervals.reduce((a, b) => a + b, 0) / this.beatIntervals.length;
-        let bpm = 60000 / avgMs;
-        while (bpm < 80) bpm *= 2;
-        while (bpm > 160) bpm *= 0.5;
-        this.estimatedBpm = Math.round(bpm);
-      }
-    }
+    if (bassHit) this.lastBeatTime = nowMs;
 
     this.features.bass = bass;
     this.features.mid = mid;
     this.features.treble = treble;
     this.features.loudness = loudness;
-    this.features.pulse = bassHit ? 1 : Math.max(0, this.features.pulse - dt * 3.8);
+    this.features.pulse = calmMode ? 0 : bassHit ? 1 : Math.max(0, this.features.pulse - dt * 3.8);
     this.features.beat = bassHit;
     this.features.bassHit = bassHit;
     this.features.midHit = midHit;
     this.features.trebleHit = trebleHit;
     this.features.beatStrength = bassHit ? Math.min(1, (bass - this.bassAvg) * 3.0) : 0;
     this.features.bpm = this.sourceMode === 'synth' && this.beatEnabled ? GROOVES[this.grooveIndex].bpm : this.estimatedBpm;
-    this.features.step = this.currentStep;
+
 
     return this.features;
   }

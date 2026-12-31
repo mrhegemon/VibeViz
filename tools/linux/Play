@@ -1,0 +1,7 @@
+#!/bin/sh
+# The Unity text renderer intermittently loses glyphs with large job pools
+# on the 128-thread Linux test host. Limit Unity jobs and software Mesa workers.
+set -eu
+cd "$(dirname "$0")"
+export LP_NUM_THREADS="${LP_NUM_THREADS:-4}"
+exec ./XRMusicViz -force-glcore -force-gfx-st -job-worker-count 4 "$@"

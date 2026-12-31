@@ -2,6 +2,7 @@ using NUnit.Framework;
 using UnityEngine;
 using XrMusicViz.App.Hands;
 using XrMusicViz.Core;
+using Icon = XrMusicViz.App.Ui.UiIcon.Kind;
 using Action = XrMusicViz.App.Hands.WorldSpaceHud.Action;
 using Tip = XrMusicViz.App.Hands.HandsPointer.TipState;
 
@@ -51,7 +52,7 @@ namespace XrMusicViz.Tests
             int tested = 0;
             foreach (Action action in System.Enum.GetValues(typeof(Action)))
             {
-                if (action == Action.None) continue;
+                if (action == Action.None || action == Action.MenuCell) continue;
                 Assert.That(_panel.TickPoke(default, Point(action, -0.03f), Dt), Is.EqualTo(Action.None));
                 Assert.That(_panel.TickPoke(default, Point(action), Dt), Is.EqualTo(action));
                 tested++;
@@ -65,6 +66,68 @@ namespace XrMusicViz.Tests
                 icons++;
             }
             Assert.That(icons, Is.EqualTo(tested));
+        }
+
+        [Test]
+        public void MenuReusesGridAndNeverFiresTheUnderlyingHomeControls()
+        {
+            _panel.BeginPage("Scenes");
+            for (int i = 0; i < 12; i++)
+            {
+                _panel.SetCell(i, Icon.Grid, "Step", "On", "Toggle", true);
+                var tip = new Tip { Tracked = true, IsHand = true, Position = _panel.CellPosition(i) };
+                var front = tip;
+                front.Position -= _panel.Root.forward * .03f;
+                Assert.AreEqual(Action.None, _panel.TickPoke(front, default, Dt));
+                Assert.AreEqual(Action.MenuCell, _panel.TickPoke(tip, default, Dt));
+                Assert.AreEqual(i, _panel.MenuSlot);
+            }
+
+            _panel.BeginPage("Favorites");
+            _panel.SetCell(0, Icon.Bookmark, "Favorite", "This scene", "Save it");
+            var empty = new Tip { Tracked = true, IsHand = true, Position = _panel.CellPosition(10) };
+            _panel.TickPoke(Point(Action.ToggleHide, -.02f), default, Dt);
+            Assert.AreEqual(Action.None, _panel.TickPoke(empty, default, Dt));
+            _panel.ClosePage();
+            Assert.AreEqual(Action.None, _panel.TickPoke(empty, default, Dt));
+            _panel.TickPoke(Point(Action.ToggleHide, -.02f), default, Dt);
+            Assert.AreEqual(Action.ToggleHide, _panel.TickPoke(empty, default, Dt));
+        }
+
+        [Test]
+        public void GalleryHoldsItsTitleWhenSceneChangesAndFeedbackClearsExplain()
+        {
+            string scene = VisualCatalogContract.Entries[0].DisplayName;
+            _panel.BeginPage("Favorites");
+            _panel.SetCell(0, Icon.Check, scene, "", scene, true, scene);
+            _panel.SetStatus(1, 60, "Arcane Synth", scene, "Ocean", "Stars", false, 124, "Normal");
+            var title = _panel.Root.Find("Title").GetComponent<TextMesh>();
+            Assert.AreEqual("Favorites", title.text);
+            _panel.SetStatusStrip("72 FPS");
+            var strip = _panel.Root.Find("Feedback");
+            float y = strip.localPosition.y;
+            _panel.ToggleExplanation();
+            Assert.That(strip.localPosition.y, Is.GreaterThan(y + .10f));
+            _panel.SetStatusStrip("");
+            Assert.IsFalse(strip.gameObject.activeSelf);
+            _panel.ClosePage();
+            StringAssert.Contains("SCENE 01", title.text);
+        }
+
+        [Test]
+        public void SizeAndPlacementApplyAtNextHeadPoseAndKeepPokeAligned()
+        {
+            var camera = _host.AddComponent<Camera>();
+            camera.transform.position = Vector3.up * 1.6f;
+            _panel.SetPlacement(.56f, .21f, 16f, 1.2f);
+            _panel.FollowHead(camera, null, Dt);
+            _panel.TickPoke(default, default, Dt);
+            Assert.That(_panel.Root.position.z, Is.EqualTo(.56f).Within(.001f));
+            Assert.That(_panel.Root.position.y, Is.EqualTo(1.39f).Within(.001f));
+            Assert.That(_panel.Root.eulerAngles.x, Is.EqualTo(16f).Within(.001f));
+            Assert.That(_panel.Root.localScale.x, Is.EqualTo(1.2f).Within(.001f));
+            _panel.TickPoke(default, Point(Action.OpenSetup, -.03f), Dt);
+            Assert.AreEqual(Action.OpenSetup, _panel.TickPoke(default, Point(Action.OpenSetup), Dt));
         }
 
         [Test]
@@ -93,6 +156,47 @@ namespace XrMusicViz.Tests
             Assert.That(description.gameObject.activeInHierarchy, Is.False);
             _panel.TickPoke(Point(Action.PreviousVisual, -0.02f), default, Dt);
             Assert.That(_panel.TickPoke(Point(Action.PreviousVisual), default, Dt), Is.EqualTo(Action.PreviousVisual));
+        }
+
+        [Test]
+        public void FirstRunNoticeYieldsToExplainAndGestureHintsAndResumesWhenIdle()
+        {
+            var hint = _panel.Root.Find("Hint").GetComponent<TextMesh>();
+            const string notice = "To reduce flashing, tap Feel until it reads Calm.";
+            _panel.ShowNotice(notice, 2f * Dt);
+            _panel.TickPoke(default, default, Dt);
+            Assert.That(hint.text, Is.EqualTo(notice));
+
+            var ray = Aim(Action.ToggleExplain);
+            _panel.TickPoke(default, ray, Dt);
+            Assert.That(hint.text, Is.EqualTo("Explain this scene"));
+            _panel.ToggleExplanation();
+            _panel.TickPoke(default, ray, Dt);
+            Assert.That(hint.text, Is.EqualTo("Close scene explanation"));
+
+            _panel.SetGestureHint("Release for next scene");
+            _panel.TickPoke(default, default, Dt);
+            Assert.That(hint.text, Is.EqualTo("Release for next scene"));
+            _panel.SetGestureHint(string.Empty);
+            _panel.TickPoke(default, default, Dt);
+            Assert.That(hint.text, Is.EqualTo(notice));
+            _panel.TickPoke(default, default, Dt);
+            Assert.That(hint.text, Is.EqualTo("Raise your hands or wake a controller"));
+        }
+
+        [Test]
+        public void TouchOnlyControllerCannotHideItsOnlyControlsWithoutARecoveryMethod()
+        {
+            var tip = Point(Action.ToggleHide);
+            tip.IsHand = false;
+            tip.PokeOnly = true;
+            var front = tip;
+            front.Position -= .025f * _panel.Root.forward;
+            _panel.TickPoke(front, default, Dt);
+            Assert.AreEqual(Action.None, _panel.TickPoke(tip, default, Dt));
+            _panel.TickPoke(front, default, Dt);
+            tip.HasMenu = true;
+            Assert.AreEqual(Action.ToggleHide, _panel.TickPoke(tip, default, Dt));
         }
 
         [Test]

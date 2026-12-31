@@ -153,6 +153,10 @@
 }
 
 .xr-root.xr-touch .xr-tile {
+    height: 100%;
+}
+
+.xr-root.xr-touch .xr-tile-shell {
     height: 134px;
 }
 
@@ -276,8 +280,20 @@
 
 .xr-root .xr-mute {
     background-color: transparent;
-    min-width: 34px;
-    margin: 0;
+    flex-direction: column;
+    width: 44px;
+}
+
+.xr-root .xr-mute-label {
+    margin: 1px 0 0;
+    padding: 0;
+    font-size: 11px;
+    -unity-font-style: normal;
+}
+
+.xr-root .xr-muted .xr-mute {
+    background-color: rgb(94, 55, 43);
+    color: rgb(255, 223, 182);
 }
 
 .xr-root .xr-live .xr-mute,
@@ -306,6 +322,19 @@
     width: 78px;
     height: 42px;
     margin: 0 12px 0 2px;
+}
+
+.xr-root .xr-volume.xr-level {
+    width: auto;
+    flex-grow: 1;
+    min-width: 64px;
+    margin: 0 14px;
+}
+
+.xr-root .xr-value {
+    flex-grow: 1;
+    -unity-text-align: middle-center;
+    -unity-font-style: bold;
 }
 
 .xr-root .xr-volume .unity-base-slider__tracker {
@@ -374,6 +403,12 @@
     width: 388px;
     max-width: 96%;
     max-height: 480px;
+}
+
+.xr-root.xr-split .xr-help {
+    align-self: flex-end;
+    width: 40%;
+    max-width: 388px;
 }
 
 .xr-root .xr-heading {
@@ -487,6 +522,15 @@
     flex-basis: 0;
 }
 
+.xr-root .xr-pad-panel {
+    flex-shrink: 0;
+}
+
+.xr-root .xr-pad-panel .xr-sub {
+    white-space: normal;
+    margin-bottom: 4px;
+}
+
 .xr-root .xr-loop-beat {
     height: 5px;
     margin: 1px 2px 9px;
@@ -558,6 +602,7 @@
 .xr-root.xr-short .xr-deck .xr-header { margin-bottom: 0; }
 .xr-root.xr-short .xr-wide-steps .xr-step-tools { flex-direction: row; }
 .xr-root.xr-short .xr-wide-steps .xr-step-tools .xr-row { flex-grow: 1; }
+.xr-root .xr-step-tools .xr-pad-key { white-space: normal; }
 
 /* Beat editor. A column follows the audio clock while the player keeps the selected page. */
 .xr-root .xr-beat-status {
@@ -694,14 +739,59 @@
     justify-content: center;
 }
 
-.xr-root .xr-tile {
-    flex-direction: column;
+.xr-root .xr-tile-shell {
     width: 170px;
     height: 134px;
     margin: 4px;
+}
+
+.xr-root .xr-tile {
+    flex-direction: column;
+    width: 100%;
+    height: 100%;
+    margin: 0;
     padding: 5px;
     align-items: center;
     justify-content: flex-start;
+}
+
+.xr-root .xr-bookmark {
+    position: absolute;
+    left: 8px;
+    top: 8px;
+    margin: 0;
+    background-color: rgba(9, 15, 27, 0.92);
+}
+
+.xr-root .xr-bookmark:hover,
+.xr-root .xr-bookmark.xr-selected {
+    background-color: rgb(143, 240, 220);
+    color: rgb(9, 28, 34);
+}
+
+.xr-root .xr-search {
+    flex-grow: 1;
+    flex-basis: 0;
+    min-width: 70px;
+    margin: 2px;
+    height: 44px;
+    font-size: 15px;
+    border-radius: 9px;
+}
+
+.xr-root .xr-search .unity-base-text-field__input {
+    color: rgb(239, 246, 255);
+    background-color: rgb(28, 38, 58);
+    padding: 0 10px;
+    border-radius: 8px;
+    -unity-text-align: middle-left;
+}
+
+.xr-root .xr-empty {
+    -unity-text-align: middle-center;
+    white-space: normal;
+    margin: 12px 4px;
+    color: rgb(187, 211, 234);
 }
 
 .xr-root .xr-tile-art {
@@ -746,9 +836,8 @@
 
 .xr-root.xr-compact .xr-dock .xr-caption,
 .xr-root.xr-compact .xr-dock .xr-volume,
-.xr-root.xr-compact .xr-now .xr-expand,
-.xr-root .xr-playlist .xr-volume,
-.xr-root .xr-playlist .xr-mute {
+.xr-root.xr-compact .xr-now .xr-meters,
+.xr-root .xr-playlist .xr-volume {
     display: none;
 }
 
@@ -815,12 +904,26 @@
     min-width: 44px;
 }
 
-.xr-root.xr-stacked .xr-dock .xr-mute,
-.xr-root.xr-narrow .xr-now .xr-meters,
+.xr-root.xr-narrow .xr-now .xr-icon,
 .xr-root.xr-narrow .xr-chip-thumb,
 .xr-root.xr-stacked .xr-playlist .xr-track-step,
 .xr-root.xr-small .xr-now .xr-chip-text {
     display: none;
+}
+
+.xr-root.xr-narrow .xr-now {
+    padding: 0 3px;
+    margin: 2px;
+}
+
+.xr-root.xr-narrow .xr-now .xr-icon.xr-expand {
+    display: flex;
+    width: 12px;
+    margin-left: 3px;
+}
+
+.xr-root.xr-narrow .xr-segment {
+    padding: 0 7px;
 }
 
 .xr-root.xr-small .xr-now .xr-short-source {
@@ -852,7 +955,7 @@
     margin-bottom: 4px;
 }
 
-.xr-root.xr-narrow .xr-tile {
+.xr-root.xr-narrow .xr-tile-shell {
     width: 46%;
     height: 126px;
 }
@@ -908,6 +1011,15 @@
     color: rgb(255, 214, 140);
 }
 
+.xr-root .xr-room {
+    margin-top: 6px;
+    padding: 5px 12px;
+    max-width: 94%;
+    white-space: normal;
+    -unity-text-align: middle-center;
+    color: rgb(199, 235, 229);
+}
+
 .xr-root .xr-hover-tip {
     padding: 7px 14px;
     color: rgb(201, 241, 239);
@@ -927,4 +1039,14 @@
     bottom: 12px;
     padding: 0 14px;
     background-color: rgba(9, 12, 22, 0.8);
+}
+
+/* Use a separate outline from both the selected scene and white playback cursor. */
+.xr-root .xr-btn.xr-key-focus,
+.xr-root .xr-step.xr-key-focus,
+.xr-root .xr-volume.xr-key-focus,
+.xr-root .xr-search.xr-key-focus {
+    border-width: 3px;
+    border-color: rgb(255, 216, 91);
+    transition-duration: 0ms;
 }

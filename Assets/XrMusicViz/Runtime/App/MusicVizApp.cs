@@ -3,7 +3,7 @@ using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.InputSystem;
-using UnityEngine.XR;
+using XrUsages = UnityEngine.XR.CommonUsages;
 #if UNITY_ANDROID && !UNITY_EDITOR
 using UnityEngine.XR.ARFoundation;
 #endif
@@ -19,7 +19,7 @@ namespace XrMusicViz.App
     /// <summary>
     /// Scene entry point. Owns the audio sources, the analyzer, the visuals and the look (palette and background).
     /// Placement and pointer handling are in MusicVizApp.View.cs, the on-screen controls in MusicVizApp.Controls.cs.
-    /// Keys: ← → (or V and comma) visual, Tab browse, A auto-advance, space play/pause, S source, P palette,
+    /// Keys: ← → (or V and comma) visual, Ctrl+F browse, A auto-advance, space play/pause, S source, P palette,
     /// B backdrop, [ ] feel, R recentre, G pin, T passthrough, H hide controls, Esc close.
     /// Headset: poke or pinch the world-space HUD; pinch-grab or two-hand scale the stage; controllers A/B/X/Y.
     /// </summary>
@@ -40,10 +40,12 @@ namespace XrMusicViz.App
         readonly List<IAudioInput> _sources = new List<IAudioInput>();
         readonly BackgroundController _background = new BackgroundController();
         readonly VrRoomCue _vrRoom = new VrRoomCue();
-        readonly XrButton _rightPrimary = new XrButton(XRNode.RightHand, secondary: false);
-        readonly XrButton _rightSecondary = new XrButton(XRNode.RightHand, secondary: true);
-        readonly XrButton _leftPrimary = new XrButton(XRNode.LeftHand, secondary: false);
-        readonly XrButton _leftSecondary = new XrButton(XRNode.LeftHand, secondary: true);
+        readonly XrButton _rightPrimary = new XrButton(XrUsages.primaryButton);
+        readonly XrButton _rightSecondary = new XrButton(XrUsages.secondaryButton);
+        readonly XrButton _leftPrimary = new XrButton(XrUsages.primaryButton);
+        readonly XrButton _leftSecondary = new XrButton(XrUsages.secondaryButton);
+        readonly XrButton _leftMenu = new XrButton(XrUsages.menuButton);
+        readonly XrButton _rightMenu = new XrButton(XrUsages.menuButton);
         PassthroughBootstrap _passthrough;
         Palette[] _palettes;
         VisualBase[] _visuals;
@@ -74,12 +76,11 @@ namespace XrMusicViz.App
         readonly HandsPointer _handsPointer = new HandsPointer();
         readonly ControllerHaptics _leftHaptics = new ControllerHaptics();
         readonly ControllerHaptics _rightHaptics = new ControllerHaptics();
-        bool _paused;
+        bool _paused, _focusLost, _inputSuspended;
         readonly WorldSpaceHud _worldHud = new WorldSpaceHud();
         readonly ChandelierManipulator _chandelier = new ChandelierManipulator();
         readonly ArcaneHandsVisual _arcaneMagic = new ArcaneHandsVisual();
         readonly ArcanePadRig _padRig = new ArcanePadRig();
-        bool _menuWasPressed;
         bool _hudStatusDirty = true;
         float _hudRefreshTimer;
         PalmSummon _summon;
@@ -115,7 +116,12 @@ namespace XrMusicViz.App
             if (_xrMode == XrMode.Augmented)
             {
                 yield return ARSession.CheckAvailability();
-                if (ARSession.state == ARSessionState.Unsupported) _xrMode = XrMode.Flat;
+                if (ARSession.state == ARSessionState.Unsupported)
+                {
+                    _xrMode = XrMode.Flat;
+                    _cameraNotice = "AR unavailable · using touch view";
+                    _cameraNoticeUntil = Time.unscaledTime + 12f;
+                }
             }
 #endif
             _surface = ToSurface(_xrMode);
@@ -175,7 +181,8 @@ namespace XrMusicViz.App
             // Loopback is first-class in the [S] cycle when the platform can attempt it (iOS stays hidden).
             _loopback = new LoopbackInput();
             if (_loopback.IsAvailable) _sources.Add(_loopback);
-            if (_xrMode == XrMode.Augmented || (_xrMode == XrMode.Immersive && defaultPassthroughInImmersive))
+            if (_xrMode == XrMode.Augmented || (_xrMode == XrMode.Immersive && defaultPassthroughInImmersive
+                && _backgroundModes.Contains(BackgroundController.BackgroundMode.Passthrough)))
             {
                 _background.SetMode(BackgroundController.BackgroundMode.Passthrough);
                 _passthrough?.SetPassthroughEnabled(true);
@@ -191,6 +198,7 @@ namespace XrMusicViz.App
             }
 
             int startVisual = VisualCatalogContract.PhosphorChandelier;
+            RestorePreferences();
             RestoreChoices(ref startVisual);
 
 #if UNITY_EDITOR || DEVELOPMENT_BUILD
@@ -226,6 +234,7 @@ namespace XrMusicViz.App
             _worldHud.SetVisible(_surface == DevicePresentation.Surface.Immersive);   // screens use the on-screen controls
             _arcaneMagic.Attach(transform);
             _padRig.Attach(transform, _context.BarMaterial);
+            InitHeadset();
             _chandelier.Bind(_stage);
             MarkDirty();
             #endregion
@@ -239,7 +248,9 @@ namespace XrMusicViz.App
             if (_surface == DevicePresentation.Surface.Immersive
                 && !UnityEngine.Android.Permission.HasUserAuthorizedPermission("android.permission.HAND_TRACKING"))
             {
-                UnityEngine.Android.Permission.RequestUserPermission("android.permission.HAND_TRACKING");
+                var callbacks = new UnityEngine.Android.PermissionCallbacks();
+                callbacks.PermissionDenied += _ => _worldHud.ShowNotice("Hands off · Use a controller or enable tracking in Settings", 10f);
+                UnityEngine.Android.Permission.RequestUserPermission("android.permission.HAND_TRACKING", callbacks);
             }
 #endif
             if (_surface == DevicePresentation.Surface.Immersive && UserSettings.GetInt("flashNotice", 0) == 0)
@@ -286,7 +297,9 @@ namespace XrMusicViz.App
             if (!_ready || _promoReelActive) return;
 
             float dt = Mathf.Clamp(Time.unscaledDeltaTime, 1f / 240f, 0.1f);
-            HandleInput(dt);
+            bool interactive = UpdateInputFocus(SessionFocused());
+            TickPreferences(dt);
+            if (interactive) HandleInput(dt);
 
             if (_pendingAudio != null && MicrophoneInput.PermissionGranted)
             {
@@ -313,17 +326,27 @@ namespace XrMusicViz.App
                 _placementTimer = 0f;
             }
 
-            if (_surface == DevicePresentation.Surface.Immersive || _worldHud.Visible) TickHandsUx(head, dt);
-            PushCreatureHands();
+            if (interactive)
+            {
+                if (_surface == DevicePresentation.Surface.Immersive || _worldHud.Visible) TickHandsUx(head, dt);
+                PushCreatureHands();
+            }
             #endregion
 
             if (_source != null && _source.SampleRate != _analyzer.SampleRate)
             {
                 _analyzer.SetSampleRate(_source.SampleRate);
+                _delay?.Reset();
             }
 
             bool ready = _source != null && _source.ReadLatest(_window);
             if (!ready) Array.Clear(_window, 0, _window.Length);
+            _displayStep = _arcaneSynth.PlayingStep;
+            if (_syncDelayMs > 0)
+            {
+                _delay ??= new VisualDelay(_window.Length);
+                _displayStep = _delay.Process(_window, _displayStep, Time.unscaledTimeAsDouble, _syncDelayMs);
+            }
 
             _analyzer.Process(_window, dt);
             _tempo.Tick(_analyzer.Features.Beat, dt);
@@ -331,13 +354,13 @@ namespace XrMusicViz.App
             _background.Tick(_analyzer.Features.Loudness, _analyzer.Features.Pulse, dt);
             _vrRoom.Tick(_analyzer.Features.BassHit, dt);
             if (_visual != null) _visual.Tick(_analyzer.Features, _palettes[_paletteIndex], dt);
-            if (_surface == DevicePresentation.Surface.Immersive && Application.isFocused && !_paused && _feelIndex != 0)
+            if (interactive && _surface == DevicePresentation.Surface.Immersive && Application.isFocused && _feelIndex != 0)
             {
                 _leftHaptics.Tick(_handsPointer.Left, _padRig.Visible, _padRig.LeftStrikeVelocity, _analyzer.Features, dt);
                 _rightHaptics.Tick(_handsPointer.Right, _padRig.Visible, _padRig.RightStrikeVelocity, _analyzer.Features, dt);
             }
             else StopHaptics();
-            TickAutoCycle(dt);
+            if (interactive) TickAutoCycle(dt);
         }
 
         // After Update, so the camera and the controls show this frame's changes.
@@ -349,11 +372,55 @@ namespace XrMusicViz.App
             SyncUi(dt);
         }
 
-        void OnDisable() => StopHaptics();
+        bool SessionFocused()
+        {
+#if UNITY_ANDROID && !UNITY_EDITOR
+            // An OpenXR system overlay can take input without pausing the Android activity.
+            if (_surface == DevicePresentation.Surface.Immersive)
+                return UnityEngine.XR.OpenXR.OpenXRUtility.IsSessionFocused;
+#endif
+            return true;
+        }
+
+        bool UpdateInputFocus(bool sessionFocused)
+        {
+            if (_paused || (_surface == DevicePresentation.Surface.Immersive && (_focusLost || !sessionFocused)))
+            {
+                InterruptInput();
+                return false;
+            }
+            _inputSuspended = false;
+            return true;
+        }
+
+        void OnDisable() => InterruptInput();
 
         void OnApplicationFocus(bool focused)
         {
-            if (!focused) StopHaptics();
+            _focusLost = !focused;
+            if (!focused && _surface == DevicePresentation.Surface.Immersive) InterruptInput();
+        }
+
+        void InterruptInput()
+        {
+            if (!_ready || _inputSuspended) return;
+            _inputSuspended = true;
+            StopHaptics();
+            _ui?.ReleaseHarp();
+            _arcaneSynth.EndLiveInput();
+            _handsPointer.Interrupt();
+            _leftPinch = _rightPinch = default;
+            _air = default;
+            _summon.Tick(default, false, 0f);
+            _rightSummon.Tick(default, false, 0f);
+            _delay?.Reset();
+            ResetStatistics();
+            _sceneStick = _feelStick = default;
+            _leftBusy = _rightBusy = false;
+            _chandelier.Tick(default, default, 0f);
+            _visual?.SetHandPoints(default, default);
+            _worldHud.ResetInput();
+            _padRig.ResetInput();
         }
 
         void StopHaptics()
@@ -374,7 +441,7 @@ namespace XrMusicViz.App
         void HandleInput(float dt)
         {
             Keyboard keyboard = Keyboard.current;
-            if (keyboard != null)
+            if (keyboard != null && (_ui == null || !_ui.HandleKeyboard(keyboard)))
             {
                 if (keyboard.sKey.wasPressedThisFrame) CycleSource();
                 if (keyboard.vKey.wasPressedThisFrame || keyboard.rightArrowKey.wasPressedThisFrame) ChooseVisual(_visualIndex + 1);
@@ -418,7 +485,6 @@ namespace XrMusicViz.App
                 if (keyboard.digit8Key.wasPressedThisFrame) TriggerDesktopPad(7);
                 if (_ui != null)
                 {
-                    if (keyboard.tabKey.wasPressedThisFrame) _ui.ToggleBrowser();
                     if (keyboard.eKey.wasPressedThisFrame)
                     {
                         if (!_ui.StepsOpen) EnsureArcaneSynthSource();
@@ -431,16 +497,17 @@ namespace XrMusicViz.App
             }
 
             TickPointers(dt);
+        }
 
-            // Quest controllers (OpenXR): right A = next source, right B = next visual,
-            // left X = next palette, left Y = background. Hands poke HUD is preferred when tracked.
-            if (_rightPrimary.WasPressedThisFrame()) CycleSource();
-            if (_rightSecondary.WasPressedThisFrame()) ChooseVisual(_visualIndex + 1);
-            if (_leftPrimary.WasPressedThisFrame()) CyclePalette();
-            if (_leftSecondary.WasPressedThisFrame()) ToggleBackground();
+        void ControllerButtons(in HandsPointer.TipState left, in HandsPointer.TipState right)
+        {
+            if (_rightPrimary.WasPressedThisFrame(right)) CycleSource();
+            if (_rightSecondary.WasPressedThisFrame(right)) ChooseVisual(_visualIndex + 1);
+            if (_leftPrimary.WasPressedThisFrame(left)) CyclePalette();
+            if (_leftSecondary.WasPressedThisFrame(left)) ToggleBackground();
 
-            #region Hands UX
-            if (ChandelierManipulator.MenuWasPressedThisFrame(ref _menuWasPressed))
+            bool leftMenu = _leftMenu.WasPressedThisFrame(left);
+            if (_rightMenu.WasPressedThisFrame(right) || leftMenu)
             {
                 if (_worldHud.UserHidden)
                 {
@@ -449,7 +516,6 @@ namespace XrMusicViz.App
                 }
                 else PlaceStage();
             }
-            #endregion
         }
 
         #region Hands UX
@@ -560,10 +626,12 @@ namespace XrMusicViz.App
 #endif
             ref readonly var left = ref _handsPointer.Left;
             ref readonly var right = ref _handsPointer.Right;
+            if (!_promoReelActive) ControllerButtons(left, right);
+            if (HeadsetMenuOpen && !_worldHud.Visible) ShowHeadsetPage(HeadsetPage.Home);
 
             // A previously captured hand stays with its target through the release frame.
             WorldSpaceHud.Action action = _worldHud.TickPoke(left, right, dt,
-                _leftPinch.BlockPanel, _rightPinch.BlockPanel);
+                left.PalmOnly || _leftPinch.BlockPanel, right.PalmOnly || _rightPinch.BlockPanel);
             bool leftPanel = _worldHud.LeftOverPanel;
             bool rightPanel = _worldHud.RightOverPanel;
 #if UNITY_EDITOR || DEVELOPMENT_BUILD
@@ -578,7 +646,16 @@ namespace XrMusicViz.App
             switch (action)
             {
                 case WorldSpaceHud.Action.CycleSource:
-                    CycleSource();
+                    ShowHeadsetPage(HeadsetPage.Audio);
+                    break;
+                case WorldSpaceHud.Action.OpenScenes:
+                    ShowHeadsetPage(HeadsetPage.Groups);
+                    break;
+                case WorldSpaceHud.Action.OpenSetup:
+                    ShowHeadsetPage(HeadsetPage.Setup);
+                    break;
+                case WorldSpaceHud.Action.MenuCell:
+                    SelectHeadsetCell(_worldHud.MenuSlot);
                     break;
                 case WorldSpaceHud.Action.PreviousVisual:
                     ChooseVisual(_visualIndex - 1);
@@ -629,15 +706,17 @@ namespace XrMusicViz.App
                 _worldHud.FollowHead(head, _stage, dt);
             }
 
-            _padRig.FollowHud(_worldHud.Root);
+            _padRig.FollowHud(_worldHud.Root, _worldHud.PanelScale);
+            _padRig.DisplayStep = _syncDelayMs > 0 ? (int?)_displayStep : null;
             Palette activePalette = _palettes != null && _palettes.Length > 0 ? _palettes[_paletteIndex] : null;
             _padRig.Tick(left, right, _arcaneSynth, _arcaneMagic, activePalette, dt,
                 allowInput: !_promoReelActive,
-                blockLeft: leftPanel || _leftPinch.BlockPads,
-                blockRight: rightPanel || _rightPinch.BlockPads);
+                blockLeft: left.PalmOnly || leftPanel || _leftPinch.BlockPads,
+                blockRight: right.PalmOnly || rightPanel || _rightPinch.BlockPads);
 
             // A scripted capture owns its placement, synth cues and virtual hands.
             if (!_promoReelActive) TickGestures(head, dt, leftPanel, rightPanel, action);
+            UpdateHeadsetPlayhead();
 
             // Combine HUD + Pad Rig aim hits for curved golden Dr. Strange casting beams & reticles.
             Vector3 hudNormal = _worldHud.Root != null ? -_worldHud.Root.forward : Vector3.back;
@@ -657,7 +736,7 @@ namespace XrMusicViz.App
                 _air.HarpPlaying,
                 _analyzer?.Features,
                 activePalette,
-                dt);
+                dt, _leftAirHand);
 
             _worldHud.SetLevels(_analyzer?.Features);
             _hudRefreshTimer -= dt;
@@ -673,33 +752,43 @@ namespace XrMusicViz.App
         {
             ref readonly var left = ref _handsPointer.Left;
             ref readonly var right = ref _handsPointer.Right;
+            bool hidden = _worldHud.UserHidden && !left.HasMenu && !right.HasMenu;
+            // A controller with no Menu button reserves a fresh hold for restoring the hidden deck.
+            leftPanel |= hidden && left.NeedsHoldToRestore && left.Pinching;
+            rightPanel |= hidden && right.NeedsHoldToRestore && right.Pinching;
             var l = _leftPinch.Tick(left, leftPanel, _padRig.LeftOverPads, _chandelier.CanGrab(left));
             var r = _rightPinch.Tick(right, rightPanel, _padRig.RightOverPads, _chandelier.CanGrab(right));
 
             _chandelier.Tick(left, right, dt, l == PinchCapture.Target.Stage, r == PinchCapture.Target.Stage);
             // Open-air pinches still feed the responsive creature scenes.
-            _leftBusy = leftPanel || _padRig.LeftOverPads || (l != PinchCapture.Target.None && l != PinchCapture.Target.Air);
-            _rightBusy = rightPanel || _padRig.RightOverPads || (r != PinchCapture.Target.None && r != PinchCapture.Target.Air);
+            _leftBusy = left.PalmOnly || leftPanel || _padRig.LeftOverPads || (l != PinchCapture.Target.None && l != PinchCapture.Target.Air);
+            _rightBusy = right.PalmOnly || rightPanel || _padRig.RightOverPads || (r != PinchCapture.Target.None && r != PinchCapture.Target.Air);
 
-            bool busy = _chandelier.IsManipulating || _padRig.LeftOverPads || action != WorldSpaceHud.Action.None;
-            if (_summon.Tick(left, busy, dt))
+            bool busy = _chandelier.IsManipulating || action != WorldSpaceHud.Action.None;
+            bool summonLeft = _summon.Tick(left, busy || _padRig.LeftOverPads, dt);
+            bool summonRight = _rightSummon.Tick(right, busy || _padRig.RightOverPads, dt);
+            summonLeft |= _leftRecall.Tick(left, hidden, dt);
+            summonRight |= _rightRecall.Tick(right, hidden, dt);
+            if (summonLeft || summonRight)
             {
                 _worldHud.SetUserHidden(false);
                 _worldHud.SetVisible(true);
                 _worldHud.RequestPlace();
                 _worldHud.TriggerSummonBloom();
-                _arcaneMagic.EmitBurst(left.PalmPosition, 14, 0.65f);
+                _arcaneMagic.EmitBurst(summonLeft ? left.PalmPosition : right.PalmPosition, 14, 0.65f);
                 _hudStatusDirty = true;
             }
 
             bool harpAvailable = _arcaneSynth != null && _source == _arcaneSynth;
-            if (r == PinchCapture.Target.Air && (head == null || _chandelier.IsManipulating || (_air.HarpPlaying && !harpAvailable)))
-                r = _rightPinch.Cancel();
-            int swipe = _air.Tick(right, r,
-                head != null ? head.transform.right : Vector3.right, harpAvailable, dt);
+            ref readonly var airTip = ref (_leftAirHand ? ref left : ref right);
+            var airOwner = _leftAirHand ? l : r;
+            if (airOwner == PinchCapture.Target.Air && (head == null || _chandelier.IsManipulating || (_air.HarpPlaying && !harpAvailable)))
+                airOwner = _leftAirHand ? _leftPinch.Cancel() : _rightPinch.Cancel();
+            int swipe = _air.Tick(airTip, airOwner,
+                head != null ? head.transform.right : Vector3.right, harpAvailable, dt, _swipeCm * .01f);
             if (_air.HarpPlaying && head != null && harpAvailable)
             {
-                Vector3 rel = right.Position - head.transform.position;
+                Vector3 rel = airTip.Position - head.transform.position;
                 float pitch = Mathf.Clamp01((rel.y + 0.35f) / 0.75f);
                 float tone = Mathf.Clamp01(0.5f + Vector3.Dot(rel, head.transform.right) * 1.1f);
                 _arcaneSynth.SetAirHarp(true, pitch, tone);
@@ -708,7 +797,7 @@ namespace XrMusicViz.App
 
             _worldHud.SetGestureHint(_chandelier.IsScaling ? "Move hands apart or together to resize"
                 : _chandelier.IsManipulating ? "Move the scene · Release to place"
-                : _summon.Pending ? "Keep left palm facing you to recenter"
+                : _summon.Pending || _rightSummon.Pending ? "Keep palm facing you to recenter"
                 : _padRig.LeftOverPads || _padRig.RightOverPads ? _padRig.Hint
                 : _air.Hint);
 
@@ -718,7 +807,7 @@ namespace XrMusicViz.App
             if (swipe != 0 || scene != 0)
             {
                 ChooseVisual(_visualIndex + (swipe != 0 ? swipe : scene));
-                _arcaneMagic.EmitBurst(right.Position, 12, 0.65f);
+                _arcaneMagic.EmitBurst(swipe != 0 ? airTip.Position : right.Position, 12, 0.65f);
             }
             else if (feel != 0)
             {
@@ -762,7 +851,7 @@ namespace XrMusicViz.App
             // Loopback status rides the existing Source line — no Hands UX ownership.
             if (_source is LoopbackInput && _loopback != null)
             {
-                source = $"{source} ({LoopbackStatusPresenter.StateLabel(_loopback.State)})";
+                source = $"System audio ({LoopbackStatusPresenter.StateLabel(_loopback.State)})";
             }
 
             _worldHud.SetStatus(
@@ -774,16 +863,7 @@ namespace XrMusicViz.App
                 _chandelier.Pinned,
                 DisplayBpm,
                 MusicReadout.FeelNames[MusicReadout.WrapFeel(_feelIndex)]);
-            int next = NextSourceIndex();
-            string nextName = next < 0 ? "None" : _sources[next] switch
-            {
-                ArcaneSynthInput _ => "Synth",
-                MicrophoneInput _ => "Mic",
-                LoopbackInput _ => "System",
-                SyntheticInput _ => "Silent",
-                _ => "Track"
-            };
-            _worldHud.SetNextInput(nextName);
+            RefreshHeadsetStatus();
             _worldHud.SetPadAndBeatState(_padRig.Visible, _source is ArcaneSynthInput synth && synth.BeatEnabled);
         }
         #endregion
@@ -814,14 +894,30 @@ namespace XrMusicViz.App
 
         void SelectSource(IAudioInput next)
         {
+            ++_audioRequest;
             _pendingAudio = null;
+            _audioError = null;
+            _retryFile = false;
             if (next == null || next == _source) return;
             if (!next.IsAvailable)
             {
+                AudioFailure(next is MicrophoneInput ? "Microphone unavailable. Check microphone access." : "Input unavailable.");
                 Debug.LogWarning($"XR Music Viz: audio source unavailable: {next.DisplayName}");
                 return;
             }
 
+            // A missing or busy microphone must not interrupt a working performance.
+            if (next is MicrophoneInput mic)
+            {
+                try { mic.Start(); }
+                catch (Exception) { AudioFailure("Microphone could not start. Check access."); return; }
+                if (!mic.IsRunning)
+                {
+                    mic.Stop();
+                    AudioFailure("No microphone signal. Check access.");
+                    return;
+                }
+            }
             _source?.Stop();
             _source = next;
             _sourceIndex = _sources.IndexOf(next);
@@ -834,7 +930,8 @@ namespace XrMusicViz.App
 
             if (_source is ArcaneSynthInput synth) synth.SetVolume(_volume);
             else _padRig.SetVisible(false);
-            _source.Start();
+            if (!(next is MicrophoneInput)) _source.Start();
+            _delay?.Reset();
             _analyzer.SetSampleRate(_source.SampleRate);
             _analyzer.Reset();
             _tempo.Reset();
@@ -890,6 +987,7 @@ namespace XrMusicViz.App
         {
             int count = _visuals.Length;
             _visualIndex = ((index % count) + count) % count;
+            RememberScene(_visualIndex);
 
             if (_visual != null) _visual.Teardown();
             if (_visualHolder != null) Destroy(_visualHolder);

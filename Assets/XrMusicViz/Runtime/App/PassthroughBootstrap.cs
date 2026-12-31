@@ -20,6 +20,8 @@ namespace XrMusicViz.App
 #endif
 
         public bool PassthroughActive => _cameraManager != null && _cameraManager.enabled;
+        public bool HasCameraProvider => _cameraManager != null && _cameraManager.subsystem != null;
+        public bool CameraAuthorized => _cameraManager != null && _cameraManager.permissionGranted;
 
         public void ConfigureForImmersive()
         {
@@ -61,7 +63,7 @@ namespace XrMusicViz.App
                 background.enabled = enabled;
                 cam.allowMSAA = false;
                 cam.allowHDR = false;
-                cam.clearFlags = CameraClearFlags.Depth;
+                cam.clearFlags = enabled ? CameraClearFlags.Depth : CameraClearFlags.SolidColor;
                 return;
             }
 

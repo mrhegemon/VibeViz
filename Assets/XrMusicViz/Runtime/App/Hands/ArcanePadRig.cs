@@ -36,9 +36,10 @@ namespace XrMusicViz.App.Hands
             "Tap or pinch for kick drum", "Tap or pinch for snare", "Tap or pinch for hi-hat", "Tap or pinch for clap",
             "Play the root chord", "Play the third", "Play the fifth", "Play one octave up", "Tap or pinch to change the beat pattern"
         };
-        static readonly Color DrumBase  = new Color(0.24f, 0.09f, 0.05f, 0.92f);
+        static readonly string[] CountInLabels = { "", "IN 1", "IN 2", "IN 3", "IN 4" };
+        static readonly Color DrumBase  = new Color(0.24f, 0.09f, 0.05f, 1f);
         static readonly Color DrumGlow  = new Color(1.0f, 0.54f, 0.16f, 1f);
-        static readonly Color ChordBase = new Color(0.06f, 0.18f, 0.22f, 0.92f);
+        static readonly Color ChordBase = new Color(0.06f, 0.18f, 0.22f, 1f);
         static readonly Color ChordGlow = new Color(0.32f, 0.96f, 0.88f, 1f);
 
         struct Pad
@@ -69,7 +70,7 @@ namespace XrMusicViz.App.Hands
         readonly Pad[] _pads = new Pad[PadCount];
         readonly LoopKey[] _loopKeys = new LoopKey[3];
         LoopKey _loopStatus;
-        string _shownStatus, _shownAction;
+        string _shownStatus, _shownAction, _shownUndo;
         Transform _root;
         Transform _grooveChip;
         Renderer _grooveFace;
@@ -89,6 +90,7 @@ namespace XrMusicViz.App.Hands
 
         public Transform Root => _root;
         public bool Visible => _visible;
+        internal int? DisplayStep { get; set; }
         // One frame of accepted live hits. Keyboard cues and replay never enter the contact path.
         internal float LeftStrikeVelocity { get; private set; }
         internal float RightStrikeVelocity { get; private set; }
@@ -144,9 +146,10 @@ namespace XrMusicViz.App.Hands
                 mr.sortingOrder = 22;
                 SetColor(mr, isDrum ? DrumBase : ChordBase);
 
-                TextMesh lbl = CreateText(PadLabels[i], cap, new Vector3(0f, 0f, -0.002f), 0.0085f);
+                TextMesh lbl = CreateText(PadLabels[i], cap, new Vector3(0f, 0f, -0.002f), 0.0105f);
+                lbl.fontStyle = FontStyle.Bold;
                 lbl.text = PadLabels[i];
-                lbl.color = isDrum ? new Color(1f, 0.85f, 0.62f, 1f) : new Color(0.76f, 0.98f, 0.95f, 1f);
+                lbl.color = Color.white;
 
                 _pads[i] = new Pad
                 {
@@ -169,7 +172,7 @@ namespace XrMusicViz.App.Hands
             _grooveFace.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
             _grooveFace.sortingOrder = 22;
             SetColor(_grooveFace, new Color(0.16f, 0.12f, 0.05f, 0.94f));
-            _grooveLabel = CreateText("Groove", _grooveChip, new Vector3(0f, 0f, -0.002f), 0.0072f);
+            _grooveLabel = CreateText("Groove", _grooveChip, new Vector3(0f, 0f, -0.002f), 0.008f);
             _grooveLabel.text = "BEAT";
             _grooveLabel.color = new Color(1f, 0.88f, 0.55f, 1f);
 
@@ -178,8 +181,9 @@ namespace XrMusicViz.App.Hands
             _loopStatus = MakeLoopKey("Loop status", -1.5f * KeySpacing, "4 BAR LOOP", true);
             _loopKeys[0] = MakeLoopKey("Loop record", -0.5f * KeySpacing, "RECORD");
             _loopKeys[1] = MakeLoopKey("Loop undo", 0.5f * KeySpacing, "UNDO");
-            _loopKeys[2] = MakeLoopKey("Loop clear", 1.5f * KeySpacing, "CLEAR");
-            _shownStatus = _shownAction = null;
+            _loopKeys[2] = MakeLoopKey("Loop clear", 1.5f * KeySpacing, "CLEAR LOOP");
+            FitCaption(_loopKeys[2].Label, .0115f, KeyHalfWidth * 1.8f);
+            _shownStatus = _shownAction = _shownUndo = null;
 
             // Share the existing neon draw call between the step and bar indicators.
             var strandCounts = new int[PadCount * 2 + 1];
@@ -219,24 +223,26 @@ namespace XrMusicViz.App.Hands
         {
             _visible = visible;
             if (_root != null) _root.gameObject.SetActive(_visible);
-            if (!_visible)
-            {
-                LeftStrikeVelocity = RightStrikeVelocity = 0f;
-                LeftOverPads = LeftRayOnPads = false;
-                RightOverPads = RightRayOnPads = false;
-                _leftPress = _rightPress = default;
-                Hint = string.Empty;
-            }
+            if (!_visible) ResetInput();
+        }
+
+        internal void ResetInput()
+        {
+            LeftStrikeVelocity = RightStrikeVelocity = 0f;
+            LeftOverPads = LeftRayOnPads = false;
+            RightOverPads = RightRayOnPads = false;
+            _leftPress = _rightPress = default;
+            Hint = string.Empty;
         }
 
         public void ToggleVisible() => SetVisible(!_visible);
 
         /// <summary>Anchors the curved pad deck ergonomically right beneath the World HUD (like a floating handpan/MPC).</summary>
-        public void FollowHud(Transform hudRoot)
+        public void FollowHud(Transform hudRoot, float panelScale = 1f)
         {
             if (_root == null || hudRoot == null) return;
             // Keep even the top row of lights clear of the controls during the panel's scale animation.
-            _root.position = hudRoot.position + hudRoot.rotation * new Vector3(0f, -WorldSpaceHud.PanelH * 0.5f - 0.075f, -0.024f);
+            _root.position = hudRoot.position + hudRoot.rotation * new Vector3(0f, -WorldSpaceHud.PanelH * 0.5f * panelScale - 0.075f, -0.024f);
             _root.rotation = hudRoot.rotation * Quaternion.Euler(14f, 0f, 0f);
         }
 
@@ -289,8 +295,11 @@ namespace XrMusicViz.App.Hands
             {
                 // At most one transport change per frame, even with both hands on a key.
                 if (l.Strike == Record || r.Strike == Record) synth.ToggleLoopRecording();
-                else if ((l.Strike == Undo || r.Strike == Undo) && synth.CanUndoLoop) synth.UndoLoop();
-                else if ((l.Strike == Clear || r.Strike == Clear) && (synth.LoopRecording || synth.HasLoop)) synth.ClearLoop();
+                else if (synth.CountInBeats == 0)
+                {
+                    if ((l.Strike == Undo || r.Strike == Undo) && synth.CanUndoLoop) synth.UndoLoop();
+                    else if ((l.Strike == Clear || r.Strike == Clear) && (synth.LoopRecording || synth.HasLoop)) synth.ClearLoop();
+                }
             }
 
             for (int i = 0; i < PadCount; i++)
@@ -325,7 +334,10 @@ namespace XrMusicViz.App.Hands
 
                 Color baseCol = p.IsDrum ? DrumBase : ChordBase;
                 Color glowCol = p.IsDrum ? DrumGlow : ChordGlow;
-                Color faceCol = Color.Lerp(baseCol, glowCol, (hover ? 0.28f : 0f) + p.Glow * 0.72f);
+                float light = (hover ? 0.16f : 0f) + p.Glow * 0.82f;
+                Color faceCol = Color.Lerp(baseCol, glowCol, light);
+                Color ink = light >= (p.IsDrum ? .68f : .46f) ? Color.black : Color.white;
+                if (p.Label.color != ink) p.Label.color = ink;
                 SetColor(p.Face, faceCol);
                 p.Cap.localPosition = new Vector3(0f, 0f, touching || p.Glow > 0.55f ? 0.005f : hover ? -0.001f : -0.003f);
                 _pads[i] = p;
@@ -361,15 +373,16 @@ namespace XrMusicViz.App.Hands
             {
                 _shownGroove = groove;
                 _grooveLabel.text = groove < 0 ? "BEAT OFF" : synth.GrooveName.ToUpperInvariant();
+                FitCaption(_grooveLabel, .008f, .048f);
             }
             Color chipGold = new Color(1.35f, 0.85f, 0.25f, 0.95f);
             bool chipHover = l.Hover == PadCount || r.Hover == PadCount;
-            SetColor(_grooveFace, Color.Lerp(new Color(0.16f, 0.12f, 0.05f, 0.94f), chipGold,
-                (chipHover ? 0.22f : 0f) + _grooveGlow * 0.7f));
+            SetColor(_grooveFace, Color.Lerp(new Color(0.16f, 0.12f, 0.05f, 1f), chipGold,
+                (chipHover ? 0.12f : 0f) + _grooveGlow * 0.14f));
             DrawPadRing(PadCount * 2, _grooveChip, 0.035f, chipGold * (0.75f + _grooveGlow), 0.0024f);
 
             // 16-step live Beat Generator LED strip arcing along the top edge of the pad deck.
-            int activeStep = synth != null && synth.BeatEnabled ? synth.PlayingStep : -1;
+            int activeStep = synth != null && synth.BeatEnabled ? DisplayStep ?? synth.PlayingStep : -1;
             for (int s = 0; s < StepsPerBar; s++)
             {
                 float deg = Mathf.Lerp(-32f, 32f, s / 15f);
@@ -393,10 +406,11 @@ namespace XrMusicViz.App.Hands
         static string LoopHint(int target, ArcaneSynthInput synth)
         {
             if (target == Record)
-                return synth.LoopRecording ? "Finish this take and play the loop"
+                return synth.CountInBeats > 0 ? "Cancel count-in" : synth.LoopRecording ? "Finish this take and play the loop"
                     : synth.HasLoop ? "Add a layer over the next four bars" : "Record four bars of pads and air harp";
             if (target == Undo)
-                return synth.LoopRecording ? "Cancel this take" : synth.CanUndoLoop ? "Undo the last layer" : "No layer to undo";
+                return synth.LoopRecording ? "Cancel this take" : synth.UndoClear ? "Restore cleared loop"
+                    : synth.CanUndoLoop ? "Undo the last layer" : "No layer to undo";
             return synth.LoopRecording || synth.HasLoop ? "Clear all loop layers" : "No loop to clear";
         }
 
@@ -405,9 +419,10 @@ namespace XrMusicViz.App.Hands
             bool recording = synth != null && synth.LoopRecording;
             bool hasLoop = synth != null && synth.HasLoop;
             bool running = (recording || hasLoop) && synth.BeatEnabled;
-            int bar = running ? synth.LoopStep / StepsPerBar : -1;
-            string caption = recording ? "FINISH" : hasLoop ? "OVERDUB" : "RECORD";
-            string status = synth == null ? "OFF" : !hasLoop && !recording ? "4 BAR LOOP"
+            int count = synth?.CountInBeats ?? 0;
+            int bar = running && count == 0 ? synth.LoopStep / StepsPerBar : -1;
+            string caption = count > 0 ? "CANCEL" : recording ? "FINISH" : hasLoop ? "OVERDUB" : "RECORD";
+            string status = synth == null ? "OFF" : count > 0 ? CountInLabels[count] : !hasLoop && !recording ? "4 BAR LOOP"
                 : !running ? "PAUSED" : recording ? RecordingBars[bar] : PlayingBars[bar];
             Color accent = recording ? new Color(1f, 0.40f, 0.36f) : ChordGlow;
             if (_shownStatus != status)
@@ -421,6 +436,13 @@ namespace XrMusicViz.App.Hands
                 _shownAction = caption;
                 _loopKeys[0].Label.text = caption;
             }
+            string undo = count > 0 ? "UNDO" : recording ? "CANCEL" : synth != null && synth.UndoClear ? "UNDO CLEAR" : "UNDO";
+            if (_shownUndo != undo)
+            {
+                _shownUndo = undo;
+                _loopKeys[1].Label.text = undo;
+                FitCaption(_loopKeys[1].Label, .0115f, KeyHalfWidth * 1.8f);
+            }
             for (int i = 0; i < Bars; i++)
             {
                 var anchor = _loopStatus.Anchor;
@@ -431,7 +453,7 @@ namespace XrMusicViz.App.Hands
             {
                 int id = Record + i;
                 ref LoopKey key = ref _loopKeys[i];
-                bool enabled = synth != null && (id == Record || (id == Undo ? synth.CanUndoLoop : recording || hasLoop));
+                bool enabled = synth != null && (id == Record || count == 0 && (id == Undo ? synth.CanUndoLoop : recording || hasLoop));
                 bool hover = left.Hover == id || right.Hover == id;
                 bool down = left.Touch == id || right.Touch == id || left.Strike == id || right.Strike == id;
                 int appearance = (enabled ? 1 : 0) | (hover ? 2 : 0) | (down ? 4 : 0) | (recording ? 8 : 0);
@@ -491,14 +513,21 @@ namespace XrMusicViz.App.Hands
 
             float best = float.PositiveInfinity;
             float depth = float.NegativeInfinity;
-            bool nearKeys = false;
+            float nearestDistanceSq = float.PositiveInfinity;
+            float nearestDepth = float.NegativeInfinity;
             for (int i = 0; i <= lastTarget; i++)
             {
                 Transform t = Target(i);
                 Vector3 local = t.InverseTransformPoint(tip.Position);
-                if (i >= Record && Mathf.Abs(local.x) <= KeySpacing * 0.55f && Mathf.Abs(local.y) <= KeyHalfHeight + 0.004f
-                    && local.z >= -0.016f && local.z < 0.045f) nearKeys = true;
                 float radial = local.x * local.x + local.y * local.y;
+                // The deck curves. Keep the closest face's depth even in a gap or past the back
+                // of the hit volume, where there is no hover target to supply a depth.
+                float distanceSq = radial + local.z * local.z;
+                if (distanceSq < nearestDistanceSq)
+                {
+                    nearestDistanceSq = distanceSq;
+                    nearestDepth = local.z;
+                }
                 if (local.z < -0.06f || local.z >= 0.045f || radial >= best || !Contains(i, local, false)) continue;
                 best = radial;
                 depth = local.z;
@@ -512,9 +541,8 @@ namespace XrMusicViz.App.Hands
                 contact.Ray = contact.Hover >= 0;
             }
 
-            // Sliding across a gap at press depth is not a withdrawal. In particular,
-            // keep a finger on Undo from rearming itself on the way to Clear.
-            if (nearKeys && depth == float.NegativeInfinity && !tip.Pinching) press = default;
+            // Pushing through a key or sliding sideways must not rearm the return stroke.
+            if (depth == float.NegativeInfinity && nearestDepth >= -0.016f && !tip.Pinching) press = default;
             else if (press.Tick(tip, depth)) contact.Strike = contact.Hover;
             return contact;
         }
@@ -551,6 +579,13 @@ namespace XrMusicViz.App.Hands
             }
 
             return best;
+        }
+
+        static void FitCaption(TextMesh label, float height, float width)
+        {
+            label.characterSize = height / 4.2f;
+            float used = label.GetComponent<Renderer>().localBounds.size.x;
+            if (used > width) label.characterSize *= width / used;
         }
 
         TextMesh CreateText(string name, Transform parent, Vector3 localPos, float height)

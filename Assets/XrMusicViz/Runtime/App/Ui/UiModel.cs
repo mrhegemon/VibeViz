@@ -38,7 +38,18 @@ namespace XrMusicViz.App.Ui
         ClearLoop,
         ToggleStep,
         ClearPattern,
-        ResetPattern
+        ResetPattern,
+        ToggleSteadyCamera,
+        ToggleFavorite,
+        ToggleMetronome,
+        ToggleCountIn,
+        SetSyncDelay,
+        SavePerformance,
+        LoadPerformance,
+        RetryAudio,
+        UseSynth,
+        HintSeen,
+        ToggleDiagnostics
     }
 
     public readonly struct UiCommand
@@ -93,6 +104,11 @@ namespace XrMusicViz.App.Ui
         public bool LoopRecording;
         public bool HasLoop;
         public bool CanUndoLoop;
+        public bool UndoClear;
+        public bool Metronome;
+        public bool CountIn;
+        public int CountInBeats;
+        public bool HasSavedPerformance;
         public int LoopStep;
         public string Groove;
         public BeatPattern Pattern;
@@ -109,6 +125,14 @@ namespace XrMusicViz.App.Ui
 
         /// <summary>A short message about something in progress or wrong, or empty.</summary>
         public string Notice = string.Empty;
+        public bool AudioError;
+        public int SyncDelayMs;
+        public string RoomStatus = string.Empty;
+        public string DiagnosticsText = string.Empty;
+        public bool Diagnostics;
+        public bool SteadyCamera;
+        public bool[] Favorites = System.Array.Empty<bool>();
+        public List<int> Recent = new List<int>();
 
         public float Bass;
         public float Mid;

@@ -30,11 +30,13 @@ foreach (string path in Directory.GetFiles(project + "/Editor", "*Build.cs"))
 Check("Android XR", "canOpen", "UNITY_ANDROID", xr);
 Check("Phone, Quest and Pico", "canOpen", "UNITY_ANDROID");
 Check("macOS", "PickMacTrack", "UNITY_STANDALONE_OSX");
-Check("Other desktop", null, "UNITY_STANDALONE_WIN");
-Check("Phone iOS", null, "UNITY_IOS");
+Check("Windows", "PickWindowsTrack", "UNITY_STANDALONE_WIN");
+Check("Linux", "PickLinuxTrack", "UNITY_STANDALONE_LINUX");
+Check("Phone iOS", "PickAppleTrack", "UNITY_IOS");
+Check("visionOS", "PickAppleTrack", "UNITY_VISIONOS");
 Check("Editor", "OpenFilePanel", "UNITY_EDITOR", "UNITY_ANDROID");
 Check("Development Android XR", "canOpen", "UNITY_ANDROID", "DEVELOPMENT_BUILD", xr);
-Check("Development desktop", null, "UNITY_STANDALONE_LINUX", "DEVELOPMENT_BUILD");
+Check("Development desktop", "PickLinuxTrack", "UNITY_STANDALONE_LINUX", "DEVELOPMENT_BUILD");
 
 static void Check(string profile, string picker, params string[] symbols)
 {
@@ -57,7 +59,8 @@ static void Check(string profile, string picker, params string[] symbols)
     Require(tokens.Contains("getStringExtra") == (!editor && diagnostics && symbols.Contains("UNITY_ANDROID")), "Android capture intent");
     Require(tokens.Contains("android.permission.HAND_TRACKING") == symbols.Contains(xr), "hand tracking prompt");
     Require(!tokens.Contains("AndroidXrApplicationId"), "application ID independent XR detection");
-    foreach (string implementation in new[] { "canOpen", "PickMacTrack", "OpenFilePanel" })
+    foreach (string implementation in new[] { "canOpen", "PickMacTrack", "OpenFilePanel",
+        "PickLinuxTrack", "PickWindowsTrack", "PickAppleTrack" })
         Require(tokens.Contains(implementation) == (implementation == picker), implementation);
     var methods = roots.SelectMany(r => r.DescendantNodes().OfType<MethodDeclarationSyntax>()).ToList();
     foreach (string name in new[] { "UiSetFeel", "UiSetBackground", "PaletteName", "HasTrackPicker" })

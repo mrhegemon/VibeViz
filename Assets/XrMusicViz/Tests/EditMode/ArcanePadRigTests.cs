@@ -182,8 +182,29 @@ namespace XrMusicViz.Tests
             Assert.That(_synth.BeatEnabled && _synth.LoopRecording);
             Poke("Loop undo");
             Assert.That(_synth.HasLoop && !_synth.LoopRecording);
+            Assert.AreEqual("CLEAR LOOP", Label("Loop clear").text);
             Poke("Loop clear");
-            Assert.That(_synth.HasLoop || _synth.CanUndoLoop, Is.False);
+            Assert.That(!_synth.HasLoop && _synth.UndoClear);
+            Assert.AreEqual("UNDO CLEAR", Label("Loop undo").text);
+            Poke("Loop undo");
+            Assert.That(_synth.HasLoop && !_synth.UndoClear);
+        }
+
+        [Test]
+        public void CountInHasOneCancelTargetAndProtectsTheExistingTake()
+        {
+            _synth.ToggleLoopRecording();
+            _synth.TriggerPad(4);
+            _synth.ToggleLoopRecording();
+            _synth.ToggleCountIn();
+            Poke("Loop record");
+            Assert.AreEqual("CANCEL", Label("Loop record").text);
+            Assert.AreEqual("UNDO", Label("Loop undo").text);
+            Poke("Loop clear");
+            Poke("Loop undo");
+            Assert.That(_synth.CountInBeats, Is.Positive);
+            Poke("Loop record");
+            Assert.That(_synth.HasLoop && !_synth.LoopRecording);
         }
 
         [Test]
@@ -203,6 +224,38 @@ namespace XrMusicViz.Tests
             Tick(default, Aim("Loop clear", false));
             Tick(default, Aim("Loop clear", true));
             Assert.That(_synth.HasLoop, Is.False);
+        }
+
+        [Test]
+        public void PushingThroughRecordCannotFinishTheTakeOnTheWayBack()
+        {
+            Poke("Loop record");
+            Assert.That(_synth.LoopRecording);
+            Tick(Point("Loop record", 0.06f));
+            Assert.That(_rig.LeftOverPads, Is.False);
+            Tick(Point("Loop record", 0.02f));
+            Tick(Point("Loop record"));
+            Assert.That(_synth.LoopRecording);
+            Poke("Loop record");
+            Assert.That(_synth.LoopRecording, Is.False);
+        }
+
+        [TestCase("Pad_KICK")]
+        [TestCase("Pad_OCT")]
+        public void ControllerBehindCurvedPadMustWithdrawBeforeStrikingAgain(string pad)
+        {
+            Tick(default, Controller(pad, 0.08f));
+            Tick(default, Controller(pad, 0.02f));
+            Assert.That(_rig.RightStrikeVelocity, Is.Zero, "approach from behind");
+            Tick(default, Controller(pad, -0.025f));
+            Tick(default, Controller(pad, 0f));
+            Assert.That(_rig.RightStrikeVelocity, Is.Positive);
+            for (int i = 0; i < 16; i++) Tick(default, Controller(pad, 0.06f));
+            Tick(default, Controller(pad, 0.02f));
+            Assert.That(_rig.RightStrikeVelocity, Is.Zero, "return after cooldown");
+            Tick(default, Controller(pad, -0.025f));
+            Tick(default, Controller(pad, 0f));
+            Assert.That(_rig.RightStrikeVelocity, Is.Positive);
         }
 
         [Test]

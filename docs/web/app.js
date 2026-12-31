@@ -1,6 +1,7 @@
-// Vibe Vision Web — Main Controller, UI Bindings, Keyboard Shortcuts & WebXRVR Session
+// Vibe Vision Web — Main Controller, UI Bindings, Keyboard Shortcuts & WebXR Session
 import { VibeAudioEngine, GROOVES, SCALES, PAD_META, RADIO_PRESETS } from './synth.js';
 import { VibeSceneRenderer, SCENES, PALETTES } from './scenes.js';
+import { createProgram, createXrControls, openSession } from './xr-controls.js';
 import { bindXrGestures } from './xr-gestures.js';
 import { FEELS, settingsAt, indicesFor, readLink } from './sets.js';
 import { setupSets } from './sets-ui.js';
@@ -19,6 +20,9 @@ const audio = new VibeAudioEngine();
 const renderer = new VibeSceneRenderer(canvas);
 
 const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)');
+const compact = matchMedia('(max-width:720px), (max-height:660px)');
+const shortScreen = matchMedia('(max-height:660px)');
+const touchHints = matchMedia('(max-width:720px), (max-height:520px), (pointer:coarse)');
 let feelIndex = reduceMotion.matches ? 0 : 1;
 let autoAdvance = false;
 let autoTimer = 0;
@@ -34,8 +38,10 @@ function syncHudMetrics() {
   const started = document.body.classList.contains('started');
   const hidden = document.body.classList.contains('ui-hidden');
   // Opacity and pointer-events alone leave hidden controls in the Tab order.
-  top.inert = hidden;
-  hud.inert = hidden || !started;
+  const covered = !!activeDrawer && shortScreen.matches;
+  top.inert = hidden || covered;
+  hud.inert = hidden || !started || covered;
+  $('explainPanel').inert = covered;
   $('btnShowUi').inert = !hidden;
   $('startOverlay').inert = started;
   const topH = Math.ceil(top.getBoundingClientRect().height);
@@ -65,12 +71,12 @@ function applySettings({ scene, palette, feel, groove }) {
 }
 
 function loadPrefs() {
-  $('padDeck').classList.toggle('collapsed', window.innerWidth <= 720 || window.innerHeight <= 660);
+  $('padDeck').classList.toggle('collapsed', compact.matches);
   try {
     const saved = JSON.parse(localStorage.getItem('vibevision.web.prefs') || '{}');
     applySettings(saved);
     if (typeof saved.light === 'boolean') setTheme(saved.light, false);
-    if (typeof saved.padsOpen === 'boolean') {
+    if (!compact.matches && typeof saved.padsOpen === 'boolean') {
       $('padDeck').classList.toggle('collapsed', !saved.padsOpen);
     }
   } catch {}
@@ -112,7 +118,11 @@ function setTheme(light, persist = true) {
 }
 
 function unlockAndStart() {
-  audio.ensureContext();
+  audio.useSynth();
+  showPlayer();
+}
+
+function showPlayer() {
   if (document.body.classList.contains('started')) return;
   const fromPanel = document.activeElement === $('explainPlay');
   document.body.classList.add('started');
@@ -166,7 +176,11 @@ function toggleDrawer(name) {
   const next = activeDrawer === name ? null : name;
   if (!previous && !next) return;
   if (previous === 'drawerSources') audio.cancelPendingInput();
-  if (next) document.body.classList.remove('ui-hidden');
+  if (next) {
+    document.body.classList.remove('ui-hidden');
+    drawerTrigger = next === 'drawerScenes' && document.activeElement === $('sceneLabel')
+      ? $('sceneLabel') : $(drawerButtons[next]);
+  }
   activeDrawer = next;
   for (const [id, button] of Object.entries(drawerButtons)) {
     $(id).classList.toggle('open', id === next);
@@ -174,15 +188,12 @@ function toggleDrawer(name) {
     $(button).setAttribute('aria-expanded', id === next);
   }
   $('sceneLabel').setAttribute('aria-expanded', next === 'drawerScenes');
-  if (next && window.innerWidth <= 720 && !$('padDeck').classList.contains('collapsed')) {
+  if (next && compact.matches && !$('padDeck').classList.contains('collapsed')) {
     $('padDeck').classList.add('collapsed');
     updateHudLabels();
-    savePrefs();
   }
   syncHudMetrics();
   if (next) {
-    drawerTrigger = next === 'drawerScenes' && document.activeElement === $('sceneLabel')
-      ? $('sceneLabel') : $(drawerButtons[next]);
     $(next).querySelector('button:not(:disabled)').focus();
   } else {
     (drawerTrigger.offsetWidth ? drawerTrigger : $('btnExplain')).focus();
@@ -229,7 +240,7 @@ function updateHudLabels() {
   describeScene(sc, renderer.sceneIndex + 1, SCENES.length, audio);
   const started = document.body.classList.contains('started');
   const playing = started && audio.playing;
-  setButton('explainPlay', !started ? 'Start audio' : playing ? 'Pause' : 'Play', playing ? 'pause' : 'play');
+  setButton('explainPlay', !started ? 'Start synth' : playing ? 'Pause' : 'Play', playing ? 'pause' : 'play');
   setButton('btnBeat', audio.sourceMode !== 'synth' ? 'Start synth' : toggles.btnBeat ? 'Beat on' : 'Beat off');
   setButton('btnGroove', GROOVES[audio.grooveIndex].name);
   setButton('btnScale', SCALES[audio.scaleIndex].name);
@@ -354,7 +365,7 @@ canvas.addEventListener('pointerdown', (ev) => {
   renderer.pointer.x = ev.clientX / renderer.width;
   renderer.pointer.y = ev.clientY / renderer.height;
 
-  const useHarp = harpMode || ev.shiftKey;
+  const useHarp = document.body.classList.contains('started') && (harpMode || ev.shiftKey);
   renderer.pointer.harp = useHarp;
   if (useHarp) {
     audio.setAirHarp(true, 1 - renderer.pointer.y, renderer.pointer.x);
@@ -411,7 +422,7 @@ canvas.addEventListener('wheel', (ev) => {
 window.addEventListener('dragover', (ev) => { ev.preventDefault(); });
 window.addEventListener('drop', ev => {
   ev.preventDefault();
-  if ($('setsDialog').open) return;
+  if ($('setsDialog').open || $('vrDialog').open || xrRendering) return;
   const file = ev.dataTransfer?.files?.[0];
   if (file) playFile(file);
 });
@@ -438,13 +449,13 @@ setupSets({
     loop.still = false;
   },
   current: () => settingsAt(renderer.sceneIndex, renderer.paletteIndex, feelIndex, audio.grooveIndex),
-  apply(settings) {
+  apply(settings, commit = false) {
     applySettings(indicesFor(settings));
-    autoAdvance = false;
-    autoTimer = 0;
-    $('startSettings').hidden = false;
     refreshSceneSelection();
     updateHudLabels();
+    if (!commit) return;
+    autoTimer = 0;
+    $('startSettings').hidden = false;
     savePrefs();
     if (settings.name) showToast(`Loaded ${settings.name}`);
   },
@@ -550,9 +561,9 @@ document.querySelectorAll('[data-close]').forEach((el) => {
 audio.onPlaybackChange = updateHudLabels;
 
 async function switchInput(load, success, failure) {
-  unlockAndStart();
   try {
     if (!await load()) return; // Replaced or cancelled while loading.
+    showPlayer();
     updateHudLabels();
     if (activeDrawer === 'drawerSources') toggleDrawer(null);
     showToast(audio.radioCorsFallback ? 'Stream playing with demo motion. Analysis and EQ unavailable.' : success);
@@ -581,10 +592,12 @@ $('srcMic').addEventListener('click', () => {
   switchInput(() => audio.useMic(), 'Microphone active · on-device analysis only', 'Microphone permission denied or unavailable');
 });
 
-$('srcFile').addEventListener('click', () => {
+function chooseFile() {
   audio.cancelPendingInput();
   $('fileInput').click();
-});
+}
+$('srcFile').addEventListener('click', chooseFile);
+$('startFile').addEventListener('click', chooseFile);
 $('fileInput').addEventListener('change', ev => {
   const file = ev.target.files?.[0];
   ev.target.value = ''; // Allow selecting the same file again.
@@ -622,12 +635,27 @@ $('syncDelay').addEventListener('input', (ev) => {
 
 // Preserve browser shortcuts, native button activation and form navigation.
 window.addEventListener('keydown', ev => {
-  if ($('setsDialog').open) return;
+  if ($('setsDialog').open || $('vrDialog').open || xrRendering) return;
   if (ev.defaultPrevented || ev.ctrlKey || ev.metaKey || ev.altKey || ev.isComposing) return;
   if (ev.key === 'Escape') {
     if (activeDrawer) toggleDrawer(null);
     else if (!$('explainPanel').hidden) toggleExplanation(false);
     else if (document.body.classList.contains('ui-hidden')) setUiHidden(false);
+    return;
+  }
+  if (activeDrawer && shortScreen.matches) {
+    // The short layout covers the entire dock and header. Cycle within the
+    // visible drawer, including when the last URL field has focus.
+    if (ev.key === 'Tab') {
+      const drawer = $(activeDrawer);
+      const controls = [...drawer.querySelectorAll('button:enabled,input:enabled,select:enabled,a[href]')]
+        .filter(control => control.offsetWidth && control.tabIndex >= 0);
+      const first = controls[0], last = controls.at(-1);
+      if (!drawer.contains(document.activeElement) || document.activeElement === (ev.shiftKey ? first : last)) {
+        ev.preventDefault();
+        (ev.shiftKey ? last : first)?.focus();
+      }
+    }
     return;
   }
   if (!(ev.target instanceof Element) || ev.target.matches('input, textarea, select, [contenteditable]')) return;
@@ -673,11 +701,17 @@ window.addEventListener('keydown', ev => {
 // --- WebXR Immersive VR Mode (for Meta Quest Browser / Vision Pro / WebXR headsets) ---
 let xrSupported = false;
 let xrRendering = false;
+let xrEntering = false;
+function updateInteractionHint() {
+  if (xrSupported) return;
+  $('interactionHint').textContent = touchHints.matches
+    ? 'Drag to orbit · Start the synth or choose an audio file'
+    : 'Drag to orbit · Scroll to zoom · Drop a track to play it';
+}
+touchHints.addEventListener('change', updateInteractionHint);
 async function checkWebXr() {
   const btn = $('btnVr');
-  if (matchMedia('(pointer:coarse)').matches) {
-    $('interactionHint').textContent = 'Drag to orbit · Tap Pads to play after starting audio';
-  }
+  updateInteractionHint();
   if (!navigator.xr) {
     btn.title = 'Open this page in Meta Quest Browser or another WebXR headset browser to step inside VR';
     return;
@@ -686,54 +720,81 @@ async function checkWebXr() {
     xrSupported = await navigator.xr.isSessionSupported('immersive-vr');
     if (xrSupported) {
       btn.classList.add('vr-ready');
-      setButton('btnVr', 'Enter VR');
-      btn.setAttribute('aria-label', 'Enter VR');
-      $('interactionHint').textContent = 'Pinch or press a trigger for color. Left goes back, right goes forward. With Synth, hold right and move up or down to play the harp.';
-      btn.title = 'Launch immersive stereoscopic WebXR mode right in your headset browser';
+      btn.setAttribute('aria-label', 'WebXR · Particle Chandelier');
+      $('interactionHint').textContent = 'Choose WebXR for the immersive Particle Chandelier';
+      btn.title = 'Preview the immersive Particle Chandelier';
+      if ($('vrDialog').open) describeVr();
     }
   } catch {}
 }
 
-$('btnVr').addEventListener('click', async () => {
-  if (!xrSupported) {
-    showToast('Open this URL in Quest Browser (or any WebXR headset) to enter immersive VR');
-    return;
+function describeVr() {
+  $('enterVr').hidden = !xrSupported;
+  if (xrSupported) {
+    $('vrStatus').textContent = audio.playing ? 'Your audio will keep playing.'
+      : document.body.classList.contains('started') ? 'Playback will stay paused.'
+      : 'You’ll enter silently. Choose Play in VR to start the synth.';
   }
-  if (!$('startOverlay').classList.contains('hidden')) unlockAndStart();
+}
+
+$('btnVr').addEventListener('click', () => {
+  if (xrRendering || xrEntering) return;
+  toggleDrawer(null);
+  describeVr();
+  $('vrDialog').showModal();
+});
+$('closeVr').onclick = () => $('vrDialog').close();
+$('vrDialog').oncancel = event => {
+  if (xrEntering) event.preventDefault();
+};
+$('enterVr').addEventListener('click', async () => {
+  if (xrEntering || xrRendering || !xrSupported) return;
+  xrEntering = $('enterVr').disabled = $('closeVr').disabled = true;
+  $('vrStatus').textContent = 'Waiting for the headset…';
   try {
-    await startWebXrSession();
+    await openSession(navigator.xr, setupWebXrSession);
+    $('vrDialog').close();
   } catch (e) {
-    showToast(`WebXR session could not start: ${e.message || e}`);
+    $('vrStatus').textContent = 'Could not enter VR. ' + (e.message || 'Check your headset and try again.');
+  } finally {
+    xrEntering = $('enterVr').disabled = $('closeVr').disabled = false;
   }
 });
 
-async function startWebXrSession() {
+async function setupWebXrSession(session) {
+  let ended = false;
+  session.addEventListener('end', () => {
+    ended = true;
+    xrRendering = false;
+    loop.still = false;
+    updateHudLabels();
+  });
   const xrCanvas = document.createElement('canvas');
   const gl = xrCanvas.getContext('webgl', { xrCompatible: true, antialias: true });
   if (!gl) throw new Error('WebGL unavailable');
 
-  const session = await navigator.xr.requestSession('immersive-vr', { optionalFeatures: ['local-floor', 'hand-tracking'] });
   await gl.makeXRCompatible();
   session.updateRenderState({ baseLayer: new XRWebGLLayer(session, gl) });
-  const refSpace = await session.requestReferenceSpace('local-floor').catch(() => session.requestReferenceSpace('local'));
+  const floor = await session.requestReferenceSpace('local-floor').catch(() => null);
+  const refSpace = floor || await session.requestReferenceSpace('local');
 
+  const viewerSpace = await session.requestReferenceSpace('viewer');
+  const controls = createXrControls(gl, session, viewerSpace, audio, async () => {
+    await audio.togglePlayPause();
+    showPlayer();
+    updateHudLabels();
+  });
   const updateGestures = bindXrGestures(session, refSpace, audio, direction => {
     setPalette(renderer.paletteIndex + direction);
-    audio.triggerPad(4 + (renderer.paletteIndex % 4), 0.9);
-  }, () => renderer.pointer.harp);
+    if (audio.playing && audio.sourceMode === 'synth') audio.triggerPad(4 + (renderer.paletteIndex % 4), 0.9);
+  }, () => renderer.pointer.harp, controls);
 
   // Minimal high-FPS stereoscopic 3D particle-chandelier shader in WebXR
   const vs = `attribute vec3 aPos; attribute vec3 aCol; uniform mat4 uProj; uniform mat4 uView; uniform float uSize; varying vec3 vCol;
     void main() { vCol = aCol; gl_Position = uProj * uView * vec4(aPos, 1.0); gl_PointSize = uSize / max(0.6, - (uView * vec4(aPos,1.0)).z); }`;
   const fs = `precision mediump float; varying vec3 vCol;
-    void main() { float d = length(gl_PointCoord - vec2(0.5)); if (d > 0.5) discard; float a = smoothstep(0.5, 0.05, d); gl_FragColor = vec4(vCol, a); }`;
-  const compile = (type, src) => { const s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s); return s; };
-  const prog = gl.createProgram();
-  gl.attachShader(prog, compile(gl.VERTEX_SHADER, vs));
-  gl.attachShader(prog, compile(gl.FRAGMENT_SHADER, fs));
-  gl.linkProgram(prog);
-  gl.useProgram(prog);
-
+    void main() { float d = length(gl_PointCoord - vec2(0.5)); if (d > 0.5) discard; float a = 1.0 - smoothstep(0.05, 0.5, d); gl_FragColor = vec4(vCol, a); }`;
+  const prog = createProgram(gl, vs, fs);
   const N = 48 * 14;
   const posArr = new Float32Array(N * 3);
   const colArr = new Float32Array(N * 3);
@@ -748,6 +809,7 @@ async function startWebXrSession() {
   gl.enable(gl.BLEND);
   gl.blendFunc(gl.SRC_ALPHA, gl.ONE);
 
+  let lastPalette, rgb;
   let lastT = performance.now();
   const onFrame = (t, frame) => {
     session.requestAnimationFrame(onFrame);
@@ -758,13 +820,16 @@ async function startWebXrSession() {
     const feel = FEELS[feelIndex];
     const feat = audio.tick(dt, feel.gain, feel.calm);
     const pal = PALETTES[renderer.paletteIndex].colors;
-    const rgb = pal.map((h) => [parseInt(h.slice(1, 3), 16) / 255, parseInt(h.slice(3, 5), 16) / 255, parseInt(h.slice(5, 7), 16) / 255]);
+    if (pal !== lastPalette) {
+      lastPalette = pal;
+      rgb = pal.map((h) => [parseInt(h.slice(1, 3), 16) / 255, parseInt(h.slice(3, 5), 16) / 255, parseInt(h.slice(5, 7), 16) / 255]);
+    }
 
     const sec = t * 0.001;
     let idx = 0;
     for (let ring = 0; ring < 14; ring++) {
       const ru = ring / 13;
-      const yBase = 0.8 + ru * 2.2;
+      const yBase = (floor ? 0.8 : -0.9) + ru * 2.2;
       const rad = (1.6 + Math.sin(ru * Math.PI) * 1.4) * (1 + feat.bass * 0.35);
       const c = rgb[ring % 4];
       for (let b = 0; b < 48; b++) {
@@ -787,6 +852,7 @@ async function startWebXrSession() {
     gl.clearColor(0.02, 0.015, 0.045, 1.0);
     gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
 
+    gl.useProgram(prog);
     gl.bindBuffer(gl.ARRAY_BUFFER, posBuf);
     gl.bufferData(gl.ARRAY_BUFFER, posArr, gl.DYNAMIC_DRAW);
     gl.enableVertexAttribArray(locPos);
@@ -805,9 +871,10 @@ async function startWebXrSession() {
       gl.uniformMatrix4fv(uView, false, view.transform.inverse.matrix);
       gl.drawArrays(gl.POINTS, 0, N);
     }
+    controls.draw(frame, layer);
   };
-  // Avoid advancing the synth twice on browsers that keep the page loop alive in VR.
-  session.addEventListener('end', () => { xrRendering = false; });
+  if (ended) throw new Error('The headset closed the session.');
+  xrCanvas.addEventListener('webglcontextlost', () => session.end().catch(() => {}), { once: true });
   session.requestAnimationFrame(onFrame);
   xrRendering = true;
 }
@@ -817,7 +884,7 @@ let prevTime = performance.now();
 function loop(now) {
   requestAnimationFrame(loop);
   if (xrRendering) return;
-  if (reduceMotion.matches && !audio.started && !dragging && loop.still) return;
+  if (reduceMotion.matches && !document.body.classList.contains('started') && !dragging && loop.still) return;
   loop.still = true;
   const dt = Math.min(0.05, Math.max(0.001, (now - prevTime) * 0.001));
   prevTime = now;
@@ -831,9 +898,10 @@ function loop(now) {
   $('meterB').style.height = `${Math.max(10, Math.round(feat.bass * 100))}%`;
   $('meterM').style.height = `${Math.max(10, Math.round(feat.mid * 100))}%`;
   $('meterT').style.height = `${Math.max(10, Math.round(feat.treble * 100))}%`;
+  const tempo = audio.sourceMode === 'synth' ? feat.bpm + ' BPM' : feat.bpm ? '~' + feat.bpm + ' BPM' : 'Listening…';
   const details = !audio.playing ? `Paused · ${feel.name}`
     : audio.radioCorsFallback ? 'Demo motion · No EQ'
-    : `${feat.bpm} BPM · ${feel.name} · ${audio.eqBypassed ? 'Flat' : 'EQ'}`;
+    : `${tempo} · ${feel.name} · ${audio.eqBypassed ? 'Flat' : 'EQ'}`;
   if ($('npSub').textContent !== details) $('npSub').textContent = details;
 
   if ($('setsDialog').open) {
@@ -844,7 +912,7 @@ function loop(now) {
     const height = width * preview.height / preview.width;
     const top = Math.max(0, Math.min(canvas.height - height, renderer.centerY * renderer.dpr - height / 2));
     preview.getContext('2d').drawImage(canvas, (canvas.width - width) / 2, top, width, height, 0, 0, preview.width, preview.height);
-  } else if (autoAdvance) {
+  } else if (autoAdvance && !$('vrDialog').open) {
     autoTimer += dt;
     if ((autoTimer > 28 && feat.beat) || autoTimer > 34) {
       setScene(renderer.sceneIndex + 1);
@@ -852,6 +920,18 @@ function loop(now) {
   }
 }
 
+compact.addEventListener('change', event => {
+  if (event.matches) {
+    $('padDeck').classList.add('collapsed');
+    updateHudLabels();
+  }
+});
+shortScreen.addEventListener('change', event => {
+  syncHudMetrics();
+  if (event.matches && activeDrawer && !$(activeDrawer).contains(document.activeElement)) {
+    $(activeDrawer).querySelector('button:enabled').focus();
+  }
+});
 window.addEventListener('resize', () => {
   loop.still = false;
   renderer.resize();

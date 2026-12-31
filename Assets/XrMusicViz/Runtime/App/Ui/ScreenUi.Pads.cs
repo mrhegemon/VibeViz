@@ -8,10 +8,14 @@ namespace XrMusicViz.App.Ui
     public sealed partial class ScreenUi
     {
         static readonly string[] PadNames = { "Kick", "Snare", "Hat", "Clap", "Root", "3rd", "5th", "Octave" };
+        static readonly string[] CountLabels = { "", "COUNT IN   1", "COUNT IN   2", "COUNT IN   3", "COUNT IN   4" };
         readonly VisualElement[] _loopBeats = new VisualElement[16];
         VisualElement _padsSheet, _harpStrip;
         Label _loopStatus;
         Button _record, _undo, _clear;
+        Button _metronome, _countIn, _savePerformance, _loadPerformance;
+        UiCommandType _confirm;
+        float _confirmUntil;
         Label _groove;
         UiIcon _padsPlayIcon;
         bool _shortDeck;
@@ -26,7 +30,7 @@ namespace XrMusicViz.App.Ui
         {
             _userHidden = false;
             _idle = 0f;
-            OpenSheet(_padsSheet, _sourceButton, FillPads);
+            OpenSheet(_padsSheet, _padsButton, FillPads);
         }
 
         // On a short display the transport moves into the header so the grid and pads stay reachable.
@@ -71,19 +75,25 @@ namespace XrMusicViz.App.Ui
                 return key;
             }
 
+            _confirm = UiCommandType.None;
+            var pads = Box("xr-pad-panel", false);
+            var options = Box("xr-pad-panel", false);
+            body.Add(pads);
+            body.Add(options);
+            Show(options, false);
             var controls = Box("xr-row", false);
-            body.Add(controls);
+            pads.Add(controls);
             _record = Key(controls, "loop-record", UiCommandType.ToggleLoopRecording);
             _record.AddToClassList("xr-record");
             _undo = Key(controls, "loop-undo", UiCommandType.UndoLoop);
             _undo.text = "Undo";
             _clear = Key(controls, "loop-clear", UiCommandType.ClearLoop);
-            _clear.text = "Clear";
+            _clear.text = "Clear loop";
 
             for (int i = 0; i < PerformanceLoop.Pads; i += 4)
             {
                 var row = Box("xr-row", false);
-                body.Add(row);
+                pads.Add(row);
                 for (int j = i; j < i + 4; j++)
                 {
                     var pad = Key(row, "pad-" + j, UiCommandType.StrikePad, j);
@@ -94,7 +104,7 @@ namespace XrMusicViz.App.Ui
 
             _harpStrip = Box("xr-harp", true);
             _harpStrip.name = "air-harp";
-            body.Add(_harpStrip);
+            pads.Add(_harpStrip);
             Text(_harpStrip, "xr-title").text = "Air Harp";
             Text(_harpStrip, "xr-sub").text = "Drag across for pitch and up for brightness";
             _harpStrip.RegisterCallback<PointerDownEvent>(e =>
@@ -113,15 +123,67 @@ namespace XrMusicViz.App.Ui
             _harpStrip.RegisterCallback<PointerUpEvent>(e => { if (e.pointerId == _harpPointer) ReleaseHarp(); });
             _harpStrip.RegisterCallback<PointerCancelEvent>(e => { if (e.pointerId == _harpPointer) ReleaseHarp(); });
             _harpStrip.RegisterCallback<PointerCaptureOutEvent>(e => { if (e.pointerId == _harpPointer) ReleaseHarp(); });
-            var edit = IconButton(UiIcon.Kind.Grid, ToggleSteps, "xr-synth-link");
+            var links = Box("xr-row", false);
+            pads.Add(links);
+            var edit = IconButton(UiIcon.Kind.Grid, ToggleSteps, "xr-pad-key");
             edit.name = "edit-beat";
             AddCaption(edit, _handheld ? "Edit beat" : "Edit beat  (E)");
-            body.Add(edit);
-            var help = Text(body, "xr-sub");
+            links.Add(edit);
+            Button settings = null;
+            settings = Plain(() => ToggleOptions(true), "xr-pad-key");
+            settings.name = "pad-options";
+            settings.text = "Save & timing";
+            links.Add(settings);
+            var help = Text(pads, "xr-sub");
             help.style.whiteSpace = WhiteSpace.Normal;
             help.style.marginTop = 6;
             help.text = "Record up to four bars. Overdub adds a layer. Undo cancels a take or removes the last layer.";
+
+            Text(options, "xr-heading").text = "RECORDING";
+            var timing = Box("xr-row", false);
+            options.Add(timing);
+            _metronome = Key(timing, "metronome", UiCommandType.ToggleMetronome);
+            _countIn = Key(timing, "count-in", UiCommandType.ToggleCountIn);
+            Text(options, "xr-sub").text = "Count in adds four beats before recording.";
+            Text(options, "xr-heading").text = "SAVED PERFORMANCE";
+            var slot = Box("xr-row", false);
+            options.Add(slot);
+            _savePerformance = Plain(() => ConfirmPerformance(UiCommandType.SavePerformance), "xr-pad-key");
+            _savePerformance.name = "save-performance";
+            slot.Add(_savePerformance);
+            _loadPerformance = Plain(() => ConfirmPerformance(UiCommandType.LoadPerformance), "xr-pad-key");
+            _loadPerformance.name = "load-performance";
+            slot.Add(_loadPerformance);
+            var detail = Text(options, "xr-sub");
+            detail.style.whiteSpace = WhiteSpace.Normal;
+            detail.text = "Your beat and loop autosave here. Save a separate copy before experimenting. Loading it replaces your current performance.";
+            var back = Plain(() => ToggleOptions(false), "xr-synth-link");
+            back.name = "back-to-pads";
+            back.text = "Back to pads";
+            options.Add(back);
             RefreshPads();
+
+            void ToggleOptions(bool show)
+            {
+                ReleaseHarp();
+                _confirm = UiCommandType.None;
+                Show(pads, !show);
+                Show(options, show);
+                scroll.scrollOffset = Vector2.zero;
+                if (_keyFocus != null) FocusKey(show ? _metronome : settings);
+            }
+        }
+
+        void ConfirmPerformance(UiCommandType action)
+        {
+            if (_state.HasSavedPerformance && (_confirm != action || Time.unscaledTime >= _confirmUntil))
+            {
+                _confirm = action;
+                _confirmUntil = Time.unscaledTime + 4f;
+                return;
+            }
+            _confirm = UiCommandType.None;
+            Send(action);
         }
 
         void MoveHarp(Vector3 local)
@@ -144,13 +206,26 @@ namespace XrMusicViz.App.Ui
         void RefreshPads()
         {
             bool recording = _state.LoopRecording;
-            _record.text = recording ? "Finish" : _state.HasLoop ? "Overdub" : "Record";
-            _record.EnableInClassList("xr-recording", recording);
-            _undo.SetEnabled(_state.CanUndoLoop);
-            _clear.SetEnabled(recording || _state.HasLoop);
+            int count = Mathf.Clamp(_state.CountInBeats, 0, 4);
+            bool busy = recording || count > 0;
+            _record.text = count > 0 ? "Cancel" : recording ? "Finish" : _state.HasLoop ? "Overdub" : "Record";
+            _record.EnableInClassList("xr-recording", busy);
+            _undo.text = _state.UndoClear ? "Undo clear" : "Undo";
+            _undo.SetEnabled(count == 0 && (_state.CanUndoLoop || _state.UndoClear));
+            _clear.SetEnabled(count == 0 && (recording || _state.HasLoop));
+            _metronome.text = _state.Metronome ? "Metronome on" : "Metronome off";
+            _countIn.text = _state.CountIn ? "Count in on" : "Count in off";
+            Select(_metronome, _state.Metronome);
+            Select(_countIn, _state.CountIn);
+            _countIn.SetEnabled(!busy);
+            if (Time.unscaledTime >= _confirmUntil || busy) _confirm = UiCommandType.None;
+            _savePerformance.text = _confirm == UiCommandType.SavePerformance ? "Confirm overwrite" : "Save copy";
+            _loadPerformance.text = _confirm == UiCommandType.LoadPerformance ? "Confirm load" : "Load copy";
+            _savePerformance.SetEnabled(!busy);
+            _loadPerformance.SetEnabled(!busy && _state.HasSavedPerformance);
             _groove.text = _state.Groove;
             _padsPlayIcon.Icon = _state.Paused ? UiIcon.Kind.Play : UiIcon.Kind.Pause;
-            _loopStatus.text = recording ? "RECORDING" : !_state.HasLoop ? "READY" :
+            _loopStatus.text = count > 0 ? CountLabels[count] : recording ? "RECORDING" : !_state.HasLoop ? "READY" :
                 _state.Paused ? "PAUSED" : "LOOPING";
             int beat = recording || _state.HasLoop ? _state.LoopStep / 4 : -1;
             if (_litBeat == beat) return;

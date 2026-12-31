@@ -98,6 +98,42 @@ namespace XrMusicViz.Tests
             Assert.That(air.Tick(right, Target.None, Vector3.right, true, Dt), Is.Zero);
         }
 
+        [Test]
+        public void ControllerWithoutMenuRequiresFreshHoldToRestoreHiddenDeck()
+        {
+            var recall = new ControllerRecall();
+            var tip = new HandsPointer.TipState { Tracked = true, Pinching = true, SelectIsPrimary = true };
+            for (int i = 0; i < 60; i++) Assert.IsFalse(recall.Tick(tip, true, Dt));
+            tip.Pinching = false;
+            recall.Tick(tip, true, Dt);
+            tip.Pinching = true;
+            int restored = 0;
+            for (int i = 0; i < 60; i++) if (recall.Tick(tip, true, Dt)) restored++;
+            Assert.AreEqual(1, restored);
+            tip.HasMenu = true;
+            tip.Pinching = false;
+            recall.Tick(tip, true, Dt);
+            tip.Pinching = true;
+            for (int i = 0; i < 60; i++) Assert.IsFalse(recall.Tick(tip, true, Dt));
+        }
+
+        [TestCase(.08f, 1)]
+        [TestCase(.14f, 0)]
+        public void SwipeDistanceCanBeTunedWithoutChangingTheHarpHold(float threshold, int expected)
+        {
+            var tip = Hand();
+            var air = new AirGesture();
+            air.Tick(tip, Target.Air, Vector3.right, true, Dt, threshold);
+            for (int i = 0; i < 7; i++)
+            {
+                tip.Position += Vector3.right * .015f;
+                air.Tick(tip, Target.Air, Vector3.right, true, Dt, threshold);
+            }
+            tip.Pinching = false;
+            Assert.AreEqual(expected, air.Tick(tip, Target.Air, Vector3.right, true, Dt, threshold));
+            Assert.IsFalse(air.HarpPlaying);
+        }
+
         [TestCase(72, -1)]
         [TestCase(72, 1)]
         [TestCase(90, -1)]

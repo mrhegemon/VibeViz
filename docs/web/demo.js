@@ -47,7 +47,7 @@ function changeScene(step) {
   selectLook(renderer, scene);
   $('#preview-title').textContent = scene.name;
   $('.art img').alt = scene.desc;
-  $('#preview-title').href = $('#launch').href = scene.url;
+  $('.head-actions .btn').href = $('#preview-title').href = $('#launch').href = scene.url;
   explain.setAttribute('aria-label', explain.title = 'Explain ' + scene.name);
   $('#preview-scene').textContent = scene.name;
   $('#preview-shape').textContent = EXPLANATIONS[scene.id].shape;

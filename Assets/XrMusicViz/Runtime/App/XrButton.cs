@@ -1,34 +1,33 @@
-using UnityEngine;
 using UnityEngine.XR;
+using XrMusicViz.App.Hands;
 
 namespace XrMusicViz.App
 {
     /// <summary>
-    /// Rising-edge detection for one XR controller button, read through the XR input API
-    /// (InputDevices and CommonUsages). This avoids depending on vendor-specific Input System layouts.
+    /// One independent release gate per controller button. Read the pose source, since a
+    /// tracked hand and a parked controller can share an XR node.
     /// </summary>
-    public sealed class XrButton
+    internal sealed class XrButton
     {
-        readonly XRNode _hand;
         readonly InputFeatureUsage<bool> _usage;
-        bool _wasPressed;
+        bool _armed;
 
-        /// <param name="hand">Which controller to read.</param>
-        /// <param name="secondary">False for the primary button (A or X), true for the secondary button (B or Y).</param>
-        public XrButton(XRNode hand, bool secondary)
+        public XrButton(InputFeatureUsage<bool> usage) => _usage = usage;
+
+        public bool WasPressedThisFrame(in HandsPointer.TipState tip)
         {
-            _hand = hand;
-            _usage = secondary ? CommonUsages.secondaryButton : CommonUsages.primaryButton;
+            if (!tip.Tracked || tip.IsHand || !tip.Controller.isValid ||
+                (tip.SelectIsPrimary && _usage.Equals(CommonUsages.primaryButton)) ||
+                !tip.Controller.TryGetFeatureValue(_usage, out bool pressed))
+                return Step(null, true);
+            return Step(pressed, tip.Reacquired);
         }
 
-        /// <summary>True only on the frame the button goes down. Call once per frame.</summary>
-        public bool WasPressedThisFrame()
+        internal bool Step(bool? pressed, bool reacquired)
         {
-            InputDevice device = InputDevices.GetDeviceAtXRNode(_hand);
-            bool pressed = device.isValid && device.TryGetFeatureValue(_usage, out bool value) && value;
-            bool risingEdge = pressed && !_wasPressed;
-            _wasPressed = pressed;
-            return risingEdge;
+            bool fire = !reacquired && _armed && pressed == true;
+            _armed = pressed == false; // A missing sample is not a release.
+            return fire;
         }
     }
 }

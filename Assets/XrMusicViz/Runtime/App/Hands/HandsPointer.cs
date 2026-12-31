@@ -16,7 +16,7 @@ namespace XrMusicViz.App.Hands
             public bool Tracked;
             /// <summary>First real sample after acquisition, a device change or a pose discontinuity.</summary>
             public bool Reacquired;
-            /// <summary>Tracking interrupted a held pinch. This is not a deliberate release.</summary>
+            /// <summary>Tracking interrupted a pinch or returned with the input still held.</summary>
             public bool PinchCanceled;
             public Vector3 Position;
             /// <summary>Small correction for swipe distance only. All pointing and touch tests use Position.</summary>
@@ -28,6 +28,11 @@ namespace XrMusicViz.App.Hands
             public bool Pinching;
             public float PinchStrength;
             public bool IsHand;
+            internal bool PalmOnly;
+            // The simple controller's Select button doubles as the primary input.
+            internal bool SelectIsPrimary;
+            internal bool HasStick, HasMenu, PokeOnly;
+            internal bool NeedsHoldToRestore => Tracked && !IsHand && !HasMenu && !PokeOnly;
             // A hand and multiple devices can share an XR node. Keep the actual pose source for feedback.
             internal InputDevice Controller;
             /// <summary>Far-pointing ray (Meta aim pose, shoulder-to-knuckle fallback, or controller forward).</summary>
@@ -45,6 +50,10 @@ namespace XrMusicViz.App.Hands
         readonly List<InputDevice> _devices = new List<InputDevice>(4);
         readonly PointerFilter _leftFilter = new PointerFilter();
         readonly PointerFilter _rightFilter = new PointerFilter();
+        internal int Smoothing
+        {
+            set => _leftFilter.Smoothing = _rightFilter.Smoothing = Mathf.Clamp(value, 0, 2);
+        }
         XRHandSubsystem _hands;
 
 #if UNITY_EDITOR || DEVELOPMENT_BUILD
@@ -65,6 +74,13 @@ namespace XrMusicViz.App.Hands
             _virtualOverride = false;
         }
 #endif
+
+        // Focus can disappear and return without a single untracked frame.
+        internal void Interrupt()
+        {
+            Left = _leftFilter.Step(default, 0f, null);
+            Right = _rightFilter.Step(default, 0f, null);
+        }
 
         public void Tick(float dt = 1f / 72f)
         {
@@ -144,6 +160,17 @@ namespace XrMusicViz.App.Hands
             if (aim != null && aim.added && aim.isTracked.isPressed)
             {
                 MetaAimFlags flags = (MetaAimFlags)aim.aimFlags.ReadValue();
+                // Only a clearly open palm can restore a hidden panel during a
+                // system gesture. It cannot hover, poke, play, swipe or grab.
+                if ((flags & MetaAimFlags.MenuPressed) != 0) return default;
+                if ((flags & MetaAimFlags.SystemGesture) != 0)
+                {
+                    if (!sample.HasPinch || sample.Hold || (flags & MetaAimFlags.IndexPinching) != 0
+                        || aim.pinchStrengthIndex.ReadValue() >= 0.7f) return default;
+                    tip.PalmOnly = true;
+                    sample.HasPinch = false;
+                    return sample;
+                }
                 if ((flags & MetaAimFlags.Valid) != 0)
                 {
                     tip.AimValid = true;
@@ -151,9 +178,6 @@ namespace XrMusicViz.App.Hands
                     tip.AimOrigin = aim.devicePosition.ReadValue();
                     tip.AimDirection = aim.deviceRotation.ReadValue() * Vector3.forward;
                     sample.AddMetaPinch(aim.pinchStrengthIndex.ReadValue(), (flags & MetaAimFlags.IndexPinching) != 0);
-                    // Never interpret the headset's menu gesture as a click or flick.
-                    if ((flags & (MetaAimFlags.MenuPressed | MetaAimFlags.SystemGesture)) != 0)
-                        sample.HasPinch = false;
                 }
             }
 
@@ -192,7 +216,8 @@ namespace XrMusicViz.App.Hands
             tip.AimValid = true;
             tip.AimOrigin = pos;
             tip.AimDirection = rot * Vector3.forward;
-            device.TryGetFeatureValue(CommonUsages.primary2DAxis, out tip.Thumbstick);
+            tip.HasStick = device.TryGetFeatureValue(CommonUsages.primary2DAxis, out tip.Thumbstick);
+            tip.HasMenu = device.TryGetFeatureValue(CommonUsages.menuButton, out _);
 
             bool hasGrip = device.TryGetFeatureValue(CommonUsages.grip, out float grip);
             bool hasTrigger = device.TryGetFeatureValue(CommonUsages.trigger, out float trigger);
@@ -200,6 +225,13 @@ namespace XrMusicViz.App.Hands
             bool hasTriggerButton = device.TryGetFeatureValue(CommonUsages.triggerButton, out bool triggerButton);
             if (hasGrip || hasTrigger || hasGripButton || hasTriggerButton)
                 sample.SetControllerPress(Mathf.Max(grip, trigger), gripButton || triggerButton);
+            else if (device.TryGetFeatureValue(CommonUsages.primaryButton, out bool select))
+            {
+                // KHRSimpleControllerProfile binds /input/select/click to PrimaryButton.
+                tip.SelectIsPrimary = true;
+                sample.SetControllerPress(0f, select);
+            }
+            else tip.PokeOnly = true;
             return true;
         }
     }

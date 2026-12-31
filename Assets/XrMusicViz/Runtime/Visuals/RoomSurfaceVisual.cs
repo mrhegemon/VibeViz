@@ -21,6 +21,8 @@ namespace XrMusicViz.Visuals
         readonly List<SurfaceShow> _shows = new List<SurfaceShow>();
         readonly List<GameObject> _roots = new List<GameObject>();
         ARPlaneManager _planes;
+        public bool HasLiveSurface => !_usingFallback && _shows.Count > 0;
+        public bool Scanning => _planes != null && _planes.subsystem != null && _planes.subsystem.running;
         float _retrySeconds;
         Material _material;
         bool _usingFallback;

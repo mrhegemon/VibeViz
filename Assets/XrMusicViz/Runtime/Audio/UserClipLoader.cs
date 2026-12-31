@@ -9,6 +9,9 @@ namespace XrMusicViz.Audio
     /// <summary>Decodes a local file explicitly chosen by the listener.</summary>
     public static class UserClipLoader
     {
+        public static bool Supports(string path) =>
+            Path.GetExtension(path)?.ToLowerInvariant() is ".mp3" or ".wav" or ".ogg";
+
         public static IEnumerator LoadClip(string path, Action<AudioClip> onLoaded)
         {
             string url = new Uri(Path.GetFullPath(path)).AbsoluteUri;

@@ -34,11 +34,12 @@ namespace XrMusicViz.App.Ui
         VisualElement _sourceSheet;
         VisualElement _lookSheet;
         VisualElement _helpSheet;
-        ScrollView _explanation;
+        ScrollView _explanation, _guideScroll;
         Label _explanationTitle;
         Label _explanationText;
         Button _helpButton;
         Button _mute;
+        Label _muteCaption;
         float _unmutedVolume = 0.8f;
         Label _hoverTip;
         VisualElement _scrim;
@@ -52,7 +53,17 @@ namespace XrMusicViz.App.Ui
         Label _toastTitle;
         Label _toastSub;
         Label _notice;
+        Label _room, _diagnostics;
+        VisualElement _errorActions;
         Label _hint;
+        bool _hintSeen;
+        Button _sceneButton, _padsButton;
+        Button _steadyButton, _diagnosticsButton;
+        TextField _search;
+        Label _noResults;
+        Button _firstResult;
+        const string Favorites = "Favorites";
+        const string Recent = "Recent";
         Button _autoButton;
         Button _playButton;
         Button _previousTrack;
@@ -64,8 +75,12 @@ namespace XrMusicViz.App.Ui
         UiIcon _sourceIcon;
         Label _shortSource;
         Slider _volume;
+        Slider _audioLevel;
+        Button _audioMute, _earlier, _later;
+        Label _audioLevelText, _delayText;
         readonly VisualElement[] _meters = new VisualElement[3];
         readonly List<Button> _tiles = new List<Button>();
+        readonly List<Button> _bookmarks = new List<Button>();
         readonly List<Button> _categoryButtons = new List<Button>();
         string _category;
         float _idle;
@@ -109,6 +124,7 @@ namespace XrMusicViz.App.Ui
             StyleSheet sheet = Resources.Load<StyleSheet>("XrUi");
             if (sheet != null) container.styleSheets.Add(sheet);
             Build(container);
+            PrepareKeyboard();
             Layout();
         }
 
@@ -130,6 +146,7 @@ namespace XrMusicViz.App.Ui
         public bool SheetOpen => BrowserOpen || IsShown(_sourceSheet) || IsShown(_lookSheet) || IsShown(_helpSheet) || PadsOpen || StepsOpen;
 
         public bool Explaining => IsShown(_helpSheet) && IsShown(_explanation);
+        public bool SideBySide { get; private set; }
 
 #if UNITY_EDITOR || DEVELOPMENT_BUILD
         public string ExplainedSceneText => Explaining ? _explanationText.text : string.Empty;
@@ -145,7 +162,11 @@ namespace XrMusicViz.App.Ui
         {
             // A dock that only faded for lack of input comes back; a visible one is put away.
             _userHidden = !_userHidden && _fade > 0.5f;
-            if (_userHidden) CloseSheets();
+            if (_userHidden)
+            {
+                CloseSheets();
+                FocusKey(null);
+            }
             _idle = 0f;
         }
 
@@ -171,6 +192,12 @@ namespace XrMusicViz.App.Ui
         public bool CloseSheets()
         {
             bool any = SheetOpen;
+            if (any)
+            {
+                if (EditingSearch) _search.Blur();
+                if (_keyFocus != null) FocusKey(_userHidden ? null : _sheetOwner);
+                _sheetOwner = null;
+            }
             ReleaseHarp();
             Show(_padsSheet, false);
             Show(_stepsSheet, false);
@@ -180,6 +207,7 @@ namespace XrMusicViz.App.Ui
             Show(_lookSheet, false);
             Show(_helpSheet, false);
             Select(_sourceButton, false);
+            Select(_padsButton, false);
             Select(_lookButton, false);
             Select(_helpButton, false);
             Show(_hoverTip, false);
@@ -241,6 +269,13 @@ namespace XrMusicViz.App.Ui
             if (!_active || _root == null) return;
             if (Screen.width != _screenWidth || Screen.height != _screenHeight || Screen.safeArea != _safeArea) Layout();
             if (_revision != _state.Revision) Refresh();
+            if (_room.text != _state.RoomStatus)
+            {
+                _room.text = _state.RoomStatus;
+                Show(_room, !string.IsNullOrEmpty(_state.RoomStatus));
+            }
+            if (_state.Diagnostics && _diagnostics.text != _state.DiagnosticsText)
+                _diagnostics.text = _state.DiagnosticsText;
             if (PadsOpen) RefreshPads();
             if (StepsOpen) RefreshSteps();
 
@@ -252,7 +287,7 @@ namespace XrMusicViz.App.Ui
 
             _idle += dt;
             // The first-run hint stays up for its full time.
-            bool wanted = !_userHidden && (SheetOpen || _hintTime > 0f || _idle < HideAfterSeconds);
+            bool wanted = !_userHidden && (SheetOpen || _keyFocus != null || _hintTime > 0f || _idle < HideAfterSeconds);
             _fade = Mathf.MoveTowards(_fade, wanted ? 1f : 0f, dt * (wanted ? 8f : 2.5f));
             _bottom.style.opacity = _fade;
             _bottom.style.visibility = _fade > 0.02f ? Visibility.Visible : Visibility.Hidden;
@@ -270,8 +305,15 @@ namespace XrMusicViz.App.Ui
                 }
             }
 
-            if (_hintTime > 0f)
+            // A first-run privacy sheet may be presented before the dock ever draws.
+            if (_hintTime > 0f && !SheetOpen && DockVisible)
             {
+                if (!IsShown(_hint)) Show(_hint, true);
+                if (!_hintSeen && _hintTime < HintSeconds)
+                {
+                    _hintSeen = true;
+                    _send(new UiCommand(UiCommandType.HintSeen));
+                }
                 _hintTime -= dt;
                 if (_hintTime <= 0f) Show(_hint, false);
             }
@@ -296,6 +338,24 @@ namespace XrMusicViz.App.Ui
             _notice = Text(top, "xr-card");
             _notice.AddToClassList("xr-notice");
             Show(_notice, false);
+            _errorActions = Box("xr-row", false);
+            _errorActions.AddToClassList("xr-card");
+            top.Add(_errorActions);
+            var retry = Plain(() => Send(UiCommandType.RetryAudio), "xr-segment");
+            retry.name = "retry-audio";
+            retry.text = "Retry";
+            _errorActions.Add(retry);
+            var synth = Plain(() => Send(UiCommandType.UseSynth), "xr-segment");
+            synth.name = "use-synth";
+            synth.text = "Use synth";
+            _errorActions.Add(synth);
+            Show(_errorActions, false);
+            _room = Text(top, "xr-card");
+            _room.AddToClassList("xr-room");
+            Show(_room, false);
+            _diagnostics = Text(top, "xr-card");
+            _diagnostics.AddToClassList("xr-room");
+            Show(_diagnostics, false);
 
             _bottom = Box("xr-bottom", false);
             _root.Add(_bottom);
@@ -308,6 +368,7 @@ namespace XrMusicViz.App.Ui
             _hoverTip.AddToClassList("xr-hover-tip");
             Show(_hoverTip, false);
             _helpSheet = Sheet();
+            _helpSheet.AddToClassList("xr-help");
             _bottom.Add(_helpSheet);
             _sourceSheet = Sheet();
             _padsSheet = Sheet();
@@ -342,7 +403,7 @@ namespace XrMusicViz.App.Ui
 
         void BuildSceneGroup(VisualElement group)
         {
-            var chip = Plain(ToggleBrowser, "xr-chip");
+            var chip = _sceneButton = Plain(ToggleBrowser, "xr-chip");
             chip.name = "chip";
             _chipThumb = Box("xr-chip-thumb", false);
             chip.Add(_chipThumb);
@@ -355,7 +416,7 @@ namespace XrMusicViz.App.Ui
             var grid = new UiIcon(UiIcon.Kind.Grid);
             grid.AddToClassList("xr-browse-icon");
             chip.Add(grid);
-            Explain(chip, "Browse scenes", "Tab");
+            Explain(chip, "Browse and search scenes", "Ctrl + F");
             group.Add(chip);
             Button previous = IconButton(UiIcon.Kind.Back, () => Send(UiCommandType.PreviousVisual));
             previous.name = "previous";
@@ -414,17 +475,13 @@ namespace XrMusicViz.App.Ui
             _sourceButton.Add(expand);
             group.Add(_sourceButton);
 
-            if (_handheld) return;
-            _mute = IconButton(UiIcon.Kind.Speaker, () =>
-            {
-                float volume = _state.Volume;
-                if (volume > 0f) _unmutedVolume = volume;
-                Send(UiCommandType.SetVolume, volume > 0f ? 0 : Mathf.RoundToInt(_unmutedVolume * 100));
-            }, "xr-mute");
+            _mute = IconButton(UiIcon.Kind.Speaker, ToggleMute, "xr-mute");
             _mute.name = "mute";
+            _muteCaption = Text(_mute, "xr-mute-label");
             Explain(_mute, "Mute or restore volume");
             group.Add(_mute);
-            _volume = new Slider(0f, 1f) { value = _state.Volume, focusable = false };
+            if (_handheld) return;
+            _volume = new Slider(0f, 1f) { value = _state.Volume, name = "volume" };
             _volume.AddToClassList("xr-volume");
             _volume.RegisterValueChangedCallback(e => Send(UiCommandType.SetVolume, Mathf.RoundToInt(e.newValue * 100f)));
             group.Add(_volume);
@@ -432,6 +489,11 @@ namespace XrMusicViz.App.Ui
 
         void BuildMoreGroup(VisualElement group)
         {
+            _padsButton = IconButton(UiIcon.Kind.Pads, () => Send(UiCommandType.TogglePads));
+            _padsButton.name = "pads";
+            AddCaption(_padsButton, "Pads");
+            Explain(_padsButton, "Synth pads, loop and beat editor", "K");
+            group.Add(_padsButton);
             _lookButton = IconButton(UiIcon.Kind.Palette, () => OpenSheet(_lookSheet, _lookButton, FillLook));
             _lookButton.name = "look";
             AddCaption(_lookButton, "Look");
@@ -448,6 +510,7 @@ namespace XrMusicViz.App.Ui
             {
                 _userHidden = true;
                 CloseSheets();
+                FocusKey(null);
             });
             hide.name = "hide";
             AddCaption(hide, "Hide");
@@ -457,6 +520,7 @@ namespace XrMusicViz.App.Ui
 
         void Explain(Button button, string description, string key = null)
         {
+            button.tooltip = description;
             if (_handheld) return;
             string message = key == null ? description : description + "    ·    " + key;
             button.RegisterCallback<PointerEnterEvent>(_ =>
@@ -535,10 +599,11 @@ namespace XrMusicViz.App.Ui
             _explanationText.style.marginBottom = 6f;
             RefreshExplanation();
 
-            var scroll = new ScrollView(ScrollViewMode.Vertical) { horizontalScrollerVisibility = ScrollerVisibility.Hidden };
+            var scroll = _guideScroll = new ScrollView(ScrollViewMode.Vertical) { horizontalScrollerVisibility = ScrollerVisibility.Hidden };
             sheet.Add(scroll);
             Button sceneTab = null, controlsTab = null;
             sceneTab = Plain(() => PickTab(true), "xr-segment");
+            sceneTab.name = "help-scene";
             sceneTab.text = "This scene";
             tabs.Add(sceneTab);
             controlsTab = Plain(() => PickTab(false), "xr-segment");
@@ -566,19 +631,29 @@ namespace XrMusicViz.App.Ui
                 scroll.Add(row);
             }
 
-            Guide(UiIcon.Kind.Grid, "Choose a scene", _handheld ? "Tap the scene name to browse. Use the arrows to step through all scenes." : "Tab opens the gallery. The left and right arrows change scenes.");
+            Guide(UiIcon.Kind.Grid, "Choose a scene", _handheld ? "Tap the scene name to browse, search and favorite a scene." : "Ctrl + F searches scenes. Tab moves focus. Enter selects. Esc goes back.");
             Guide(UiIcon.Kind.Auto, "Auto play", "Auto changes scenes on a beat after 28 seconds.");
             Guide(UiIcon.Kind.Hand, "Move the view", _augmented ? "Walk around the scene. Use Look to recenter it." :
                 _handheld ? "Drag to orbit or pinch to zoom. In creature scenes, drag to touch the creatures." :
                 "Drag to orbit and scroll to zoom. In creature scenes, right-drag to orbit.");
-            Guide(UiIcon.Kind.Pulse, "Audio", _handheld ? "Tap the input to change sources. Play and pause control a track or the synth beat." :
-                "Space toggles playback. K opens the pads. Play with 1–8, and use Shift + J to change the groove.");
-            Guide(UiIcon.Kind.Pads, "Four-bar loop", _handheld ? "Open Audio input, then Synth pads. Record pads and harp, then overdub another layer." :
-                "K opens the deck. L starts or finishes a layer. Undo cancels a take or removes the last layer.");
-            Guide(UiIcon.Kind.Grid, "Beat editor", _handheld ? "Choose Edit beat on the pads. Tap a step to turn a hit on or off. Restore brings back the original groove." :
-                "E opens the 16-step grid. Click a step to toggle a hit. Restore brings back the original groove.");
+            Guide(UiIcon.Kind.Pulse, "Audio", _handheld ? "Tap the input next to Play to choose audio, change volume or adjust visual delay." :
+                "Space toggles playback. Choose the audio name next to Play for inputs, volume and visual delay.");
+            Guide(UiIcon.Kind.Pads, "Four-bar loop", _handheld ? "Tap Pads. Record pads and harp, then overdub another layer." :
+                "K opens the pads. Play with 1–8. L starts or finishes a layer. Shift + J changes the groove.");
+            Guide(UiIcon.Kind.Note, "Save & timing", "Open Pads to save a copy, add a metronome or count in for four beats before recording.");
+            Guide(UiIcon.Kind.Grid, "Beat editor", _handheld ? "Choose Edit beat on the pads. Tap a step to turn a hit on or off. Reset to preset restores the original groove." :
+                "E opens the grid. Move with the arrows and press Space to toggle a hit. Tab moves to other controls.");
             Guide(UiIcon.Kind.EyeOff, "Show controls", _handheld ? "Tap the scene to hide or show controls." : "Press H to hide or show controls. Esc closes a panel.");
             Guide(UiIcon.Kind.Sliders, "Reduce flashing", "In Look, set Feel to Calm to soften bright pulses.");
+            var tips = Plain(() =>
+            {
+                CloseSheets();
+                _hintTime = HintSeconds;
+                Show(_hint, true);
+            }, "xr-segment");
+            tips.name = "show-tips";
+            tips.text = "Show first-use tips again";
+            scroll.Add(tips);
         }
 
         void BuildBrowser()
@@ -598,7 +673,7 @@ namespace XrMusicViz.App.Ui
             // Title, shuffle and close on the first line. Category chips sit on their own row so Fractals
             // and Mobiles stay visible instead of clipping off the header.
             VisualElement header = Box("xr-row", false);
-
+            header.style.flexShrink = 0f;
             Text(header, "xr-browser-title").text = "Scenes";
             VisualElement spacer = Box("xr-row", false);
             spacer.style.flexGrow = 1f;
@@ -611,14 +686,31 @@ namespace XrMusicViz.App.Ui
             AddCaption(shuffle, "Shuffle");
             shuffle.name = "shuffle";
             header.Add(shuffle);
-            header.Add(IconButton(UiIcon.Kind.Close, () => CloseSheets()));
+            var close = IconButton(UiIcon.Kind.Close, () => CloseSheets());
+            close.name = "scenes-close";
+            header.Add(close);
             browser.Add(header);
+            var searchRow = Box("xr-row", false);
+            searchRow.style.flexShrink = 0f;
+            _search = new TextField { name = "scene-search", maxLength = 64 };
+            _search.textEdition.placeholder = "Search scenes";
+            _search.AddToClassList("xr-search");
+            _search.RegisterValueChangedCallback(_ =>
+            {
+                FilterTiles();
+                _browserScroll.scrollOffset = Vector2.zero;
+            });
+            searchRow.Add(_search);
+            AddCategory(searchRow, Favorites, Favorites);
+            AddCategory(searchRow, Recent, Recent);
+            browser.Add(searchRow);
             var categoryRow = Box("xr-cats", false);
             AddCategory(categoryRow, null, "All");
             foreach (string category in VisualCategories.All) AddCategory(categoryRow, category, category);
             browser.Add(categoryRow);
 
             _browserScroll = new ScrollView(ScrollViewMode.Vertical) { horizontalScrollerVisibility = ScrollerVisibility.Hidden };
+            _noResults = Text(browser, "xr-empty");
             _browserScroll.style.flexGrow = 1f;
             VisualElement grid = _browserScroll.contentContainer;
             grid.AddToClassList("xr-grid");
@@ -635,6 +727,7 @@ namespace XrMusicViz.App.Ui
                 _browserScroll.scrollOffset = Vector2.zero;
             }, "xr-segment");
             button.text = label;
+            button.name = "filter-" + label;
             button.userData = category;
             _categoryButtons.Add(button);
             header.Add(button);
@@ -643,12 +736,24 @@ namespace XrMusicViz.App.Ui
         public void OpenBrowser()
         {
             CloseSheets();
+            _userHidden = false;
+            _sheetOwner = _sceneButton;
             DismissHint();
             _idle = 0f;
+            _search.SetValueWithoutNotify(string.Empty);
+            _category = null;
             if (_tiles.Count != _state.Visuals.Count) BuildTiles();
             Show(_scrim, true);
             FilterTiles();
             MarkTiles();
+            if (_keyFocus != null)
+            {
+                FocusKey(_search);
+                _search.schedule.Execute(() =>
+                {
+                    if (BrowserOpen && _keyFocus == _search && !EditingSearch) _search.Focus();
+                });
+            }
             int current = _state.VisualIndex;
             if (current >= 0 && current < _tiles.Count)
             {
@@ -656,7 +761,8 @@ namespace XrMusicViz.App.Ui
                 // Layout has to happen before the list can scroll to the current scene.
                 _browserScroll.schedule.Execute(() =>
                 {
-                    if (BrowserOpen && tile.resolvedStyle.display == DisplayStyle.Flex) _browserScroll.ScrollTo(tile);
+                    if (BrowserOpen && _category == null && string.IsNullOrEmpty(_search.value))
+                        _browserScroll.ScrollTo(tile);
                 }).StartingIn(60);
             }
         }
@@ -665,10 +771,12 @@ namespace XrMusicViz.App.Ui
         {
             _browserScroll.contentContainer.Clear();
             _tiles.Clear();
+            _bookmarks.Clear();
             for (int i = 0; i < _state.Visuals.Count; i++)
             {
                 int index = i;
                 UiVisual visual = _state.Visuals[i];
+                var holder = Box("xr-tile-shell", false);
                 Button tile = Plain(() =>
                 {
                     Send(UiCommandType.SelectVisual, index);
@@ -685,30 +793,77 @@ namespace XrMusicViz.App.Ui
                 name.AddToClassList("xr-clip");
                 name.text = visual.Name;
                 _tiles.Add(tile);
-                _browserScroll.Add(tile);
+                holder.Add(tile);
+                var bookmark = IconButton(UiIcon.Kind.Bookmark, () => Send(UiCommandType.ToggleFavorite, index), "xr-bookmark");
+                bookmark.name = "favorite-" + index;
+                _bookmarks.Add(bookmark);
+                holder.Add(bookmark);
+                _browserScroll.Add(holder);
             }
         }
 
+        bool IsFavorite(int index) => index < _state.Favorites.Length && _state.Favorites[index];
+
+        internal static bool MatchesSearch(UiVisual scene, string search) =>
+            string.IsNullOrEmpty(search) || scene.Name != null && scene.Name.IndexOf(search, StringComparison.OrdinalIgnoreCase) >= 0 ||
+            scene.Category != null && scene.Category.IndexOf(search, StringComparison.OrdinalIgnoreCase) >= 0;
+
         void FilterTiles()
         {
+            string search = _search.value?.Trim();
+            _firstResult = null;
             for (int i = 0; i < _tiles.Count; i++)
             {
-                Show(_tiles[i], _category == null || _state.Visuals[i].Category == _category);
+                bool visible = _category switch
+                {
+                    null => true,
+                    Favorites => IsFavorite(i),
+                    Recent => _state.Recent.Contains(i),
+                    _ => _state.Visuals[i].Category == _category
+                };
+                visible &= MatchesSearch(_state.Visuals[i], search);
+                Show(_tiles[i].parent, visible);
+                if (visible && _firstResult == null) _firstResult = _tiles[i];
+                // Undo recent-first ordering when switching back to the catalog.
+                if (_category != Recent && _browserScroll.contentContainer[i] != _tiles[i].parent)
+                    _tiles[i].parent.PlaceBehind(_browserScroll.contentContainer[i]);
             }
-
+            if (_category == Recent)
+            {
+                for (int i = _state.Recent.Count - 1; i >= 0; i--)
+                {
+                    int index = _state.Recent[i];
+                    if ((uint)index >= (uint)_tiles.Count || !IsShown(_tiles[index].parent)) continue;
+                    _tiles[index].parent.SendToBack();
+                    _firstResult = _tiles[index];
+                }
+            }
+            _noResults.text = !string.IsNullOrEmpty(search) ? "No matches. Change the search or filter." :
+                _category == Favorites ? "Bookmark a scene to keep it here." : "Choose a scene to see it here.";
+            Show(_noResults, _firstResult == null);
+            if (_keyFocus != null && _keyFocus.ClassListContains("xr-bookmark") && !IsShown(_keyFocus.parent))
+                FocusKey(_firstResult != null ? (VisualElement)_firstResult : _search);
             foreach (Button button in _categoryButtons) Select(button, (string)button.userData == _category);
         }
 
         void MarkTiles()
         {
-            for (int i = 0; i < _tiles.Count; i++) Select(_tiles[i], i == _state.VisualIndex);
+            for (int i = 0; i < _tiles.Count; i++)
+            {
+                Select(_tiles[i], i == _state.VisualIndex);
+                var mark = _bookmarks[i];
+                bool favorite = IsFavorite(i);
+                mark.Q<UiIcon>().Icon = favorite ? UiIcon.Kind.Bookmarked : UiIcon.Kind.Bookmark;
+                mark.tooltip = (favorite ? "Remove favorite " : "Favorite ") + _state.Visuals[i].Name;
+                Select(mark, favorite);
+            }
         }
 
         /// <summary>The first-run hint has done its job once a list is open; it would sit on top of the list.</summary>
         void DismissHint()
         {
             if (_hintTime <= 0f) return;
-            _hintTime = 0f;
+            if (_hintSeen) _hintTime = 0f;
             Show(_hint, false);
         }
 
@@ -717,6 +872,7 @@ namespace XrMusicViz.App.Ui
             bool open = !IsShown(sheet);
             CloseSheets();
             if (!open) return;
+            _sheetOwner = owner;
             DismissHint();
             Show(_hoverTip, false);
             if (!reuse || sheet.childCount == 0)
@@ -727,6 +883,16 @@ namespace XrMusicViz.App.Ui
             Show(sheet, true);
             _root.EnableInClassList("xr-deck-focus", DeckFillsScreen);
             Select(owner, true);
+            if (_keyFocus != null)
+            {
+                FocusKey(null);
+                sheet.schedule.Execute(() =>
+                {
+                    if (!IsShown(sheet)) return;
+                    if (StepsOpen) MoveGrid(0, 0);
+                    else MoveTab(1);
+                });
+            }
         }
 
         void FillSources(VisualElement sheet)
@@ -781,6 +947,53 @@ namespace XrMusicViz.App.Ui
                 Select(row, i == _state.SourceIndex);
                 scroll.Add(row);
             }
+            var body = scroll.contentContainer;
+            Text(body, "xr-heading").text = "PLAYBACK VOLUME";
+            var levelRow = Box("xr-row", false);
+            body.Add(levelRow);
+            _audioMute = Plain(ToggleMute, "xr-segment");
+            _audioMute.name = "audio-mute";
+            levelRow.Add(_audioMute);
+            _audioLevel = new Slider(0f, 1f) { name = "audio-volume" };
+            _audioLevel.AddToClassList("xr-volume");
+            _audioLevel.AddToClassList("xr-level");
+            _audioLevel.RegisterValueChangedCallback(e => Send(UiCommandType.SetVolume, Mathf.RoundToInt(e.newValue * 100f)));
+            levelRow.Add(_audioLevel);
+            _audioLevelText = Text(levelRow, "xr-title");
+            Text(body, "xr-heading").text = "VISUAL DELAY";
+            var sync = Box("xr-row", false);
+            body.Add(sync);
+            _earlier = Plain(() => Send(UiCommandType.SetSyncDelay, Mathf.Max(0, _state.SyncDelayMs - 25)), "xr-segment");
+            _earlier.name = "delay-less";
+            _earlier.text = "−25 ms";
+            sync.Add(_earlier);
+            _delayText = Text(sync, "xr-value");
+            _later = Plain(() => Send(UiCommandType.SetSyncDelay, Mathf.Min(300, _state.SyncDelayMs + 25)), "xr-segment");
+            _later.name = "delay-more";
+            _later.text = "+25 ms";
+            sync.Add(_later);
+            var help = Text(body, "xr-sub");
+            help.style.whiteSpace = WhiteSpace.Normal;
+            help.style.marginTop = 4;
+            help.text = "If the picture leads your speakers, increase the delay until the beat and motion match.";
+            UpdateAudioTools();
+        }
+
+        void ToggleMute()
+        {
+            float volume = _state.Volume;
+            if (volume > 0f) _unmutedVolume = volume;
+            Send(UiCommandType.SetVolume, volume > 0f ? 0 : Mathf.RoundToInt(_unmutedVolume * 100));
+        }
+
+        void UpdateAudioTools()
+        {
+            _audioMute.text = _state.Volume <= 0f ? "Unmute" : "Mute";
+            _audioLevel.SetValueWithoutNotify(_state.Volume);
+            _audioLevelText.text = Mathf.RoundToInt(_state.Volume * 100) + "%";
+            _delayText.text = _state.SyncDelayMs + " ms";
+            _earlier.SetEnabled(_state.SyncDelayMs > 0);
+            _later.SetEnabled(_state.SyncDelayMs < 300);
         }
 
         void FillLook(VisualElement sheet)
@@ -789,6 +1002,8 @@ namespace XrMusicViz.App.Ui
             var scroll = new ScrollView(ScrollViewMode.Vertical) { horizontalScrollerVisibility = ScrollerVisibility.Hidden };
             sheet.Add(scroll);
             VisualElement body = scroll.contentContainer;
+            Text(body, "xr-heading").text = "FEEL";
+            Segments(body, "feel:", MusicReadout.FeelNames, _state.FeelIndex, UiCommandType.SelectFeel);
             if (_usesArCore)
             {
                 Text(body, "xr-heading").text = "AR PRIVACY";
@@ -830,8 +1045,18 @@ namespace XrMusicViz.App.Ui
 
             Text(body, "xr-heading").text = "BACKDROP";
             Segments(body, "background:", _state.Backgrounds, _state.BackgroundIndex, UiCommandType.SelectBackground);
-            Text(body, "xr-heading").text = "FEEL";
-            Segments(body, "feel:", MusicReadout.FeelNames, _state.FeelIndex, UiCommandType.SelectFeel);
+            Text(body, "xr-heading").text = "VIEW";
+            var options = Wrap(body);
+            if (!_augmented)
+            {
+                _steadyButton = Plain(() => Send(UiCommandType.ToggleSteadyCamera), "xr-segment");
+                _steadyButton.name = "steady-camera";
+                options.Add(_steadyButton);
+            }
+            _diagnosticsButton = Plain(() => Send(UiCommandType.ToggleDiagnostics), "xr-segment");
+            _diagnosticsButton.name = "diagnostics";
+            options.Add(_diagnosticsButton);
+            UpdateViewTools();
 
             VisualElement actions = Wrap(body);
             actions.style.marginTop = 8f;
@@ -844,6 +1069,17 @@ namespace XrMusicViz.App.Ui
             Button privacy = IconButton(UiIcon.Kind.Privacy, () => Application.OpenURL(StoreIdentifiers.PrivacyPolicyUrl));
             AddCaption(privacy, "Privacy");
             actions.Add(privacy);
+        }
+
+        void UpdateViewTools()
+        {
+            if (_steadyButton != null)
+            {
+                _steadyButton.text = _state.SteadyCamera ? "Steady camera on" : "Steady camera off";
+                Select(_steadyButton, _state.SteadyCamera);
+            }
+            _diagnosticsButton.text = _state.Diagnostics ? "Diagnostics on" : "Diagnostics off";
+            Select(_diagnosticsButton, _state.Diagnostics);
         }
 
         void Segments(VisualElement sheet, string key, IReadOnlyList<string> names, int selected, UiCommandType command)
@@ -895,12 +1131,12 @@ namespace XrMusicViz.App.Ui
             bool playlist = tracks > 1 && _state.Source?.Kind == UiSourceKind.Track;
 
             _dock.EnableInClassList("xr-playlist", playlist);
-            if (_volume != null)
-            {
-                _volume.SetValueWithoutNotify(_state.Volume);
-                _mute.Q<UiIcon>().Icon = _state.Volume == 0f ? UiIcon.Kind.Mute : UiIcon.Kind.Speaker;
-                _dock.EnableInClassList("xr-live", !_state.CanPlay);
-            }
+            _volume?.SetValueWithoutNotify(_state.Volume);
+            bool muted = _state.Volume <= 0f;
+            _mute.Q<UiIcon>().Icon = muted ? UiIcon.Kind.Mute : UiIcon.Kind.Speaker;
+            _muteCaption.text = _mute.tooltip = muted ? "Unmute" : "Mute";
+            _dock.EnableInClassList("xr-live", !_state.CanPlay);
+            _dock.EnableInClassList("xr-muted", muted && _state.CanPlay);
 
             UiSource source = _state.Source;
             if (source != null)
@@ -920,11 +1156,19 @@ namespace XrMusicViz.App.Ui
 
             Show(_notice, !string.IsNullOrEmpty(_state.Notice));
             _notice.text = _state.Notice;
+            if (!_state.AudioError && _keyFocus != null && _errorActions.Contains(_keyFocus)) FocusKey(_sourceButton);
+            Show(_errorActions, _state.AudioError);
+            Show(_diagnostics, _state.Diagnostics);
 
-            if (BrowserOpen) MarkTiles();
+            if (BrowserOpen)
+            {
+                MarkTiles();
+                if (_category == Favorites || _category == Recent) FilterTiles();
+            }
             if ((PadsOpen || StepsOpen) && source?.Kind != UiSourceKind.Synth) CloseSheets();
             if (IsShown(_sourceSheet))
             {
+                UpdateAudioTools();
                 _sourceSheet.Query<Button>().ForEach(b =>
                 {
                     if (b.userData is string key && key.StartsWith("source:", StringComparison.Ordinal))
@@ -934,6 +1178,7 @@ namespace XrMusicViz.App.Ui
 
             if (IsShown(_lookSheet))
             {
+                UpdateViewTools();
                 _lookSheet.Query<Button>().ForEach(b =>
                 {
                     if (b.userData is not string key) return;
@@ -950,7 +1195,7 @@ namespace XrMusicViz.App.Ui
             UiSource source = _state.Source;
             if (source == null) return;
             _nowTitle.text = source.Title;
-            string detail = _state.Paused ? "Paused" : source.Kind switch
+            string detail = _state.Paused ? "Paused" : _state.CanPlay && _state.Volume <= 0f ? "Muted" : source.Kind switch
             {
                 UiSourceKind.Synth => "Beat on",
                 UiSourceKind.Silent => "Visuals only",
@@ -981,10 +1226,19 @@ namespace XrMusicViz.App.Ui
             // The same stylesheet serves a 1600-point window and a 390-point phone: classes carry the difference.
             _root.EnableInClassList("xr-short", _safeArea.height / scale < 480f);
             float width = _safeArea.width / scale;
-            _root.EnableInClassList("xr-compact", width < 1180f);
+            SideBySide = width >= 700f && _safeArea.height / scale < 480f;
+            _root.EnableInClassList("xr-split", SideBySide);
+            _root.EnableInClassList("xr-compact", width < 1240f);
             _root.EnableInClassList("xr-stacked", width < 910f);
             _root.EnableInClassList("xr-narrow", width < 520f);
             _root.EnableInClassList("xr-small", width < 385f);
+            // Give the input selector room on narrow phones without shrinking any touch targets.
+            VisualElement muteRow = width < 410f ? _sceneButton.parent : _sourceButton.parent;
+            if (_mute.parent != muteRow)
+            {
+                muteRow.Add(_mute);
+                if (width >= 410f) _mute.PlaceInFront(_sourceButton);
+            }
             LayoutDeck(width, _safeArea.height / scale);
         }
 
@@ -993,11 +1247,7 @@ namespace XrMusicViz.App.Ui
         void Send(UiCommandType type, int index = 0)
         {
             _idle = 0f;
-            if (_hintTime > 0f && type != UiCommandType.SetVolume)
-            {
-                _hintTime = 0f;
-                Show(_hint, false);
-            }
+            if (_hintSeen && _hintTime > 0f && type != UiCommandType.SetVolume) DismissHint();
 
             _send(new UiCommand(type, index));
         }
@@ -1048,15 +1298,14 @@ namespace XrMusicViz.App.Ui
             return label;
         }
 
-        // Buttons are not focusable, so Space and the arrow keys stay with the app.
         Button Plain(Action onClick, string className)
         {
-            var button = new Button(() =>
+            var button = new ActionButton(() =>
             {
                 _idle = 0f;
                 onClick();
             })
-            { focusable = false };
+            { focusable = true, tabIndex = -1 };
             button.AddToClassList("xr-btn");
             button.AddToClassList(className);
             return button;
@@ -1065,6 +1314,7 @@ namespace XrMusicViz.App.Ui
         Button IconButton(UiIcon.Kind icon, Action onClick, string className = "xr-iconbtn")
         {
             Button button = Plain(onClick, className);
+            button.tooltip = icon.ToString();
             button.Add(new UiIcon(icon));
             return button;
         }

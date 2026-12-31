@@ -108,6 +108,13 @@ namespace XrMusicViz.Audio
         volatile int _playingStep = -1;
         readonly BeatPattern[] _patterns = (BeatPattern[])FactoryPatterns.Clone();
         readonly PerformanceLoop _loop = new PerformanceLoop();
+        volatile int _countSteps;
+        int _edits;
+        float _clickPhase, _clickEnvelope, _clickHz;
+        public bool Metronome { get; private set; }
+        public bool CountInEnabled { get; private set; }
+        public int CountInBeats => (_countSteps + 3) / 4;
+        public int PerformanceRevision => _edits + _loop.Revision;
         PerformanceLoop.HarpNote _loopHarp;
         ulong _rng = 0x9E3779B97F4A7C15UL;
 
@@ -150,9 +157,10 @@ namespace XrMusicViz.Audio
         public int PlayingStep => _playingStep;
         public BeatPattern Pattern => _patterns[_grooveIndex];
         public bool PatternEdited => Pattern != FactoryPatterns[_grooveIndex];
-        public bool LoopRecording => _loop.Recording;
+        public bool LoopRecording => _loop.Recording || _countSteps > 0;
         public bool HasLoop => _loop.HasLoop;
-        public bool CanUndoLoop => _loop.CanUndo;
+        public bool CanUndoLoop => _loop.CanUndo || _countSteps > 0;
+        public bool UndoClear => _countSteps == 0 && _loop.UndoClear;
         public int LoopStep => _loop.Step;
 
 #if UNITY_5_3_OR_NEWER
@@ -207,7 +215,12 @@ namespace XrMusicViz.Audio
         {
             lock (_dspLock)
             {
-                if (!enabled) _loop.Finish();
+                if (!enabled)
+                {
+                    _countSteps = 0;
+                    _clickEnvelope = 0f;
+                    _loop.Finish();
+                }
                 _beatEnabled = enabled;
             }
         }
@@ -222,6 +235,8 @@ namespace XrMusicViz.Audio
             lock (_dspLock)
             {
                 _harpActive = false;
+                _countSteps = 0;
+                _clickEnvelope = 0f;
                 _loop.Finish();
             }
         }
@@ -230,11 +245,17 @@ namespace XrMusicViz.Audio
         {
             lock (_dspLock)
             {
-                if (_loop.Recording) _loop.Finish();
+                if (_countSteps > 0) _countSteps = 0;
+                else if (_loop.Recording) _loop.Finish();
                 else
                 {
                     _beatEnabled = true;
-                    _loop.Begin();
+                    if (CountInEnabled)
+                    {
+                        _countSteps = BeatPattern.Steps;
+                        Click(true);
+                    }
+                    else _loop.Begin();
                 }
             }
         }
@@ -243,6 +264,7 @@ namespace XrMusicViz.Audio
         {
             lock (_dspLock)
             {
+                if (_countSteps > 0) { _countSteps = 0; return; }
                 if (!_loop.Recording) _loopHarp = default;
                 _loop.Undo();
             }
@@ -252,26 +274,80 @@ namespace XrMusicViz.Audio
         {
             lock (_dspLock)
             {
+                _countSteps = 0;
                 _loopHarp = default;
                 _loop.Clear();
             }
+        }
+
+        public void ToggleMetronome()
+        {
+            lock (_dspLock) { Metronome = !Metronome; _edits++; }
+        }
+
+        public void ToggleCountIn()
+        {
+            lock (_dspLock) { CountInEnabled = !CountInEnabled; _edits++; }
+        }
+
+        void Click(bool accent)
+        {
+            _clickPhase = 0f;
+            _clickEnvelope = 0.19f;
+            _clickHz = accent ? 1460f : 1040f;
+        }
+
+        public string SavePerformance()
+        {
+            // Copy briefly under the mixer lock, encode on the calling thread after releasing it.
+            var value = new SynthPerformance();
+            lock (_dspLock)
+            {
+                value.Groove = _grooveIndex;
+                value.Scale = _scaleIndex;
+                value.Metronome = Metronome;
+                value.CountIn = CountInEnabled;
+                _patterns.CopyTo(value.Patterns, 0);
+                _loop.CopyTo(value);
+            }
+            return value.Encode();
+        }
+
+        public bool LoadPerformance(string encoded)
+        {
+            if (!SynthPerformance.TryDecode(encoded, out var value)) return false;
+            lock (_dspLock)
+            {
+                if (LoopRecording) return false;
+                _grooveIndex = value.Groove;
+                _bpm = GrooveBpms[_grooveIndex];
+                _scaleIndex = value.Scale;
+                Metronome = value.Metronome;
+                CountInEnabled = value.CountIn;
+                value.Patterns.CopyTo(_patterns, 0);
+                _playingStep = -1;
+                _stepPhase = 0;
+                _loopHarp = default;
+                _loop.Restore(value);
+            }
+            return true;
         }
 
         // The main thread owns the patterns. Serialize writes with the DSP so an edit
         // affects the next matching tick without advancing either the beat or the looper.
         public void ToggleStep(int lane, int step)
         {
-            lock (_dspLock) _patterns[_grooveIndex] = Pattern.Toggle(lane, step);
+            lock (_dspLock) { _patterns[_grooveIndex] = Pattern.Toggle(lane, step); _edits++; }
         }
 
         public void ClearPattern()
         {
-            lock (_dspLock) _patterns[_grooveIndex] = default;
+            lock (_dspLock) { _patterns[_grooveIndex] = default; _edits++; }
         }
 
         public void ResetPattern()
         {
-            lock (_dspLock) _patterns[_grooveIndex] = FactoryPatterns[_grooveIndex];
+            lock (_dspLock) { _patterns[_grooveIndex] = FactoryPatterns[_grooveIndex]; _edits++; }
         }
 
         public void CycleGroove()
@@ -279,6 +355,7 @@ namespace XrMusicViz.Audio
             lock (_dspLock)
             {
                 _grooveIndex = (_grooveIndex + 1) % GrooveNames.Length;
+                _edits++;
                 _bpm = GrooveBpms[_grooveIndex];
                 _beatEnabled = true;
             }
@@ -289,6 +366,7 @@ namespace XrMusicViz.Audio
             lock (_dspLock)
             {
                 _grooveIndex = (int)preset % GrooveNames.Length;
+                _edits++;
                 _bpm = GrooveBpms[_grooveIndex];
             }
         }
@@ -298,6 +376,7 @@ namespace XrMusicViz.Audio
             lock (_dspLock)
             {
                 _scaleIndex = (_scaleIndex + 1) % ScaleNames.Length;
+                _edits++;
             }
         }
 
@@ -525,6 +604,14 @@ namespace XrMusicViz.Audio
                             }
 
                             _playingStep = step;
+                            bool beginTake = false;
+                            if (_countSteps > 0)
+                            {
+                                _countSteps--;
+                                beginTake = _countSteps == 0;
+                                if ((_countSteps & 3) == 0 && (!beginTake || Metronome)) Click(beginTake);
+                            }
+                            else if (Metronome && (step & 3) == 0) Click(step == 0);
                             if (_loop.Recording || _loop.HasLoop)
                             {
                                 if (_harpActive) _loop.RecordHarp(_harpPitch01, _harpFilter01);
@@ -533,11 +620,18 @@ namespace XrMusicViz.Audio
                                     if (hits[pad] > 0f) SoundPad(pad, hits[pad]);
                                 HarpTarget(scale, out harpActive, out targetHarpFreq, out harpFilter);
                             }
+                            if (beginTake) _loop.Begin();
                         }
                     }
 
                     // 2. Drum synthesis
                     float drum = 0f;
+                    if (_clickEnvelope > 0.0001f)
+                    {
+                        drum = Mathf.Sin(_clickPhase) * _clickEnvelope;
+                        _clickPhase += twoPi * _clickHz * invSr;
+                        _clickEnvelope *= 1f - 175f * invSr;
+                    }
                     if (_kickEnv > 0.0005f)
                     {
                         float kFreq = 46f + 120f * _kickEnv * _kickEnv;

@@ -26,7 +26,8 @@ for (const scene of show) {
 for (const item of native.querySelectorAll('li')) {
   const name = item.textContent;
   const group = item.closest('.group').dataset.group;
-  addSceneButton(item, { name, group, ...NATIVE_EXPLANATIONS[name] });
+  const webVersion = show.find(scene => name === 'Mandelbulb' ? scene.id === 'mandel' : scene.name === name);
+  addSceneButton(item, { name, group, webUrl: webVersion?.url, ...NATIVE_EXPLANATIONS[name] });
 }
 
 function update() {

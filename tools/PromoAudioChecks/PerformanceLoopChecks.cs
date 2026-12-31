@@ -11,6 +11,7 @@ static class PerformanceLoopChecks
         foreach (Groove groove in Enum.GetValues<Groove>())
             CheckReplay(rate, groove);
         CheckLifecycle();
+        CheckLocalPerformance();
         CheckAllocations();
         Console.WriteLine("Loop PCM matched manual replay on all four grooves at 44.1 and 48 kHz with 127 and 2048 frame callbacks.");
     }
@@ -125,8 +126,51 @@ static class PerformanceLoopChecks
         Pump(synth, buffer, Boundary(synth, 1));
         Require(synth.LoopStep == 3 && synth.CurrentStep == 3, "restart lost loop alignment");
         synth.ClearLoop();
-        Require(!synth.HasLoop && !synth.CanUndoLoop && synth.LoopStep == 0, "clear left a loop behind");
+        Require(!synth.HasLoop && synth.UndoClear && synth.LoopStep == 0, "clear must be reversible");
+        synth.UndoLoop();
+        Require(synth.HasLoop && !synth.CanUndoLoop, "cleared take did not return");
         synth.Stop();
+    }
+
+    static void CheckLocalPerformance()
+    {
+        foreach (int rate in new[] { 44100, 48000 })
+        {
+            var synth = new ArcaneSynthInput(rate);
+            var buffer = new float[254];
+            synth.Start();
+            synth.ToggleCountIn();
+            synth.ToggleLoopRecording();
+            Require(synth.CountInBeats == 4 && synth.LoopRecording, "missing count-in");
+            synth.TriggerPad(3);
+            Pump(synth, buffer, Boundary(synth, 16) - 1);
+            Require(synth.CountInBeats == 1 && !synth.HasLoop, "count-in ended early");
+            Pump(synth, buffer, 1);
+            Require(synth.CountInBeats == 0 && synth.LoopRecording, "record did not start on time");
+            synth.TriggerPad(6);
+            synth.SetAirHarp(true, 0.25f, 0.7f);
+            synth.EndLiveInput();
+            synth.CycleScale();
+            synth.ToggleMetronome();
+            for (int groove = 0; groove < 4; groove++)
+            {
+                synth.SetGroove((Groove)groove);
+                synth.ToggleStep(groove, 11);
+            }
+            string state = synth.SavePerformance();
+            var restored = new ArcaneSynthInput(rate);
+            Require(restored.LoadPerformance(state) && restored.SavePerformance() == state, "incomplete save");
+            Require(restored.HasLoop && restored.CountInEnabled && restored.Metronome, "settings lost");
+            Require(XrMusicViz.Core.SynthPerformance.TryDecode(state, out var notes) &&
+                notes.Hits[3] == 0 && notes.Hits[6] > 0 && notes.Harp[0].Active, "wrong recorded events");
+            notes.Hits[6] = float.NaN;
+            Require(!restored.LoadPerformance(notes.Encode()) && !restored.LoadPerformance(state[1..]) &&
+                restored.SavePerformance() == state, "corrupt save changed a live performance");
+            restored.ToggleLoopRecording();
+            restored.EndLiveInput();
+            Require(!restored.LoopRecording && restored.HasLoop, "interrupted countdown damaged loop");
+        }
+        Console.WriteLine("Count-in, local performance round trip, corrupt data and reversible clear passed.");
     }
 
     static void CheckAllocations()

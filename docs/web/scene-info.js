@@ -14,18 +14,26 @@ dialog.innerHTML = `
   </div>
   <img id="info-art" alt="" width="640" height="400" hidden>
   <div id="info-text"></div>
-  <a id="info-open" class="btn primary" hidden><svg class="icon" aria-hidden="true"><use href="assets/icons.svg#play"/></svg> Play live</a>`;
+  <div class="info-actions">
+    <a id="info-open" class="btn primary" hidden><svg class="icon" aria-hidden="true"><use href="assets/icons.svg#play"/></svg> Play live</a>
+    <a id="info-web" class="btn primary" hidden><svg class="icon" aria-hidden="true"><use href="assets/icons.svg#play"/></svg> Play web version</a>
+    <a id="info-native" class="btn" href="index.html#downloads" hidden><svg class="icon" aria-hidden="true"><use href="assets/icons.svg#download"/></svg> Native downloads</a>
+    <a id="info-setup" class="text-link" href="guide.html#native" hidden>Setup guide</a>
+  </div>`;
 document.body.append(dialog);
 const find = selector => dialog.querySelector(selector);
 find('#close-info').onclick = () => dialog.close();
 dialog.onclick = event => { if (event.target === dialog) dialog.close(); };
 
-function explain({id, name, group, url, description, thumbnail}) {
+function explain({id, name, group, url, webUrl, description, thumbnail}) {
   find('#info-title').textContent = name;
   find('#info-group').textContent = (id ? 'Web' : 'Native') + ' · ' + group;
   const art = find('#info-art');
   const link = find('#info-open');
   link.hidden = !id;
+  find('#info-native').hidden = find('#info-setup').hidden = !!id;
+  find('#info-web').hidden = !webUrl;
+  if (webUrl) find('#info-web').href = webUrl;
   art.hidden = false;
   art.src = id ? `media/scenes/${id}.webp` : `media/native/${thumbnail}`;
   const text = find('#info-text');

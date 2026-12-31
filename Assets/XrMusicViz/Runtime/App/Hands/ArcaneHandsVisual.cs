@@ -125,7 +125,8 @@ namespace XrMusicViz.App.Hands
             bool airHarpActive,
             AudioFeatures features,
             Palette palette,
-            float dt)
+            float dt,
+            bool leftAirHand = false)
         {
             if (_mesh == null) return;
             float stepDt = Mathf.Clamp(dt, 0f, 0.1f);
@@ -138,18 +139,21 @@ namespace XrMusicViz.App.Hands
             float bass = features != null ? features.Bass : 0f;
 
             // Smooth bloom intensity per hand: gentle aura at rest, full Eldritch shield when pinching/summoning/aiming.
+            bool leftHarp = airHarpActive && leftAirHand;
+            bool rightHarp = airHarpActive && !leftAirHand;
             float leftTarget = left.Tracked
-                ? (left.Pinching || left.PalmUpToHead || leftRayHit || twoHandScaling ? 1f : 0.36f + left.PinchStrength * 0.5f)
+                ? (left.Pinching || left.PalmUpToHead || leftRayHit || twoHandScaling || leftHarp ? 1f : 0.36f + left.PinchStrength * 0.5f)
                 : 0f;
             float rightTarget = right.Tracked
-                ? (right.Pinching || right.PalmUpToHead || rightRayHit || twoHandScaling || airHarpActive ? 1f : 0.36f + right.PinchStrength * 0.5f)
+                ? (right.Pinching || right.PalmUpToHead || rightRayHit || twoHandScaling || rightHarp ? 1f : 0.36f + right.PinchStrength * 0.5f)
                 : 0f;
 
             _leftBloom = Mathf.Lerp(_leftBloom, leftTarget, 1f - Mathf.Exp(-stepDt * 12f));
             _rightBloom = Mathf.Lerp(_rightBloom, rightTarget, 1f - Mathf.Exp(-stepDt * 12f));
 
-            DrawHandMandala(LeftHandBase, 0, left, _leftBloom, 1f, primaryGold, hotGold, pulse, bass);
-            DrawHandMandala(RightHandBase, 6, right, _rightBloom, -1f, airHarpActive ? Color.Lerp(primaryGold, accent * 1.6f, 0.55f) : primaryGold, hotGold, pulse, bass);
+            Color harpGold = Color.Lerp(primaryGold, accent * 1.6f, 0.55f);
+            DrawHandMandala(LeftHandBase, 0, left, _leftBloom, 1f, leftHarp ? harpGold : primaryGold, hotGold, pulse, bass);
+            DrawHandMandala(RightHandBase, 6, right, _rightBloom, -1f, rightHarp ? harpGold : primaryGold, hotGold, pulse, bass);
 
             DrawCastRay(LeftRayStrand, LeftReticleStrand, left, leftRayHit, leftRayTarget, leftRayNormal, primaryGold, hotGold, pulse);
             DrawCastRay(RightRayStrand, RightReticleStrand, right, rightRayHit, rightRayTarget, rightRayNormal, primaryGold, hotGold, pulse);
@@ -160,14 +164,14 @@ namespace XrMusicViz.App.Hands
             _sparkCooldown -= stepDt;
             if (_sparkCooldown <= 0f)
             {
-                if (left.Tracked && (left.Velocity.magnitude > 0.38f || left.Pinching))
+                if (left.Tracked && (left.Velocity.magnitude > 0.38f || left.Pinching || leftHarp))
                 {
-                    SpawnSpark(left.Position, -left.Velocity * 0.15f + Vector3.up * 0.18f, 0.011f, 0.1f);
+                    SpawnSpark(left.Position, -left.Velocity * 0.15f + Vector3.up * 0.18f, leftHarp ? 0.015f : 0.011f, leftHarp ? 0.7f : 0.1f);
                     _sparkCooldown = 0.035f;
                 }
-                if (right.Tracked && (right.Velocity.magnitude > 0.38f || right.Pinching || airHarpActive))
+                if (right.Tracked && (right.Velocity.magnitude > 0.38f || right.Pinching || rightHarp))
                 {
-                    SpawnSpark(right.Position, -right.Velocity * 0.15f + Vector3.up * 0.22f, airHarpActive ? 0.015f : 0.011f, airHarpActive ? 0.7f : 0.2f);
+                    SpawnSpark(right.Position, -right.Velocity * 0.15f + Vector3.up * 0.22f, rightHarp ? 0.015f : 0.011f, rightHarp ? 0.7f : 0.2f);
                     _sparkCooldown = 0.032f;
                 }
             }

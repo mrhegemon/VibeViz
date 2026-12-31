@@ -78,11 +78,11 @@ function observeAudio() {
     }
     await page.goto(base+'index.html');
     const releaseBase = 'https://github.com/mrhegemon/VibeViz/releases/';
-    const tag = 'quest-build-5';
+    const tag = 'quest-build-7';
     const assetBase = releaseBase+'download/'+tag+'/';
     const downloads = [
-      ['quest','Download Quest 3 APK','VibeVision-Quest3-Phase7-v5-DebugSigned.apk'],
-      ['linux','Download Linux preview','VibeVision-Phase7-Linux-x86_64.tar.gz']
+      ['quest','Download Quest 3 APK','VibeVision-Quest3-Controls-v7-DebugSigned.apk'],
+      ['linux','Download Linux preview','VibeVision-Phase9-Linux-x86_64.tar.gz']
     ];
     for (const [id,name,file] of downloads) {
       const card = page.locator('#'+id);
@@ -92,8 +92,8 @@ function observeAudio() {
       assert.equal(await card.getByRole('link', {name:/release notes/i}).getAttribute('href'), releaseBase+'tag/'+tag);
       assert.equal(await card.getByRole('link', {name:/SHA-256/}).getAttribute('href'), assetBase+'SHA256SUMS');
     }
-    assert.match(await text('quest'), /Build 5.*ARM64.*vibration.*Debug-signed.*offline/is);
-    assert.match(await text('linux'), /Phase 7.*x86-64.*\.\/Play.*16-step/s);
+    assert.match(await text('quest'), /Build 7.*ARM64.*thumbnail.*Debug-signed.*offline/is);
+    assert.match(await text('linux'), /Phase 9.*x86-64.*\.\/Play.*16-step/s);
     for (const width of [320,580,768,1440]) {
       await page.setViewportSize({width,height:800});
       await page.getByRole('link', {name:'Download for Quest 3 & Linux'}).click();
@@ -113,7 +113,7 @@ function observeAudio() {
       assert.equal(await page.getByRole('link', {name}).getAttribute('href'), releaseBase+'tag/'+tag);
     }
     await page.locator('img[src="ui/images/beat-editor.png"]').evaluate(img => img.decode());
-    console.log('OK Quest 3 and Linux downloads, shared release and checksums, responsive shortcut and Phase 7 guide');
+    console.log('OK Quest 3 and Linux downloads, shared release and checksums, responsive shortcut and Phase 9 guide');
     await page.goto(base+'index.html');
     await page.waitForSelector('.art.ready');
     const {EXPLANATIONS:previewData} = await import('../../docs/web/explanations.js');
@@ -132,6 +132,7 @@ function observeAudio() {
     await page.setViewportSize({width:320,height:660});
     for (const id of ['mobius','pulsar','laser','totem','meadow','chandelier','crown','vinyl','radar','ducks','mandel','marble']) {
       assert.match(await page.locator('#launch').getAttribute('href'),new RegExp('scene=' + id + '&'));
+      assert.equal(await page.getAttribute('.head-actions .btn','href'),await page.getAttribute('#launch','href'));
       assert.equal(await text('preview-scene'),await text('preview-title'));
       assert.equal(await text('preview-shape'),previewData[id].shape);
       assert.equal(await text('preview-sound'),previewData[id].sound);
@@ -196,7 +197,23 @@ function observeAudio() {
     assert.equal(await text('info-text'),nativeData['Pulsar Ridge'].description);
     assert.equal(await page.getAttribute('#info-art','src'),'media/native/pulsar-ridge.jpg');
     assert(await page.isHidden('#info-open'));
+    assert.equal(await page.getAttribute('#info-web','href'),'play.html?scene=pulsar&palette=aurora');
+    assert.equal(await page.getAttribute('#info-setup','href'),'guide.html#native');
     await key('Escape');
+    for (const [name,id] of [['Crown Bars','crown'],['Mandelbulb','mandel']]) {
+      await page.fill('.search input',name);
+      await page.click('#native .scene-info-button:visible');
+      assert.match(await page.getAttribute('#info-web','href'),new RegExp('scene='+id+'&'));
+      assert(await page.isVisible('#info-setup'));
+      await key('Escape');
+    }
+    await page.fill('.search input','Room Surfaces');
+    await page.click('#native .scene-info-button:visible');
+    assert(await page.isHidden('#info-web'));
+    assert(await page.isVisible('#info-setup'));
+    assert(await page.isVisible('#info-native'));
+    await key('Escape');
+    await page.fill('.search input','pulsar');
     await page.waitForSelector('#scene-info[open]',{state:'hidden'});
     await page.click('[aria-controls="web"]');
     await page.click('#web .scene-info-button:visible');
@@ -314,6 +331,65 @@ function observeAudio() {
     }
     console.log('OK player buttons fit and have 44px targets in portrait, landscape and desktop layouts');
 
+    await page.setViewportSize({width:667, height:375});
+    assert(await page.isVisible('#npTitle'));
+    assert(await page.isVisible('#npSub'));
+    for (const button of ['btnSources', 'btnBrowse', 'btnAudio']) {
+      await page.click('#'+button);
+      const drawer = page.locator('.drawer.open');
+      for (const keyName of ['Tab', 'Shift+Tab']) {
+        for (let i = 0; i < 17; i++) {
+          await key(keyName);
+          assert(await drawer.evaluate(el => el.contains(document.activeElement)), button+' leaked keyboard focus');
+        }
+      }
+      await key('Escape');
+      assert.equal(await focused(),button);
+    }
+    const headset = await context.newPage();
+    await headset.addInitScript(observeAudio);
+    await headset.addInitScript(() => {
+      Object.defineProperty(navigator, 'xr', {value:{
+        isSessionSupported: async () => true,
+        requestSession: async () => { throw new Error('Simulated rejection'); },
+      }});
+    });
+    await headset.goto(base+'play.html?scene=crown');
+    for (const [width,height] of [[667,375],[320,630],[390,844]]) {
+      await headset.setViewportSize({width,height});
+      assert.doesNotMatch(await headset.textContent('#interactionHint'),/Scroll|Drop/);
+      assert(await headset.evaluate(() => {
+        const synth = document.querySelector('#btnStart').getBoundingClientRect();
+        const file = document.querySelector('#startFile').getBoundingClientRect();
+        return Math.abs(synth.top - file.top) < 1 && Math.abs((synth.left + file.right) / 2 - innerWidth / 2) < 1
+          && synth.height >= 44 && file.height >= 44 && file.right <= innerWidth;
+      }), 'Startup actions should share a centered row at '+width+'×'+height);
+    }
+    await headset.click('#btnVr.vr-ready');
+    assert.match(await headset.textContent('#vrTitle'),/Particle Chandelier/);
+    await headset.click('#enterVr');
+    await headset.waitForFunction(() => document.querySelector('#vrStatus').textContent.includes('Simulated rejection'));
+    assert(!await headset.evaluate(() => window.audioStarted || document.body.classList.contains('started')));
+    await headset.keyboard.press('Escape');
+    await headset.keyboard.down('Shift');
+    await headset.mouse.click(80,240);
+    await headset.keyboard.up('Shift');
+    assert(!await headset.evaluate(() => window.audioStarted));
+    const picker = headset.waitForEvent('filechooser');
+    await headset.click('#startFile');
+    await (await picker).setFiles({name:'track.wav',mimeType:'audio/wav',buffer:silence()});
+    await headset.waitForFunction(() => document.querySelector('#npSub').textContent.includes('Listening'));
+    assert.equal(await headset.textContent('#npTitle'),'track');
+    await headset.click('#btnPlayPause');
+    await headset.click('#btnVr');
+    await headset.click('#enterVr');
+    await headset.waitForFunction(() => document.querySelector('#vrStatus').textContent.includes('Simulated rejection'));
+    assert.equal(await headset.textContent('#btnPlayPause'),'Play');
+    assert.equal(await headset.textContent('#npTitle'),'track');
+    assert.equal(await headset.textContent('#sceneName'),'Crown Bars');
+    await headset.close();
+    console.log('OK short-screen focus, mobile file start, silent preview and failed VR entry');
+
     // Leave the existing launch checks independent of the saved library and clipboard stubs.
     await page.addInitScript(observeAudio);
     await page.addInitScript(() => {
@@ -371,9 +447,33 @@ function observeAudio() {
     await checkSet();
     assert.equal(await text('npTitle'),'private');
     assert.equal(await text('btnPlayPause'),'Play');
-    assert.equal(await page.getAttribute('#btnAuto','aria-pressed'),'false');
+    assert.equal(await page.getAttribute('#btnAuto','aria-pressed'),'true');
+    const savedPrefs = () => page.evaluate(() => localStorage.getItem('vibevision.web.prefs'));
+    const loaded = await savedPrefs();
+    for (const close of ['Escape', '#cancelSet', '#closeSets']) {
+      await page.click('#btnSets');
+      await page.selectOption('#setPalette','ember');
+      assert.equal(await text('paletteName'),'Ember');
+      assert.equal(await savedPrefs(),loaded);
+      if (close === 'Escape') await key(close);
+      else await page.click(close);
+      await checkSet();
+      assert.equal(await savedPrefs(),loaded);
+      assert.equal(await page.getAttribute('#btnAuto','aria-pressed'),'true');
+    }
+    await page.click('#btnSets');
+    await page.selectOption('#setPalette','ember');
+    await page.click('#applySet');
+    assert.equal(await text('paletteName'),'Ember');
+    assert.notEqual(await savedPrefs(),loaded);
+    assert.equal(await page.getAttribute('#btnAuto','aria-pressed'),'true');
+    await page.click('#btnSets');
+    await row.locator('.load-set').click();
+    await checkSet();
 
     // A second listener receives only the copied URL. Calm differs from this profile's default.
+    // Keep the sender still while the independent profile is being exercised.
+    if (await page.getAttribute('#btnAuto','aria-pressed') === 'true') await page.click('#btnAuto');
     const senderSets = await library();
     const listener = await localContext('no-preference');
     await listener.addInitScript(observeAudio);
@@ -397,6 +497,8 @@ function observeAudio() {
     for (const [field,value] of Object.entries({Scene:'laser',Palette:'ember',Feel:'live',Groove:'house'})) {
       await visitor.selectOption('#set'+field,value);
     }
+    // An unconfirmed preview deliberately leaves the saved startup preferences alone.
+    await visitor.click('#applySet');
     assert(!await visitor.evaluate(() => window.audioStarted || window.micRequested));
     await visitor.close();
 

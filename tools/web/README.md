@@ -7,10 +7,16 @@ The published site is plain HTML, CSS and browser modules in [docs](../../docs).
 From the repository root run `python3 -m http.server 4317 --bind 127.0.0.1 --directory docs`. Open [the homepage](http://127.0.0.1:4317/) or [a sample set](http://127.0.0.1:4317/play.html?scene=mobius&palette=synthwave&feel=calm&groove=ambient). A web server is needed for ES module imports.
 
 - `web/scenes.js` defines the 12 IDs and six palettes. `web/showcase.js` assigns the featured looks. `web/flow.js` draws the Mobius particle sheet used both on the homepage and in the player.
-- `web/sets.js` validates named sets stored under `vibevision.web.sets.v1` in local storage. **Sets** (`B`) lets you save, load, delete or copy a link. Copying a link also works before saving.
+- `web/sets.js` validates named sets stored under `vibevision.web.sets.v1` in local storage. **Sets** (`B`) lets you save, load, delete or copy a link. Copying a link also works before saving. Apply, Save set and loading a saved set commit settings. Closing the preview restores the most recent commit. The preview suspends Auto until the dialog closes.
 - Links include only `scene` (ID), `palette` (name), `feel` (calm, normal, live) and `groove` (house, synthwave, breakbeat, ambient). Partial links still work. The player accepts `intensity` when `feel` is absent. Valid values override the corresponding preferences without starting audio or requesting permissions.
 - `web/library.js` filters the web collection and the native names in `scenes.html`. The tests compare all native names and groups against Unity. The browser version of Mandelbulb is called Mandelbulb Halo.
 - The home preview starts silently, pauses outside the viewport and uses a stationary first frame when reduced motion is requested. The sound button enables the existing Arcane Synth.
+
+## Playback and immersive controls
+
+Run `node tools/web/player.test.mjs` from the repository root. The tests drive a simulated audio clock and verify the scheduled events and step indicators over one minute, including when rendering stops entirely. They also check that a silent input loses the old BPM and Calm still detects a pulse. Device latency and glitches caused by OS background throttling need a listening test.
+
+In a compatible headset, enter WebXR from a silent start and again with a playing source. Verify that no new sound starts on entry, the Particle Chandelier appears and its Help, Play/Pause and Exit VR controls respond to a pinch or trigger with either hand. A cancelled press should do nothing. With the synth playing, check right-hand harp holds outside the controls and return to the original web scene.
 
 ## Scene explanations
 

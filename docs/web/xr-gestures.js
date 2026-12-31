@@ -2,7 +2,7 @@
 const HOLD_MS = 280;
 const unit = value => Math.max(0, Math.min(1, value));
 
-export function bindXrGestures(session, space, audio, stepPalette, pointerHarp = () => false) {
+export function bindXrGestures(session, space, audio, stepPalette, pointerHarp = () => false, controls = null) {
   const presses = new Map();
   let harp = null;
 
@@ -18,23 +18,29 @@ export function bindXrGestures(session, space, audio, stepPalette, pointerHarp =
     for (const source of presses.keys()) cancel(source);
   }
 
-  session.addEventListener('selectstart', ({ inputSource: source, timeStamp }) => {
+  session.addEventListener('selectstart', ({ inputSource: source, timeStamp, frame }) => {
     if (session.visibilityState !== 'visible' || presses.has(source)) return;
+    const control = controls?.hit(frame, source);
     const joint = source.hand?.get('index-finger-tip');
-    const canHold = source.handedness === 'right' && audio.sourceMode === 'synth'
+    const canHold = !control && audio.playing && source.handedness === 'right' && audio.sourceMode === 'synth'
       && !!(joint || source.gripSpace) && !pointerHarp();
-    presses.set(source, { timeStamp, joint, canHold, mode: audio.sourceMode });
+    presses.set(source, { timeStamp, joint, canHold, control, mode: audio.sourceMode });
   });
 
   // A canceled primary action gets selectend without select. Only commit a quick
   // action on select, and consume it before the following selectend.
-  session.addEventListener('select', ({ inputSource: source, timeStamp }) => {
+  session.addEventListener('select', ({ inputSource: source, timeStamp, frame }) => {
     const press = presses.get(source);
     if (!press) return;
     const quick = source !== harp && (!press.canHold || timeStamp - press.timeStamp < HOLD_MS);
     cancel(source);
-    if (quick && session.visibilityState === 'visible' && press.mode === audio.sourceMode)
-      stepPalette(source.handedness === 'left' ? -1 : 1);
+    if (session.visibilityState !== 'visible' || press.mode !== audio.sourceMode) return;
+    const target = controls?.hit(frame, source);
+    if (press.control || target) {
+      if (press.control && target === press.control) controls.activate(target);
+      return;
+    }
+    if (quick) stepPalette(source.handedness === 'left' ? -1 : 1);
   });
   session.addEventListener('selectend', event => cancel(event.inputSource));
   session.addEventListener('inputsourceschange', event => {
@@ -48,7 +54,7 @@ export function bindXrGestures(session, space, audio, stepPalette, pointerHarp =
   return (time, frame, viewer) => {
     if (!viewer || session.visibilityState !== 'visible') return cancelAll();
     for (const [source, press] of presses) {
-      if (press.mode !== audio.sourceMode) {
+      if (press.mode !== audio.sourceMode || (press.canHold && !audio.playing)) {
         cancel(source);
         continue;
       }

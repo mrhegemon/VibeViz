@@ -184,7 +184,7 @@ namespace XrMusicViz.App
 
             // A slow sway shows that the thing has depth. It stops while the viewer is moving it.
             _orbitIdle += dt;
-            float sway = _orbitIdle > 6f ? (framing.Placement == StagePlacement.Panel ? 3f : 9f) : 0f;
+            float sway = !_steadyCamera && _orbitIdle > 6f ? (framing.Placement == StagePlacement.Panel ? 3f : 9f) : 0f;
             _orbitSway = Mathf.MoveTowards(_orbitSway, sway, dt * 3f);
             _swayPhase += dt * 0.17f;
 
@@ -192,6 +192,13 @@ namespace XrMusicViz.App
             float distance = StageLayout.FitDistance(_orbitRadius, cam.fieldOfView, cam.aspect) * 1.06f * _orbitZoom;
             // Aiming a little low leaves the bottom of the screen to the controls.
             Vector3 target = _stage.position + Vector3.down * (_orbitRadius * 0.1f);
+            if (_ui?.Explaining == true && _ui.SideBySide)
+            {
+                // Translate both eye and target to keep the artwork in the uncovered left 58%.
+                float tan = Mathf.Tan(cam.fieldOfView * Mathf.Deg2Rad * 0.5f);
+                distance = Mathf.Max(distance, _orbitRadius / (tan * cam.aspect * 0.54f));
+                target += look * Vector3.right * (distance * tan * cam.aspect * 0.42f);
+            }
             cam.transform.SetPositionAndRotation(target - look * Vector3.forward * distance, look);
 
             float floor = Mathf.Min(_stage.position.y - Mathf.Max(1.2f, _orbitRadius * 1.15f), cam.transform.position.y - 0.7f);

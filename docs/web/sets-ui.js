@@ -17,7 +17,18 @@ export function setupSets({ beforeOpen, current, apply }) {
     ['groove', $('setGroove'), GROOVES],
   ];
   let sets = [];
+  let original;
   let copyRequest = 0;
+
+  function commit(settings) {
+    apply(settings, true);
+    original = current();
+  }
+
+  function cancel() {
+    apply(original);
+    dialog.close();
+  }
 
   function status(message = 'Links share only the four settings. Names and audio stay private.') {
     copyRequest++;
@@ -81,7 +92,7 @@ export function setupSets({ beforeOpen, current, apply }) {
       load.title = 'Load ' + set.name;
       load.setAttribute('aria-label', `${load.title}, ${details}`);
       load.onclick = () => {
-        apply(set);
+        commit(set);
         dialog.close();
       };
       const copyButton = row.querySelector('.copy-set');
@@ -122,7 +133,7 @@ export function setupSets({ beforeOpen, current, apply }) {
     select.onchange = () => {
       apply(Object.fromEntries(fields.map(([key, control]) => [key, control.value])));
       updatePreview();
-      status();
+      status('Previewing changes. Apply to keep them, or Cancel to go back. Names and audio stay private.');
     };
   }
 
@@ -138,6 +149,7 @@ export function setupSets({ beforeOpen, current, apply }) {
     const save = () => {
       const next = [{ name: title, ...current() }, ...sets.filter(set => set !== previous)];
       if (persist(next, `Saved “${title}” in this browser.`)) {
+        commit(current());
         name.value = '';
         list.scrollTop = 0;
       }
@@ -148,8 +160,8 @@ export function setupSets({ beforeOpen, current, apply }) {
 
   $('btnSets').onclick = () => {
     beforeOpen();
-    const settings = current();
-    for (const [key, control] of fields) control.value = settings[key];
+    original = current();
+    for (const [key, control] of fields) control.value = original[key];
     name.value = '';
     status();
     updatePreview();
@@ -157,7 +169,15 @@ export function setupSets({ beforeOpen, current, apply }) {
     dialog.showModal();
     dialog.scrollTop = list.scrollTop = 0;
   };
-  $('closeSets').onclick = () => dialog.close();
+  $('applySet').onclick = () => {
+    commit(current());
+    dialog.close();
+  };
+  $('closeSets').onclick = $('cancelSet').onclick = cancel;
+  dialog.oncancel = event => {
+    event.preventDefault();
+    cancel();
+  };
   $('copySetLink').onclick = () => copy(current());
   link.onclick = () => link.select();
   dialog.onclose = () => { copyRequest++; };
