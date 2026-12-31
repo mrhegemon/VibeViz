@@ -49,7 +49,7 @@ tar -xzf VibeVision-Phase9-Linux-x86_64.tar.gz
 ./VibeVision-Linux/Play
 ```
 
-Press **E** to open the [16-step beat editor](https://mrhegemon.github.io/VibeViz/guide.html#beat-editor). Use the arrow keys and **Space** to toggle a kick on step 16, then listen as the bar repeats. **Clear beat** empties the grid and **Reset to preset** restores the current groove. Both leave recorded loops intact. Press **K** to open the pads and **L** to start or finish a take. Play with **1–8** or drag across the Air Harp.
+Press **E** to open the [16-step beat editor](https://lab.liambroza.com/VibeViz/guide.html#beat-editor). Use the arrow keys and **Space** to toggle a kick on step 16, then listen as the bar repeats. **Clear beat** empties the grid and **Reset to preset** restores the current groove. Both leave recorded loops intact. Press **K** to open the pads and **L** to start or finish a take. Play with **1–8** or drag across the Air Harp.
 
 To open a local MP3, WAV or Ogg file, install Zenity or KDialog in `/usr/bin` and choose **Audio → Open a file**. The synth runs without a file picker.
 
@@ -61,7 +61,7 @@ The release source passed 138 EditMode tests, 8 PlayMode tests and 264 input che
 
 Linux tests used software rendering on a virtual display. The [Play launcher](../tools/linux/Play) limits Unity workers to address intermittent missing text on the test host. The beat editor heading rendered consistently across six launches with that setting. Physical GPU and speaker checks remain open.
 
-[Controls](https://mrhegemon.github.io/VibeViz/guide.html#native) · [Privacy](https://mrhegemon.github.io/VibeViz/privacy.html) · [PolyForm Noncommercial License 1.0.0](https://polyformproject.org/licenses/noncommercial/1.0.0/) · [Linux libdecor notice](https://github.com/mrhegemon/VibeViz/blob/quest-build-7/docs/libdecor-license.txt)
+[Controls](https://lab.liambroza.com/VibeViz/guide.html#native) · [Privacy](https://lab.liambroza.com/VibeViz/privacy.html) · [PolyForm Noncommercial License 1.0.0](https://polyformproject.org/licenses/noncommercial/1.0.0/) · [Linux libdecor notice](https://github.com/mrhegemon/VibeViz/blob/quest-build-7/docs/libdecor-license.txt)
 
 ## Building from source
 

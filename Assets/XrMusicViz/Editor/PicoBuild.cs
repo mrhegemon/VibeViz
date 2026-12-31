@@ -73,6 +73,7 @@ namespace XrMusicViz.EditorTools
                 locationPathName = outputPath,
                 target = BuildTarget.Android,
                 targetGroup = BuildTargetGroup.Android,
+                extraScriptingDefines = new[] { "VIBEVIZ_PICO" },
                 options = development
                     ? BuildOptions.Development | BuildOptions.AllowDebugging
                     : BuildOptions.None

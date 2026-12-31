@@ -22,3 +22,22 @@ targets:
         MARKETING_VERSION: "0.1.0"
         CURRENT_PROJECT_VERSION: 1
         TARGETED_DEVICE_FAMILY: 7
+  VibeVisionUITests:
+    type: bundle.ui-testing
+    platform: visionOS
+    sources: [UITests]
+    dependencies:
+      - target: VibeVision
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.mrhegemon.xrmusicviz.vision-prototype.uitests
+        GENERATE_INFOPLIST_FILE: YES
+        TEST_TARGET_NAME: VibeVision
+schemes:
+  VibeVision:
+    build:
+      targets:
+        VibeVision: all
+    test:
+      targets:
+        - VibeVisionUITests

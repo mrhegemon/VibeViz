@@ -102,14 +102,15 @@ namespace XrMusicViz.App
             yield return new WaitForSecondsRealtime(2.1f);
 
             bool immersive = _xrMode == XrMode.Immersive;
+            bool panelOnly = UiCaptureLaunch.PanelOnly;
             var lines = new List<string>
             {
                 "note: " + (note ?? ""),
                 "mode: " + _xrMode,
                 "platform: " + Application.platform,
                 "resolution: " + Screen.width + "x" + Screen.height,
-                "primary: " + (immersive ? "world-hud" : "onscreen-panel"),
-                "capture: unity-game-view"
+                "primary: " + (immersive || panelOnly ? "world-hud" : "onscreen-panel"),
+                immersive || panelOnly ? "capture: mono panel camera (no compositor)" : "capture: unity-game-view"
             };
 
             // Panel shots hide the world HUD, and the world-HUD shot hides the screen panel,
@@ -117,9 +118,9 @@ namespace XrMusicViz.App
             _worldHud.SetVisible(false);
             _uiCaptureHideScreen = false;
             yield return null;
-            yield return Shoot("onscreen-panel", FullScreen(), lines, holdSeconds);
+            if (!panelOnly) yield return Shoot("onscreen-panel", FullScreen(), lines, holdSeconds);
 
-            if (_ui != null)
+            if (!panelOnly && _ui != null)
             {
                 _ui.OpenBrowser();
                 yield return new WaitForSecondsRealtime(0.5f);
@@ -146,7 +147,18 @@ namespace XrMusicViz.App
                 _ui.OpenHelp();
                 yield return new WaitForSecondsRealtime(0.3f);
                 yield return Shoot("help-sheet", FullScreen(), lines, holdSeconds);
+                _ui.OpenControls();
+                yield return new WaitForSecondsRealtime(0.3f);
+                yield return Shoot("controls-sheet", FullScreen(), lines, holdSeconds);
                 _ui.CloseSheets();
+                yield return new WaitForSecondsRealtime(0.2f);
+                yield return Shoot("dock", FullScreen(), lines, holdSeconds);
+                // Layout-only tours should never switch audio inputs or request capture permissions.
+                if (HasArg("-uiCaptureScreensOnly"))
+                {
+                    yield return FinishUiTour(directory, lines, quitWhenDone);
+                    yield break;
+                }
             }
 
             _uiCaptureHideScreen = true;
@@ -156,7 +168,7 @@ namespace XrMusicViz.App
             // A flat orbit camera points above the anchored lectern. Frame the panel
             // face-on for this diagnostic shot only. Never move it on a headset.
             Camera view = Camera.main;
-            if (_surface == DevicePresentation.Surface.Flat && view != null)
+            if (!panelOnly && _surface == DevicePresentation.Surface.Flat && view != null)
             {
                 float distance = Mathf.Max(WorldSpaceHud.PanelH, 0.4f / view.aspect) /
                     (1.65f * Mathf.Tan(view.fieldOfView * 0.5f * Mathf.Deg2Rad));
@@ -165,7 +177,11 @@ namespace XrMusicViz.App
                 lines.Add("world-hud: flat preview, camera aligned");
             }
             yield return Shoot("world-hud", WorldRectOrFull(), lines, holdSeconds);
-            if (_surface == DevicePresentation.Surface.Flat && view != null && _source == _arcaneSynth)
+            ShowHeadsetPage(HeadsetPage.Audio);
+            yield return null;
+            yield return Shoot("world-sources", WorldRectOrFull(), lines, holdSeconds);
+            ShowHeadsetPage(HeadsetPage.Home);
+            if (!panelOnly && _surface == DevicePresentation.Surface.Flat && view != null && _source == _arcaneSynth)
             {
                 foreach (var page in new[] { HeadsetPage.Groups, HeadsetPage.Gallery, HeadsetPage.Setup,
                     HeadsetPage.Audio, HeadsetPage.Performance, HeadsetPage.Beats })
@@ -184,6 +200,13 @@ namespace XrMusicViz.App
                 _padRig.SetVisible(false);
             }
             _worldHud.RequestPlace();
+            if (panelOnly)
+            {
+                _worldHud.SetVisible(immersive);
+                _uiCaptureHideScreen = false;
+                yield return FinishUiTour(directory, lines, quitWhenDone);
+                yield break;
+            }
             // Flat/phone: remaining shots are the on-screen panel. Immersive: they are the world HUD.
             _uiCaptureHideScreen = immersive;
             _worldHud.SetVisible(immersive);
@@ -194,7 +217,7 @@ namespace XrMusicViz.App
             yield return null;
             lines.Add("source-from: " + sourceBefore);
             lines.Add("source-to: " + (_source?.DisplayName ?? "none"));
-            yield return Shoot("source", StateRect(immersive), lines, holdSeconds);
+            yield return Shoot("source", FullScreen(), lines, holdSeconds);
 
             string visualBefore = _visual?.Name ?? "none";
             string paletteBefore = PaletteName();
@@ -205,16 +228,16 @@ namespace XrMusicViz.App
             lines.Add("visual-to: " + (_visual?.Name ?? "none"));
             lines.Add("palette-from: " + paletteBefore);
             lines.Add("palette-to: " + PaletteName());
-            yield return Shoot("visual-palette", StateRect(immersive), lines, holdSeconds);
+            yield return Shoot("visual-palette", FullScreen(), lines, holdSeconds);
 
-            yield return ShootFeel(0, "feel-calm", immersive, lines, holdSeconds);
-            yield return ShootFeel(1, "feel-normal", immersive, lines, holdSeconds);
-            yield return ShootFeel(2, "feel-live", immersive, lines, holdSeconds);
+            yield return ShootFeel(0, "feel-calm", lines, holdSeconds);
+            yield return ShootFeel(1, "feel-normal", lines, holdSeconds);
+            yield return ShootFeel(2, "feel-live", lines, holdSeconds);
 
             SelectSyntheticDemo();
             yield return new WaitForSecondsRealtime(0.3f);
             lines.Add("meter-source: " + (_source?.DisplayName ?? "none"));
-            yield return ShootMusicMeter(immersive, lines, holdSeconds);
+            yield return ShootMusicMeter(lines, holdSeconds);
 
             BackgroundController.BackgroundMode backgroundBefore = _background.Mode;
             BackgroundController.BackgroundMode backgroundNext = backgroundBefore == BackgroundController.BackgroundMode.Gradient
@@ -224,7 +247,7 @@ namespace XrMusicViz.App
             yield return null;
             lines.Add("background-from: " + backgroundBefore);
             lines.Add("background-to: " + _background.Mode);
-            yield return Shoot("background", StateRect(immersive), lines, holdSeconds);
+            yield return Shoot("background", FullScreen(), lines, holdSeconds);
 
             _chandelier.SetPinned(false);
             _placementTimer = 0f;
@@ -232,20 +255,25 @@ namespace XrMusicViz.App
             MarkDirty();
             yield return null;
             lines.Add("recenter: PlaceStage");
-            yield return Shoot("recenter", StateRect(immersive), lines, holdSeconds);
+            yield return Shoot("recenter", FullScreen(), lines, holdSeconds);
 
             bool selectedLoopback = SelectLoopback();
             lines.Add("loopback-selected: " + selectedLoopback);
             yield return new WaitForSecondsRealtime(0.45f);
             lines.Add("loopback-line: " + LoopbackHudLine);
-            yield return Shoot("loopback-status", StateRect(immersive), lines, holdSeconds);
+            yield return Shoot("loopback-status", FullScreen(), lines, holdSeconds);
             _worldHud.SetVisible(immersive);
             _uiCaptureHideScreen = false;
 
+            yield return FinishUiTour(directory, lines, quitWhenDone);
+        }
+
+        IEnumerator FinishUiTour(string directory, List<string> lines, bool quitWhenDone)
+        {
             var manifest = new StringBuilder();
             for (int i = 0; i < lines.Count; i++) manifest.AppendLine(lines[i]);
             File.WriteAllText(Path.Combine(directory, "manifest.txt"), manifest.ToString());
-            TryExportCopies(directory);
+            if (!UiCaptureLaunch.PanelOnly) TryExportCopies(directory);
             Debug.Log("UI-CAPTURE-DONE " + directory);
             UiCaptureLaunch.Completed = true;
 
@@ -256,15 +284,15 @@ namespace XrMusicViz.App
             }
         }
 
-        IEnumerator ShootFeel(int index, string name, bool immersive, List<string> lines, float holdSeconds)
+        IEnumerator ShootFeel(int index, string name, List<string> lines, float holdSeconds)
         {
             UiSetFeel(index);
             yield return null;
             lines.Add(name + ": " + MusicReadout.FeelNames[MusicReadout.WrapFeel(_feelIndex)]);
-            yield return Shoot(name, StateRect(immersive), lines, holdSeconds);
+            yield return Shoot(name, FullScreen(), lines, holdSeconds);
         }
 
-        IEnumerator ShootMusicMeter(bool immersive, List<string> lines, float holdSeconds)
+        IEnumerator ShootMusicMeter(List<string> lines, float holdSeconds)
         {
             UiSetFeel(1);
             float deadline = Time.realtimeSinceStartup + 8f;
@@ -282,7 +310,7 @@ namespace XrMusicViz.App
             lines.Add("music-line: " + CurrentMusicLine());
             lines.Add("music-beat-frame: " + caughtBeat);
             lines.Add("music-bpm: " + DisplayBpm);
-            yield return ShootImmediate("music-meter", StateRect(immersive), lines, holdSeconds);
+            yield return ShootImmediate("music-meter", FullScreen(), lines, holdSeconds);
         }
 
         IEnumerator Shoot(string name, Rect guiRect, List<string> lines, float holdSeconds)
@@ -332,8 +360,6 @@ namespace XrMusicViz.App
                 + " saved=" + path;
         }
 
-        Rect StateRect(bool immersive) => immersive ? WorldRectOr(FullScreen()) : FullScreen();
-
         static Rect FullScreen() => new Rect(0f, 0f, Screen.width, Screen.height);
 
         Rect WorldRectOrFull() => WorldRectOr(FullScreen());
@@ -360,12 +386,16 @@ namespace XrMusicViz.App
 
         string SaveCrop(string name, Rect guiRect)
         {
-            Texture2D full = ScreenCapture.CaptureScreenshotAsTexture();
-            Texture2D shot = CropGui(full, guiRect);
+            // A desktop mirror can crop away the whole lectern, even in LeftEye mode.
+            // Use the actual anchored panel without moving the user's head or the HUD.
+            bool panel = (_xrMode == XrMode.Immersive || UiCaptureLaunch.PanelOnly)
+                && _worldHud.Visible && _worldHud.Root != null;
+            Texture2D full = panel ? SessionCapture.CapturePanel(_worldHud.Root) : ScreenCapture.CaptureScreenshotAsTexture();
+            Texture2D shot = panel ? full : CropGui(full, guiRect);
             string path = Path.Combine(_uiCaptureDirectory, name + ".png");
             File.WriteAllBytes(path, shot.EncodeToPNG());
             Destroy(shot);
-            Destroy(full);
+            if (shot != full) Destroy(full);
             return path;
         }
 

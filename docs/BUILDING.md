@@ -23,6 +23,10 @@ Builds need `-quit`. Omit it for test runs as described in the README. `-nograph
 
 The editor you build from decides the desktop target. `-simulator 1` on `IosBuild.BuildFromBatch` still writes `Builds/iOS` unless you also pass `-buildOutput`.
 
+The iOS and Android AR phone builds allow upright portrait and both landscape directions. They restore the previous portrait flag after export. Quest stays landscape. When testing a phone build, rotate with Audio, Look and Help open. Check the dock clears the home indicator and that sheet buttons stay inside the safe area. A desktop handheld preview can check the layout but cannot verify the exported orientation settings.
+
+The iOS simulator export skips XR startup and uses the flat phone layout. Starting ARKit without a camera configuration can produce a startup assertion over the controls. Device exports start ARKit. To confirm the difference, check the launch log for `mode=Flat` on Simulator and test camera placement separately on hardware.
+
 ## What each setup menu does
 
 - **Apply Project Setup** sets player settings, the XR loaders and OpenXR features (Quest on Android, ARKit on iOS, OpenXR for standalone players), applies the app icons and updates `Assets/Scenes/Main.unity`. It creates the scene and the `Bar` and `TexturedUnlit` materials if they are missing and does not change materials that already exist. It is safe to run again. Each run overwrites hand-edited values for the settings it sets and puts Android back on the Quest profile. Run `XrMusicViz.EditorTools.ProjectSetup.ApplyFromBatch` without player build options to apply setup from the command line.

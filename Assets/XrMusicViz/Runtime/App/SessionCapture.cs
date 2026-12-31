@@ -77,7 +77,39 @@ namespace XrMusicViz.App
                 promo.cullingMask = source.cullingMask;
             }
 
-            promo.Render();
+            return RenderFrame(promo, target);
+        }
+
+        internal static Texture2D CapturePanel(Transform panel)
+        {
+            var go = new GameObject("HUD Capture");
+            var camera = go.AddComponent<Camera>();
+            var target = RenderTexture.GetTemporary(1200, 800, 24, RenderTextureFormat.ARGB32);
+            try
+            {
+                camera.enabled = false;
+                camera.stereoTargetEye = StereoTargetEyeMask.None;
+                camera.targetTexture = target;
+                camera.orthographic = true;
+                camera.orthographicSize = Hands.WorldSpaceHud.PanelH * 0.56f;
+                camera.clearFlags = CameraClearFlags.SolidColor;
+                camera.backgroundColor = new Color(0.01f, 0.02f, 0.04f);
+                camera.transform.SetPositionAndRotation(panel.position - panel.forward * 0.5f, panel.rotation);
+                camera.nearClipPlane = 0.45f;
+                camera.farClipPlane = 0.55f;
+                return RenderFrame(camera, target);
+            }
+            finally
+            {
+                camera.targetTexture = null;
+                RenderTexture.ReleaseTemporary(target);
+                Destroy(go);
+            }
+        }
+
+        static Texture2D RenderFrame(Camera camera, RenderTexture target)
+        {
+            camera.Render();
             RenderTexture previous = RenderTexture.active;
             RenderTexture.active = target;
             var tex = new Texture2D(target.width, target.height, TextureFormat.RGB24, false);

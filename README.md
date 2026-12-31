@@ -2,27 +2,41 @@
 
 ![Vibe Vision — See your sound](docs/media/vibe-vision.jpg)
 
-**[Explore the site](https://mrhegemon.github.io/VibeViz/) · [Play in the browser](https://mrhegemon.github.io/VibeViz/play.html) · [Quest 3 and Linux downloads](https://mrhegemon.github.io/VibeViz/#downloads) · [Project review and roadmap](docs/NEXT.md)**
+**[Explore the site](https://lab.liambroza.com/VibeViz/) · [Play in the browser](https://lab.liambroza.com/VibeViz/play.html) · [Quest 3 and Linux downloads](https://lab.liambroza.com/VibeViz/#downloads) · [Project review and roadmap](docs/NEXT.md)**
 
 Vibe Vision turns music into 3D visuals and lets you play an instrument inside them. The browser player has 12 scenes, six palettes and a separate immersive WebXR particle view. The native Unity app has 80 scenes in six groups, including Room Surfaces, which places spectrum bars on detected floors, tables and walls.
 
 ## Browser quick start
 
-Choose **? Explain** or press **?** to see how the current scene turns sound into motion. Watch the live spectrum and change scenes with the arrows to compare them. The homepage preview and the [scene library](docs/scenes.html) also offer explanations.
+The [player](https://lab.liambroza.com/VibeViz/play.html) opens silently. Choose how to start.
 
-Open the player and choose **Start synth** or **Open file**. Drag to orbit, press **S** to browse scenes and **1–8** to strike the synth pads. Drop an audio file onto the canvas or choose **Sources** for microphone and radio. The browser analyzes local audio on your device. Radio connects directly to the selected station. Some scenes flash. You can enable Calm before starting.
+| Control | What happens |
+| --- | --- |
+| **Open file** | Pick a track on this device. You can also drop a file on the canvas. If the browser requires another tap, choose **Play** to use the same file. |
+| **Play synth** | Start Arcane Synth. Open **Pads** or press **1–8** to play drums and chords. |
+| **Sources** or **O** | Choose the microphone, a radio station, a direct stream URL, a file or the synth. During playback, the track name also opens Sources. |
 
-Open **Sets** or press **B** before or during playback. Choose a scene, palette, intensity and synth groove. Preview changes, then choose **Apply** to keep them or **Cancel** to return to your previous settings. Add an optional name and choose **Save set** to keep it in this browser. **Copy link** works without saving and shares only the four settings. See [how to load and share sets](docs/guide.html#sets).
+Local files and microphone audio stay on the device. Pause to stop the microphone. Radio connects to the selected station. If a station blocks analysis, the player uses demo motion and disables EQ.
 
-Choose **WebXR** for a description of the separate particle view and the controls for Help, playback and Exit VR. In that view, a quick pinch or trigger plays a chord. Left selects the previous palette and right selects the next one. With Arcane Synth, hold a tracked right pinch or trigger for about 0.3 seconds to play the harp. Move up for higher notes and sideways to change the tone.
+![Browser player with Mobius Ridge and the two-row desktop dock](docs/media/web-desktop.jpg)
 
-For a local preview run `python3 -m http.server 4317 --bind 127.0.0.1 --directory docs` from the repository root. Visit [localhost](http://127.0.0.1:4317/). See [website setup, checks and media capture](tools/web/README.md) and the [player guide](docs/guide.html).
+- **Browse** by selecting the scene name or pressing **S**, even before starting audio. Drag to orbit. Scroll to zoom. Some scenes flash. Choose **Calm** to soften their response.
+- **Explain** or **?** shows how the scene responds to the music, with a live 48-band spectrum. Try the arrows to compare two scenes.
+- **Sets** or **B** previews a scene, palette, intensity and synth groove. Choose **Apply** to keep your changes or **Cancel** to undo the preview. **Save set** stores a named copy in this browser. **Copy link** shares only the four settings. [Sharing guide](docs/guide.html#sets)
+- **WebXR** explains the separate particle view before you enter VR. Aim at Help, Play, Pause or Exit VR and pinch or pull the trigger. Away from the controls, tap a trigger or pinch to play a chord and change palette. Left goes back, right goes forward. With Arcane Synth, hold right for about 0.3 seconds and move vertically to play the harp.
 
-### New edits
+Run `python3 -m http.server 4317 --bind 127.0.0.1 --directory docs` and visit [localhost](http://127.0.0.1:4317/) for a local preview. See the [player guide](docs/guide.html), [screen review](docs/ui/review.md) and [web checks and media capture](tools/web/README.md).
 
-The [12-second hand controls demo](docs/media/hand-controls.mp4) shows an earlier panel, scene selection and two-handed scaling with scripted Unity input.
+## Watch the controls
 
-The [landscape trailer](docs/media/vision-reel.mp4) (21.43 s) and [vertical cut](docs/media/vision-portrait.mp4) (12.87 s) use the existing Meta XR Simulator footage and the procedural Arcane Synth soundtrack. The [edit script](tools/media/build_reels.py) contains the shot lists. Neither edit uses the development recordings.
+| Video | What you’ll see |
+| --- | --- |
+| [Player and headset tour](docs/media/vision-reel.mp4) · 21.43 s | A local file, a scene change and the native Unity panel with scripted input |
+| [Phone layout](docs/media/vision-portrait.mp4) · 10.70 s | The browser at 360 × 640, captured at double resolution |
+| [Hand controls](docs/media/hand-controls.mp4) · 12 s | Scripted Unity interaction with the panel and scene |
+| [Sound pads](docs/media/vr-synth-pads.mp4) · 14 s | Scripted Unity preview of the eight-pad deck, sequencer and Air Harp |
+
+All four cuts use the project’s Arcane Synth audio. The scripted Unity clips show an earlier layout. They contain flashing lights.
 
 ## Native Unity app
 
@@ -30,9 +44,20 @@ The [landscape trailer](docs/media/vision-reel.mp4) (21.43 s) and [vertical cut]
 
 Both builds restore your latest synth performance, keep a separate saved copy and offer **Undo clear** for the four-bar looper. Select **?** beside the scene title to see how each of the 80 scenes reacts to sound. Quest build 7 adds a thumbnail gallery, adjustable gestures and beat editing. The APK is debug-signed for sideloading and still needs testing on a headset. The Linux preview adds keyboard navigation, local file selection and visual delay controls.
 
-![Doctor Strange Eldritch hand mandalas and braided two-hand scaling tether over Mobius Ridge](docs/assets/arcane-tether.png)
+The [controls guide](docs/ui/current.md) shows the build 7 menus. The desktop and handheld images below come from an earlier macOS development run.
 
-![Playable 8-pad curved hexagonal VR Sound Pad deck and 16-step Beat Generator](docs/assets/vr-synth-pads.png)
+![Unity desktop with scene navigation, transport, Audio, Look and Help](docs/media/ui-desktop.jpg)
+
+Choose **Audio** beside Play to select an input directly. Open **Look** for palette, backdrop, intensity and recentering. The question mark explains the current scene and shows controls. The [native guide](docs/ui/desktop-macos.md) covers compact screens and file import.
+
+![Unity handheld dock, Audio and Look in the macOS handheld preview](docs/media/ui-phone.jpg)
+
+The [SwiftUI and RealityKit prototype](visionOS/Phosphor/README.md) has its own room controls and bundled demo. It runs separately from the Unity app.
+
+<details>
+<summary>Earlier Meta XR Simulator recordings and scene gallery</summary>
+
+![Doctor Strange Eldritch hand mandalas and braided two-hand scaling tether over Mobius Ridge](docs/assets/arcane-tether.png)
 
 ### Feature Videos (Meta XR Simulator, 30 fps with live Arcane Synth audio)
 
@@ -40,17 +65,14 @@ Both builds restore your latest synth performance, keep a separate saved copy an
 |---|---|---|
 | [Main Dynamic Trailer](docs/media/quest-sim-reel.mp4) (`22 s`) | 16:9 `1280×720` | Natural camera orbit across 6 scenes, World HUD pokes, Eldritch hand mandalas, Sound Pads, two-hand tether & Air Harp |
 | [Doctor Strange Arcane Hands & World UI](docs/media/arcane-hands-ui.mp4) (`12 s`) | 16:9 `1280×720` | Left palm-up HUD summon bloom, curved golden casting rays, pinch-flick scene cast & braided two-hand scaling tether |
-| [VR Synth, Beat Generator & 8-Pad Deck](docs/media/vr-synth-pads.mp4) (`14 s`) | 16:9 `1280×720` | Curved 8-pad hexagonal drum & scale-locked chord deck, 16-step sequencer (`Synthwave`/`House`/`Breakbeat`) & mid-air Arcane Harp |
 | [Pulsr-Inspired 3D Scenes Showcase](docs/media/pulsr-scenes.mp4) (`15 s`) | 16:9 `1280×720` | Full-bleed beauty orbit of all 6 Pulsr scenes (`Pulsar Ridge`, `Mobius Ridge`, `Vinyl Grooves`, `Radar Sweep`, `Spectral Totem`, `Wave Ducks`) |
 | [Portrait Mobile Store Preview](docs/media/store-portrait-preview.mp4) (`12 s`) | 9:16 `720×1280` | Vertical Apple App Store & Google Play preview across 4 scenes |
 
 ![Scenes](docs/media/scenes.jpg)
 
-![Desktop controls](docs/media/ui-desktop.jpg)
-
 ![Scene browser](docs/media/ui-browser.jpg)
 
-![Phone controls](docs/media/ui-phone.jpg)
+</details>
 
 ## Unity quick start
 
@@ -106,13 +128,13 @@ The dock fades away after 6 seconds without mouse movement and returns when you 
 
 ### Edit a beat
 
-In the [Phase 9 Linux preview](https://github.com/mrhegemon/VibeViz/releases/tag/quest-build-7), press **E** or choose **Audio input → Synth pads → Edit beat**. Each column is a sixteenth note. Tap a cell to turn a kick, snare, hi-hat or bass hit on or off. Try adding a kick on step 16 and listen as the bar repeats. Switch grooves by selecting the groove name. Each groove keeps its edits with your saved performance.
+In the [Phase 9 Linux preview](https://github.com/mrhegemon/VibeViz/releases/tag/quest-build-7), press **E** or choose **Pads → Edit beat**. Each column is a sixteenth note. Tap a cell to turn a kick, snare, hi-hat or bass hit on or off. Try adding a kick on step 16 and listen as the bar repeats. Switch grooves by selecting the groove name. Each groove keeps its edits with your saved performance.
 
 **Clear beat** silences the four rows. **Reset to preset** restores the current groove. Both leave recorded loops intact. On Quest, choose **Audio → Edit beat**. Use **Lane** and **Show** to reach every step. See the [beat editor guide](docs/VR-INSTRUMENTS.md#beat-editor).
 
 ### Four-bar looper
 
-Open **Audio input → Synth pads** on screen or **Pads** in the headset. Press **Record**, play pads or drag across the Air Harp, then listen as the four bars repeat. Choose **Overdub** to add another layer. **Undo** cancels the current take or removes the last layer. **Clear loop** empties the loop. **Undo clear** restores it until you start another take. Closing the deck keeps it playing.
+Choose **Pads** in the dock or headset. You can also use **Audio → Synth pads** on a flat screen. Press **Record**, play pads or drag across the Air Harp, then listen as the four bars repeat. Choose **Overdub** to add another layer. **Undo** cancels the current take or removes the last layer. **Clear loop** empties the loop. **Undo clear** restores it until you start another take. Closing the deck keeps it playing.
 
 Use **Pads → Save & timing** or **Audio → Perform** in a headset to enable the metronome, add a four-beat count-in or keep a separate saved copy. Loading and replacing a copy require a second selection. The app automatically restores your last synth performance on this device. It saves events and settings without recording audio or keeping file paths. [Privacy details](docs/privacy.md).
 
@@ -123,6 +145,8 @@ The scene browser filters by group (All, Spectrum, Waves, Light, Fractals, Creat
 Calm, Normal and Live scale how strongly the scenes react. Calm switches off the beat-triggered bursts and cuts and drops every other reaction to 45%, so pick it if flashing lights bother you. It tones the flashing down but does not remove all of it. The first-run hint says so.
 
 ### Phone
+
+The iOS and Android AR builds support upright portrait and landscape. Tap the audio source beside Play to change inputs. The [iPhone Simulator run](docs/ui/ios-ar.md) covered Arcane Synth, Silent and Microphone. The [Apple file picker](docs/BUILDING.md#audio-and-development-tools) still needs verification. If the native picker is unavailable, open a file in the [web player](https://lab.liambroza.com/VibeViz/play.html). Select **Look** for colors and intensity or the question mark for scene details and gestures.
 
 Tap the scene to hide or show the controls. They also fade away by themselves after a few seconds, so a tap often brings them back. A tap while the browser or a sheet is open only closes it. Without AR, drag to orbit and pinch to zoom. In the creature scenes a one-finger drag touches the creatures, so only the pinch moves the view there. In AR the scene is placed in front of the camera when the app starts and stays fixed in the room as you move the phone. **Look > Recenter** brings it back in front of you and unpins it.
 
@@ -136,7 +160,15 @@ The **Vibe Vision** panel sits below eye level. Poke a button with your fingerti
 
 ![Unity preview of the new Scenes, Setup and playback controls](docs/ui/images/controls-build7.png)
 
-*Flat Unity preview, aligned to the camera for inspection. The older simulator videos show the previous layout.*
+*Build 7 preview from a Linux development player with a camera aligned to the panel.*
+
+The merged source also includes head aim. If only your head is tracked, aim the dot at **Next** or **Previous** for 1.5 seconds. The dot grows as you hold still. Look away before selecting the same button again. Only those two buttons respond to head aim.
+
+On PICO and Android XR, you can decline hand tracking and still use a tracked controller. When the PICO emulator supplies a pinch without a working hand direction, aim with your head and pinch to select the highlighted button. Android XR asks for scene access when **Room Surfaces** first needs planes. If you decline, the scene uses its built-in surfaces.
+
+![Quest 3 panel with a scene thumbnail, audio meters and twelve labeled controls](docs/ui/images/quest3-controls.png)
+
+*Earlier Quest 3 diagnostic build, captured on-device without a wearer. Build 7 still needs headset testing. [Audio picker](docs/ui/images/quest3-audio.png) · [Device run and limits](docs/ui/quest-3.md)*
 
 The panel stays where it is in the room. It moves back in front of you when you press **Recenter**, when you are more than 1.3 m from it, or when it is more than 75 cm below your eyes. The scene hangs about 1.2 m above your eyes and a little ahead, so you can see it without looking straight up. You can grab the scene with a pinch (hands) or the grip or trigger (controllers) when your fingertip or controller is within about 0.55 m sideways and 0.75 m up or down of its centre, and two hands scale it between 0.45 and 2.4 times. At the default placement the centre is about 1.2 m above your eyes. **Pin** switches grabbing off. **Recenter** unpins the scene and puts it back overhead.
 
@@ -152,11 +184,13 @@ The panel stays where it is in the room. It moves back in front of you when you 
 | Left X / Y | Next palette / next backdrop |
 | Menu (left controller) | Bring the panel back if it is hidden, otherwise put the scene back overhead. The scene does not move while it is pinned |
 
+![Updated headset panel and eight sound pads in a scripted Unity capture](docs/assets/vr-synth-pads.png)
+
 Each side prefers a tracked hand and can fall back to a tracked controller. After losing tracking, release a held pinch or trigger before trying again. A pinch that begins over the panel, a pad or the sculpture stays with it until release.
 
 On Quest, each live pad hit requests a [pulse](docs/VR-INSTRUMENTS.md#controller-feedback) on the controller that played it. Faster strikes request stronger pulses. Close **Pads** to return to beat pulses. **Feel → Calm** turns vibration off. Physical feedback still needs a headset test.
 
-**Audio** opens a list of inputs. Some require permission. **Beat** toggles the synth rhythm. **Pads** opens the eight-pad instrument. Use **Audio → Perform** for mute and volume, or use the headset volume buttons. See the [interaction guide](docs/ui/current.md) and [instrument notes](docs/VR-INSTRUMENTS.md).
+**Audio** opens the input list and marks the selected source. Choose **File** where supported or **Done** to go back. Selecting microphone or system audio may request capture permission. **Beat** toggles the synth rhythm. **Pads** opens the eight-pad instrument. Use **Audio → Perform** for mute and volume, or use the headset volume buttons. See the [interaction guide](docs/ui/current.md) and [instrument notes](docs/VR-INSTRUMENTS.md).
 
 ## Scenes
 
@@ -175,7 +209,7 @@ Within a group the scenes are listed in catalog order. The browser and the arrow
 
 The creature scenes react to a mouse, a finger, hands or controllers. In a headset the stage hangs about 2 m above your head, so you reach up to touch the creature scenes and the higher ones are out of reach. Tónandi Grove is the exception: it stands on the floor around you, in a headset and in phone AR. See the [gap analysis](docs/GAP-ANALYSIS.md). The pages under [docs/tonandi](docs/tonandi/README.md) describe the first version of the Tónandi scenes, and their sizes and ranges are out of date.
 
-Six palettes (Synthwave, Ocean, Ember, Aurora, Okabe-Ito, Mono) and up to five backdrops apply to every scene. Okabe-Ito is built from the Okabe-Ito colour-blind-friendly set. A desktop window or a phone without AR offers four backdrops (Solid, Gradient, Synthwave, Stars). Headsets and phone AR add Passthrough.
+Six palettes (Synthwave, Ocean, Ember, Aurora, Okabe-Ito, Mono) and up to five backdrops apply to every scene. Okabe-Ito is built from the Okabe-Ito colour-blind-friendly set. All devices offer Solid, Gradient, Synthwave and Stars. Phone AR and headsets with a compatible camera provider add Passthrough. The generic PICO build starts with Gradient when the runtime lacks that provider.
 
 The app remembers scene, palette, backdrop, feel, volume, auto-advance and your last built-in audio choice. Switching to a microphone, system audio or a file leaves the saved synth or silent choice in place. Live capture and imported files require a new selection each session.
 
@@ -207,7 +241,7 @@ Setup and platform limits are in [docs/LOOPBACK.md](docs/LOOPBACK.md). That page
 | Android AR | Build Android AR APK | `Builds/AndroidAR/XRMusicViz.apk` | Application id `com.mrhegemon.xrmusicviz.phone`, target SDK 36, then the build restores Quest. An earlier version started in the Android XR emulator. No run on a phone is recorded |
 | Android XR | Build Android XR APK | `Builds/AndroidXR/XRMusicViz.apk` | The APK uses `com.mrhegemon.xrmusicviz.xr`. The Play bundle uses the phone ID. Both built locally with target SDK 34. An earlier build closed before drawing the UI on an XREAL Android XR puck. Retest on hardware |
 | iOS device | Build iOS Xcode Project | `Builds/iOS` | No run on an iPhone is recorded |
-| iOS Simulator | Build iOS Simulator Xcode Project | `Builds/iOSSimulator` | An earlier version ran in the iPhone 17 Pro simulator, without the ARKit camera |
+| iOS Simulator | Build iOS Simulator Xcode Project | `Builds/iOSSimulator` | Uses the [flat phone layout](docs/ui/ios-ar.md) without ARKit startup. Device builds keep ARKit enabled |
 | visionOS | Build visionOS Xcode Project | `Builds/visionOS` | Windowed only, and the menu item builds for the simulator. An earlier version ran in the Apple Vision Pro simulator |
 | Meta XR Simulator | Build macOS Simulator Player | `Builds/Simulator/XRMusicViz.app` | `docs/NOTES.md` records an undated pass for this build with the Meta XR Simulator runtime active. No run is described |
 
@@ -248,11 +282,15 @@ Add `-visualSweepCsv /absolute/path/visual-sweep.csv` to the PlayMode command to
 
 A development desktop player can drive its own on-screen controls with a virtual mouse, keyboard and touchscreen. It sets its own window size, logs `UI-SELFTEST PASS` with the number of checks and exits with 0 when every check passed. On a failed check it logs `UI-SELFTEST FAIL` and exits with 1. It exists only in development players and the editor, and needs an on-screen control panel. The beat checks include simulated taps. Real touch still needs a device.
 
+On macOS, launch the [windowed player](docs/ui/desktop-macos.md#reproduce-the-checks) in the foreground. Keep its window active until it closes. Background windows can miss simulated clicks even when keyboard shortcuts work. Check the log for the test result because `open` reports the launch status.
+
 ```bash
-"Builds/Desktop/XRMusicViz.app/Contents/MacOS/Vibe Vision" -uiSelfTest -logFile selftest.log
+log="$PWD/Builds/ui-selftest-$$.log"
+open -n -W "$PWD/Builds/Desktop/XRMusicViz.app" --args -uiSelfTest -logFile "$log" &&
+  grep 'UI-SELFTEST PASS' "$log"
 ```
 
-Add `-uiCaptureSize 390x844 -uiHandheld` for portrait or `-uiCaptureSize 844x390 -uiHandheld` for landscape. The handheld test resizes the window twice to check the last page of the beat editor. Use a display that can fit both orientations. Use `-uiCaptureSize 740x820` for the intermediate grid. To save screenshots of the controls, run the player with `-uiCapture <folder> -uiCaptureQuit`, and optionally `-uiCaptureSize 390x844 -uiHandheld` for a phone.
+Add `-uiCaptureSize 390x844 -uiHandheld` after `-uiSelfTest` for portrait or `-uiCaptureSize 844x390 -uiHandheld` for landscape. The handheld test resizes the window twice to check the last page of the beat editor. Use a display that can fit both orientations. Use `-uiCaptureSize 740x820` for the intermediate grid. To save screenshots of the controls, run the player with `-uiCapture <folder> -uiCaptureQuit`, and optionally `-uiCaptureSize 390x844 -uiHandheld` for a phone.
 
 To render every scene to images (needs a GPU, so no `-nographics`, and no `-quit` either: the capture exits the editor itself with 0 on success, 1 on an error and 2 if it stalls):
 
@@ -272,7 +310,7 @@ done
 python3 tools/media/check_sync.py Builds/Take1 Builds/Take2
 ```
 
-Omit `-promoFrames` to render the entire clip. Keep graphics enabled and let capture exit Unity. The existing website films predate the new capture clock.
+Omit `-promoFrames` to render the entire clip. Keep graphics enabled and let capture exit Unity. For the current site edits, follow the [browser and native capture steps](tools/web/README.md).
 
 To render dynamic 30 fps simulator promo &amp; feature videos with 48 kHz stereo audio (`soundtrack.wav` + `frame_*.png`) from the standalone macOS Simulator player (`XR Music Viz > Build macOS Simulator Player`):
 
@@ -309,11 +347,11 @@ docs/
 
 ## Privacy
 
-Microphone and system audio are analysed on the device. The last four seconds sit in a memory buffer that new audio overwrites. The captured audio is never written to disk or sent anywhere. Opening a local file on Android can copy that track into the app cache. The browser version fetches the site assets and connects to a station when you choose internet radio. It does save your choices (scene, palette, backdrop, feel, volume, auto-advance, source and the first-run hint) in Unity PlayerPrefs. Android and Quest declare `RECORD_AUDIO`. The Quest manifest does not declare `CAMERA`. The phone AR manifest does. iOS includes a Privacy Manifest with tracking off and no collected data types. The listing policy, the deletion note, and the age-rating note are in [docs/privacy.md](docs/privacy.md).
+Microphone and system audio are analysed on the device. The last four seconds sit in a memory buffer that new audio overwrites. The captured audio is never written to disk or sent anywhere. Opening a local file on Android can copy that track into the app cache. The browser saves settings and named sets locally. It fetches site assets and connects to a station when you choose radio. Unity saves your scene, palette, backdrop, feel, volume, auto-advance, built-in source and first-run hint in PlayerPrefs. Favorites, recent scenes, timing, panel preferences and synth performances also stay on this device. Android and Quest declare `RECORD_AUDIO`. The Quest manifest does not declare `CAMERA`. The phone AR manifest does. iOS includes a Privacy Manifest with tracking off and no collected data types. The listing policy, the deletion note, and the age-rating note are in [docs/privacy.md](docs/privacy.md).
 
 In phone AR the camera image is drawn behind the scene. The app does not read camera frames in code or send them anywhere, and ARCore and ARKit use the camera for tracking. The screenshot switches (`-uiCapture`, `-captureDir`, an Android intent extra and a `ui-capture.request` file) save screen images to disk, and in AR those include the camera view.
 
-On Android and Quest, system audio goes through Android's own capture prompt. On macOS it comes from a virtual input device that you install. The inspected Quest 3 build 7 manifest includes microphone, audio settings, media projection, notifications, Bluetooth, internet, OpenXR and hand tracking permissions. The Unity clip loader uses UnityWebRequest for local files. Development builds can also list the build machine's IP addresses in `boot.config` and accept Unity profiler and debugger connections. The published APK has development mode disabled.
+On Android and Quest, system audio goes through Android's own capture prompt. On macOS it comes from a virtual input device that you install. The phone AR build also asks for camera access. The inspected Quest 3 build 7 manifest includes microphone, audio settings, media projection, notifications, Bluetooth, internet, OpenXR and hand tracking permissions. The Unity clip loader uses UnityWebRequest for local files. Development builds can also list the build machine's IP addresses in `boot.config` and accept Unity profiler and debugger connections. The published APK has development mode disabled.
 
 ## Music and licence
 

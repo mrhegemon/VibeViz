@@ -1,12 +1,30 @@
 # Quest 3
 
+## December 28, 2026
+
+The revised Unity panel ran on a USB-connected Quest 3 in immersive mode. The diagnostic APK used a separate application ID. The installed APK matched the build by SHA-256. The test removed that package, verified the original packages remained and returned the device to sleep.
+
+| Check | Observation |
+| --- | --- |
+| Launch and wake | The same process returned to `XR_SESSION_STATE_FOCUSED` after sleep and wake. The captured startup and resume logs contained no `XR_ERROR` or Unity exceptions. |
+| Display | Three one-second samples after wake reported 72/72 fps. This short capture cannot establish sustained performance. |
+| Audio options | The device listed Arcane Synth, Silent, Microphone and System audio, plus Open file. Arcane Synth remained selected. |
+
+![Main panel captured on Quest 3](images/quest3-controls.png)
+
+![Audio picker captured on Quest 3](images/quest3-audio.png)
+
+The development player opened each panel through its capture command. These 1200 × 800 images use a single Unity camera aligned to the panel and omit the headset compositor and passthrough. The headset was unworn. The file dialog, permission prompts, physical trigger, pinch, hand reach and comfort still need the [wearer checks](current.md#test-evidence-and-device-checks).
+
+## December 5 archive
+
 **Device:** Quest 3 `2G0YC1ZF8G02NG` (eureka), Android 14, connected over USB.  
 **Build:** `Builds/Quest/XRMusicViz.apk` from this branch, installed with `metavr app install` on 5 Dec 2026 (America/Los_Angeles).  
 **Launch:** `metavr app launch com.mrhegemon.xrmusicviz --cold-start --wait-for-idle` reported the package focused. An earlier `am start` with only `LAUNCHER` left the activity paused behind another panel.
 
 ## World HUD
 
-Passthrough photo already in the repo. The panel is the current lectern: Source **Clip (elevation-by-damtaro)**, Visual **Crown Bars**, Palette **Ocean**, Backdrop **Passthrough**, a meter line under those rows, and plates **Source**, **Visual**, **Palette**, **Backdrop**, **Normal** (the Feel plate), **Recenter**, and **Pin**. Hands are in frame. This is not one of the black game-view files below.
+Passthrough photo already in the repo. The early panel shows Source **Clip (elevation-by-damtaro)**, Visual **Crown Bars**, Palette **Ocean**, Backdrop **Passthrough**, a meter line under those rows, and plates **Source**, **Visual**, **Palette**, **Backdrop**, **Normal** (the Feel plate), **Recenter**, and **Pin**. Hands are in frame. This is not one of the black game-view files below.
 
 ![Quest world HUD in passthrough](images/quest-world-hud.jpg)
 

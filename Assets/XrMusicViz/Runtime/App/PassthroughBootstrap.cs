@@ -1,8 +1,20 @@
+#if UNITY_ANDROID && !UNITY_EDITOR && !VIBEVIZ_ANDROID_XR && !VIBEVIZ_PICO
+#define QUEST_PASSTHROUGH
+#endif
+
 using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.XR;
 using UnityEngine.XR.ARFoundation;
 using UnityEngine.XR.ARSubsystems;
+using UnityEngine.XR.Management;
+#if QUEST_PASSTHROUGH
+using Unity.XR.CompositionLayers.Services;
+using UnityEngine.XR.OpenXR.CompositionLayers;
+#endif
+#if UNITY_ANDROID && !UNITY_EDITOR && VIBEVIZ_ANDROID_XR
+using UnityEngine.Android;
+#endif
 
 namespace XrMusicViz.App
 {
@@ -19,23 +31,71 @@ namespace XrMusicViz.App
         int _cameraFrames;
 #endif
 
-        public bool PassthroughActive => _cameraManager != null && _cameraManager.enabled;
-        public bool HasCameraProvider => _cameraManager != null && _cameraManager.subsystem != null;
+        public bool HasCameraProvider => SupportsPassthrough && _cameraManager != null && _cameraManager.subsystem != null;
         public bool CameraAuthorized => _cameraManager != null && _cameraManager.permissionGranted;
+        public bool SupportsPassthrough { get; private set; }
+        public bool PassthroughActive => SupportsPassthrough && _cameraManager != null && _cameraManager.enabled;
 
         public void ConfigureForImmersive()
         {
-            EnsureArSession();
-            EnsureCameraManager();
             TrySetFloorTrackingOrigin();
-            EnsurePlaneManager();
+            // Generic OpenXR loaders can provide head tracking without any AR Foundation providers.
+            var loader = XRGeneralSettings.Instance?.Manager?.activeLoader;
+            SupportsPassthrough = loader != null && loader.GetLoadedSubsystem<XRCameraSubsystem>() != null;
+            if (!SupportsPassthrough)
+            {
+                Debug.Log("XR Music Viz: no XR camera provider. Using virtual backgrounds.");
+                return;
+            }
+
+            if (loader.GetLoadedSubsystem<XRSessionSubsystem>() != null) EnsureArSession();
+#if QUEST_PASSTHROUGH
+            OpenXRLayerProvider.Stopped -= OnLayerProviderStopped;
+            OpenXRLayerProvider.Stopped += OnLayerProviderStopped;
+#endif
+            EnsureCameraManager();
+#if UNITY_ANDROID && !UNITY_EDITOR && VIBEVIZ_ANDROID_XR
+            _hasPlaneProvider = loader.GetLoadedSubsystem<XRPlaneSubsystem>() != null;
+#else
+            if (loader.GetLoadedSubsystem<XRPlaneSubsystem>() != null) EnsurePlaneManager();
+#endif
             SetPassthroughEnabled(true);
             Debug.Log("XR Music Viz: passthrough bootstrap ready (ARCameraManager + floor tracking origin).");
         }
 
+#if QUEST_PASSTHROUGH
+        void OnDestroy() => OpenXRLayerProvider.Stopped -= OnLayerProviderStopped;
+
+        void OnLayerProviderStopped()
+        {
+            var manager = CompositionLayerManager.Instance;
+            if (manager?.LayerProvider is not OpenXRLayerProvider outgoing) return;
+
+            // OpenXR 1.19 only detaches onBeforeRender when its active list empties.
+            // Otherwise each wake adds another callback submitting the new session's layers.
+            outgoing.UpdateLayers(null, null, null, null);
+
+            // On pause or session end Meta OpenXR 2.7 destroys the passthrough handles.
+            // OpenXR disposes the handler without the normal RemoveLayer step,
+            // leaving the old handle in xrEndFrame's list for the first frame on wake.
+            var passthroughType = CompositionLayerManager.PassthroughLayerType;
+            if (passthroughType == null) return;
+
+            foreach (var layer in manager.CompositionLayers)
+            {
+                if (layer == null || layer.LayerData?.GetType() != passthroughType) continue;
+                OpenXRLayerUtility.RemoveActiveLayer(layer.Order);
+#if DEVELOPMENT_BUILD
+                Debug.Log($"XR Music Viz: removed stopped passthrough layer at order {layer.Order}.");
+#endif
+            }
+        }
+#endif
+
         /// <summary>Phone AR: ARKit / ARCore camera feed behind the chandelier.</summary>
         public void ConfigureForAugmented()
         {
+            SupportsPassthrough = true;
             EnsureArSession();
             EnsureArInput();
             EnsureCameraManager();
@@ -47,6 +107,7 @@ namespace XrMusicViz.App
 
         public void SetPassthroughEnabled(bool enabled)
         {
+            if (!SupportsPassthrough) return;
             if (_cameraManager == null) EnsureCameraManager();
             if (_cameraManager != null) _cameraManager.enabled = enabled;
 
@@ -181,12 +242,69 @@ namespace XrMusicViz.App
             }
         }
 
+        public void SetRoomSurfacesActive(bool active)
+        {
+#if UNITY_ANDROID && !UNITY_EDITOR && VIBEVIZ_ANDROID_XR
+            _scenePermission.RoomSurfacesActive = active;
+            RefreshAndroidXrPlanes();
+#endif
+        }
+
+#if UNITY_ANDROID && !UNITY_EDITOR && VIBEVIZ_ANDROID_XR
+        const string ScenePermission = "android.permission.SCENE_UNDERSTANDING_COARSE";
+        readonly AndroidXrScenePermission _scenePermission = new AndroidXrScenePermission();
+        bool _hasPlaneProvider;
+
+        public void AndroidXrHandRequestFinished()
+        {
+            if (this == null) return;
+            _scenePermission.HandRequestFinished = true;
+            RefreshAndroidXrPlanes();
+        }
+
+        void OnApplicationFocus(bool focused)
+        {
+            // The user can grant or revoke scene access in system settings.
+            if (focused) RefreshAndroidXrPlanes();
+        }
+
+        void RefreshAndroidXrPlanes()
+        {
+            if (!_hasPlaneProvider) return;
+            bool granted = _scenePermission.RoomSurfacesActive && Permission.HasUserAuthorizedPermission(ScenePermission);
+            AndroidXrScenePermission.Action action = _scenePermission.Evaluate(granted);
+            if (action == AndroidXrScenePermission.Action.Track)
+            {
+                EnsurePlaneManager();
+                return;
+            }
+
+            // Adding ARPlaneManager starts the native tracker immediately. Leave it absent
+            // until consent, so RoomSurfaceVisual can use its built-in fallback geometry.
+            Camera cam = Camera.main;
+            if (cam != null && cam.TryGetComponent(out ARPlaneManager planes)) planes.enabled = false;
+            if (action != AndroidXrScenePermission.Action.Request) return;
+
+            var callbacks = new PermissionCallbacks();
+            callbacks.PermissionGranted += OnScenePermissionGranted;
+            Permission.RequestUserPermission(ScenePermission, callbacks);
+        }
+
+        void OnScenePermissionGranted(string permission)
+        {
+            if (this != null) RefreshAndroidXrPlanes();
+        }
+#endif
+
         static void EnsurePlaneManager()
         {
             Camera cam = Camera.main;
             if (cam == null) return;
             ARPlaneManager planes = cam.GetComponent<ARPlaneManager>();
             if (planes == null) planes = cam.gameObject.AddComponent<ARPlaneManager>();
+#if UNITY_ANDROID && !UNITY_EDITOR && VIBEVIZ_ANDROID_XR
+            else planes.enabled = true;
+#endif
             planes.requestedDetectionMode = PlaneDetectionMode.Horizontal | PlaneDetectionMode.Vertical;
         }
 

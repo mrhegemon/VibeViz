@@ -86,19 +86,20 @@ namespace XrMusicViz.EditorTools
         public static void ApplyForAndroidProfile(AndroidXrProfile profile)
         {
             EnsureFolders();
-            ConfigurePlayerSettings();
+            ConfigurePlayerSettings(allowPortrait: profile == AndroidXrProfile.ArCore);
             ConfigureAndroidProfile(profile);
             EnsureContentAssets();
             Debug.Log($"XR Music Viz: Android XR profile set to {profile}.");
         }
 
-        public static void ApplyForIos()
+        public static XRGeneralSettings ApplyForIos()
         {
             EnsureFolders();
-            ConfigurePlayerSettings();
-            ConfigureIosArKit();
+            ConfigurePlayerSettings(allowPortrait: true);
+            XRGeneralSettings settings = ConfigureIosArKit();
             EnsureContentAssets();
             Debug.Log("XR Music Viz: iOS ARKit setup applied.");
+            return settings;
         }
 
         public static void ApplyForVisionOs()
@@ -128,7 +129,7 @@ namespace XrMusicViz.EditorTools
             AssetDatabase.SaveAssets();
         }
 
-        static void ConfigurePlayerSettings()
+        static void ConfigurePlayerSettings(bool allowPortrait = false)
         {
             PlayerSettings.companyName = "mrhegemon";
             PlayerSettings.productName = "Vibe Vision";
@@ -151,10 +152,10 @@ namespace XrMusicViz.EditorTools
             PlayerSettings.SetScriptingBackend(BuildTargetGroup.VisionOS, ScriptingImplementation.IL2CPP);
 
             PlayerSettings.Android.targetArchitectures = AndroidArchitecture.ARM64;
-            // Horizon rejects preferExternal and a non-landscape orientation.
+            // Horizon requires landscape. The two phone exports opt in to portrait as well.
             PlayerSettings.Android.preferredInstallLocation = AndroidPreferredInstallLocation.Auto;
             PlayerSettings.defaultInterfaceOrientation = UIOrientation.AutoRotation;
-            PlayerSettings.allowedAutorotateToPortrait = false;
+            PlayerSettings.allowedAutorotateToPortrait = allowPortrait;
             PlayerSettings.allowedAutorotateToPortraitUpsideDown = false;
             PlayerSettings.allowedAutorotateToLandscapeLeft = true;
             PlayerSettings.allowedAutorotateToLandscapeRight = true;
@@ -293,7 +294,7 @@ namespace XrMusicViz.EditorTools
                 : FullScreenMode.FullScreenWindow;
         }
 
-        static void ConfigureIosArKit()
+        static XRGeneralSettings ConfigureIosArKit()
         {
             XRGeneralSettingsPerBuildTarget perTarget = LoadOrCreateXrGeneralSettings();
             BuildTargetGroup group = BuildTargetGroup.iOS;
@@ -315,6 +316,7 @@ namespace XrMusicViz.EditorTools
             EditorUtility.SetDirty(groupSettings);
             EditorUtility.SetDirty(perTarget);
             EditorBuildSettings.AddConfigObject(XRGeneralSettings.settingsKey, perTarget, true);
+            return groupSettings;
         }
 
         static void SetAndroidLoaders(XRLoader loader)
@@ -359,7 +361,6 @@ namespace XrMusicViz.EditorTools
         const string MetaSessionFeatureId = "com.unity.openxr.feature.arfoundation-meta-session";
         const string CompositionLayersFeatureId = "com.unity.openxr.feature.compositionlayers";
         const string MetaLifeCycleFeatureId = "MetaOpenXR-OpenXRLifeCycle";
-        const string HandTrackingFeatureId = "com.unity.openxr.feature.input.handtracking";
         const string MetaHandTrackingAimFeatureId = "com.unity.openxr.feature.input.metahandtrackingaim";
         const string KhrSimpleControllerFeatureId = "com.unity.openxr.feature.input.khrsimpleprofile";
         const string HandInteractionFeatureId = "com.unity.openxr.feature.input.handinteraction";
@@ -431,7 +432,7 @@ namespace XrMusicViz.EditorTools
 
             if (includeMetaQuestFeature)
             {
-                EnableOpenXrFeature(group, MetaQuestFeature.featureId);
+                if (group == BuildTargetGroup.Android) EnableOpenXrFeature(group, MetaQuestFeature.featureId);
                 // Passthrough + MR synthetic env in Meta XR Simulator need these.
                 EnableOpenXrFeature(group, MetaCameraFeatureId);
                 EnableOpenXrFeature(group, MetaSessionFeatureId);
@@ -458,10 +459,10 @@ namespace XrMusicViz.EditorTools
             {
                 EnableOpenXrFeature(group, OculusTouchControllerProfile.featureId);
                 EnableOpenXrFeature(group, MetaQuestTouchPlusControllerProfile.featureId);
-                EnableOpenXrFeature(group, HandTrackingFeatureId);
                 EnableOpenXrFeature(group, MetaHandTrackingAimFeatureId);
                 DisableOpenXrFeature(group, KhrSimpleControllerFeatureId);
-                DisableOpenXrFeature(group, HandInteractionFeatureId);
+                if (group == BuildTargetGroup.Standalone) EnableOpenXrFeature(group, HandInteractionFeatureId);
+                else DisableOpenXrFeature(group, HandInteractionFeatureId);
             }
             else if (picoKhronos)
             {
@@ -480,20 +481,15 @@ namespace XrMusicViz.EditorTools
                     EnableOpenXrFeature(group, Pico4ControllerFeatureId);
                     EnableOpenXrFeature(group, Pico4UltraControllerFeatureId);
                     EnableOpenXrFeature(group, HandInteractionFeatureId);
-                    // The Microsoft hand interaction profile shares this subsystem's feature ID.
-                    HandTracking handTracking = settings.GetFeature<HandTracking>();
-                    if (handTracking != null && !handTracking.enabled)
-                    {
-                        handTracking.enabled = true;
-                        EditorUtility.SetDirty(handTracking);
-                    }
                 }
                 else
                 {
+                    // Without the PICO SDK, resolve hand access before Unity creates
+                    // the OpenXR action spaces. Denied hand spaces fail every frame.
+                    groupSettings.InitManagerOnStart = false;
                     EnableOpenXrFeature(group, KhrSimpleControllerFeatureId);
                     EnableOpenXrFeature(group, OculusTouchControllerProfile.featureId);
                     EnableOpenXrFeature(group, HandInteractionFeatureId);
-                    EnableOpenXrFeature(group, HandTrackingFeatureId);
                 }
             }
             else if (enableAndroidXrFeatures)
@@ -501,11 +497,26 @@ namespace XrMusicViz.EditorTools
                 EnableAndroidXrOpenXrFeatures(group);
                 EnableOpenXrFeature(group, KhrSimpleControllerFeatureId);
                 EnableOpenXrFeature(group, HandInteractionFeatureId);
-                DisableOpenXrFeature(group, OculusTouchControllerProfile.featureId);
+                EnableOpenXrFeature(group, OculusTouchControllerProfile.featureId);
             }
+
+            // XR Hands and the deprecated Microsoft interaction profile have the same feature ID.
+            // Choose by type so profile changes never enable HoloLens bindings on these runtimes.
+            var xrSettings = OpenXRSettings.GetSettingsForBuildTargetGroup(group);
+#pragma warning disable CS0618
+            SetFeatureEnabled(xrSettings.GetFeature<MicrosoftHandInteraction>(), false);
+#pragma warning restore CS0618
+            SetFeatureEnabled(xrSettings.GetFeature<HandTracking>(), true);
 
             EditorBuildSettings.AddConfigObject(XRGeneralSettings.settingsKey, perTarget, true);
             AssetDatabase.SaveAssets();
+        }
+
+        static void SetFeatureEnabled(OpenXRFeature feature, bool enabled)
+        {
+            if (feature == null || feature.enabled == enabled) return;
+            feature.enabled = enabled;
+            EditorUtility.SetDirty(feature);
         }
 
         static void EnableAndroidXrOpenXrFeatures(BuildTargetGroup group)

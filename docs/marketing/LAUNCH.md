@@ -1,27 +1,28 @@
 # Marketing, documentation, video and tutorial prep
 
-Updated 26 Dec 2026. Use **Vibe Vision** in listings. Unity builds generate sound with Arcane Synth. The [licensing inventory](../LICENSING.md) covers the recordings in older versions. Keep development builds private and check each release package before distribution.
+Updated 28 Dec 2026. Use **Vibe Vision** in listings. Unity builds generate sound with Arcane Synth. The [licensing inventory](../LICENSING.md) covers the recordings in older versions. Keep development builds private and check each release package before distribution.
 
 The promo site lives in [`docs/`](../index.html). GitHub Pages deploys directly from `main` (`/docs`).
 
 ## Website and new media
 
-Use [the landscape film](../media/vision-reel.mp4) for the trailer and [the vertical film](../media/vision-portrait.mp4) for portrait viewing. Both are edits of the simulator captures below with a continuous Arcane Synth soundtrack, assembled at 30 fps using a 112 BPM cut grid. They are not worn-headset or phone recordings.
+Use [the landscape film](../media/vision-reel.mp4) for the trailer and [the vertical film](../media/vision-portrait.mp4) for portrait viewing. The browser footage uses scripted input in Chromium and a local WAV of the project’s Arcane Synth. The landscape cut continues into a scripted Unity capture. Both use 30 fps, a 112 BPM edit grid and the original synth recording. Label the phone view as a browser layout preview and the headset view as scripted Unity footage.
 
 | Asset | Size | Duration | Contents |
 |---|---|---|---|
 | [Hand controls](../media/hand-controls.mp4) · [poster](../media/hand-controls.webp) | 1280 × 720 | 12 s | Scripted Unity preview of the updated panel, scene changes and two-handed scaling with Arcane Synth |
-| [Landscape](../media/vision-reel.mp4) · [poster](../media/vision-reel.webp) | 1280 × 720 | 21.43 s | Palm controls, pads, scene changes and a two-hand gesture |
-| [Portrait](../media/vision-portrait.mp4) · [poster](../media/vision-portrait.webp) | 720 × 1280 | 12.87 s | Four vertical shots and four center crops from the landscape showcase |
+| [Sound pads](../media/vr-synth-pads.mp4) · [poster](../media/vr-synth-pads.webp) | 1280 × 720 | 14 s | Scripted Unity preview of the pad deck, sequencer and Air Harp |
+| [Landscape](../media/vision-reel.mp4) · [poster](../media/vision-reel.webp) | 1280 × 720 | 21.43 s | Open a local track, switch scenes and use the Unity panel |
+| [Portrait](../media/vision-portrait.mp4) · [poster](../media/vision-portrait.webp) | 720 × 1280 | 10.70 s | Mobile browser Sources, local playback and scene change |
 | [Share image](../media/vibe-vision.jpg) | 1200 × 630 | Still | Web identity and the Mobius Ridge particle effect |
 
 [Rebuild and verification instructions](../../tools/web/README.md) cover the cuts, thumbnails and share art. The homepage and gallery link directly into the 12 browser scenes. The full 80-scene catalog and native simulator films are separate from the live browser player.
 
 ## Positioning
 
-One line: 80 music-reactive 3D scenes and a playable Eldritch VR synth that stand in your room — on headset, phone, or desktop.
+Turn music into 3D scenes. Try 12 in your browser or explore all 80 in the native app.
 
-Proof points that are true today:
+### Features
 
 - 80 authored 3D scenes in six groups (including 6 Pulsr-inspired scenes: Pulsar Ridge, Mobius Ridge, Vinyl Grooves, Radar Sweep, Spectral Totem, Wave Ducks)
 - Phosphor Chandelier as the signature centerpiece
@@ -32,7 +33,7 @@ Proof points that are true today:
 - On-device audio analysis, no account, no cloud upload
 - Desktop player with a scene browser
 
-Claims to hold until a worn-hardware pass:
+### Claims that need a worn-headset test
 
 - Real microphone on Quest or phone
 - Phone AR on hardware
@@ -55,14 +56,14 @@ Claims to hold until a worn-hardware pass:
 
 | Page | Use | State |
 |---|---|---|
-| `README.md` | Builder & user docs | Updated 26 Dec 2026: Vibe Vision, 80 scenes, Arcane Hands, VR Synth/Pads, feature video commands |
+| `README.md` | Builder & user docs | Updated 28 Dec 2026 with audio, playback, headset controls and current captures |
 | `docs/VR-INSTRUMENTS.md` | VR instrument design & roadmap | Written 26 Dec 2026 |
-| `docs/ui/current.md` | UI inventory | Updated 26 Dec 2026 for 80 scenes, VIBE VISION panel, Pads/Beat & Eldritch hands |
+| `docs/ui/current.md` | UI inventory | Updated 28 Dec 2026 for direct input selection and the current dock |
 | `docs/COMPETITORS.md` | Market review | Updated 26 Dec 2026 |
 | `docs/privacy.md` | Store policy | Ready to host; site has `docs/privacy.html` |
 | `docs/store/release.md` | Multi-store submission | Updated 26 Dec 2026 with iOS, Google Play, PICO, Quest copy & full video manifest |
 | `docs/horizon-submit.md` | Meta Horizon submission | Updated 26 Dec 2026 for 80 scenes, Arcane Synth & Eldritch hands |
-| `docs/index.html` / `scenes.html` / `guide.html` | Public promo site | Updated 26 Dec 2026 with all 5 rendered feature videos & stills; deployed via GitHub Pages `/docs` |
+| `docs/index.html` / `scenes.html` / `guide.html` | Public promo site | Updated 28 Dec 2026 with browser and scripted native walkthroughs. Verify publishing separately |
 
 ## Rendered feature videos (26 Dec 2026)
 
@@ -83,7 +84,7 @@ Do not use `docs/media/quest-3-running.png` (broken stereo spectrogram) or the 5
 ### Browser, 30 seconds
 
 1. On the homepage, enable the preview audio. Step from Mobius Ridge to Pulsar Ridge.
-2. Choose Play live, then Start audio. Drag to move around the ridge.
+2. Choose Play in browser, then Play synth. Drag to move around the ridge.
 3. Press S to select another scene, then 1–8 to add percussion and chords.
 4. Press P to change colors. Press H to hide the controls and H again to bring them back.
 
@@ -98,14 +99,14 @@ Do not use `docs/media/quest-3-running.png` (broken stereo spectrogram) or the 5
 ### Phone, 40 seconds
 
 1. Launch. Tap empty space to hide the dock.
-2. Tap again, open Music, choose Arcane Synth or Test signal.
+2. Tap again, open Audio and choose Arcane Synth or Silent.
 3. Open Look, pick a palette.
 4. If AR is available, walk around the scene. Recentre from Look.
 
 ### Headset, 60 seconds
 
 1. Raise your left palm toward your eyes (~0.4 s) to summon the VIBE VISION panel with Eldritch hand mandalas.
-2. Poke or cast curved golden rays at Next, Palette, and Feel.
+2. Point at Audio and pinch. Choose Arcane Synth, then try Next, Palette and Feel.
 3. Tap **Pads** and **Beat** to summon the curved 8-pad Sound Pad deck and 16-step Beat Generator; strike drums & chords or pinch-hold in open space for the mid-air Arcane Harp.
 4. Two-hand pinch-grab to stretch the braided energy tether and scale the 3D sculpture; tap Pin to lock it.
 5. Hide the panel; left palm-up or Menu brings it right back.

@@ -112,6 +112,7 @@ namespace XrMusicViz.App.Hands
         bool _surfaceVisible = true;
         float _bloom = 1f;
 
+        internal Vector3? SimulatorEye { get; set; }
         public Transform Root => _root;
         public bool Visible => _visible;
         public bool UseArcaneRays { get; set; } = true;
@@ -209,6 +210,7 @@ namespace XrMusicViz.App.Hands
             _rightRay = MakeRay("Right Ray", parent);
             _leftCursor = MakeTip("Left Cursor", parent);
             _rightCursor = MakeTip("Right Cursor", parent);
+            _headCursor = MakeTip("Head Cursor", parent);
         }
 
         public bool UserHidden => _userHidden;
@@ -265,6 +267,7 @@ namespace XrMusicViz.App.Hands
 
         internal void ResetInput()
         {
+            ResetDwell();
             _leftInput = _rightInput = default;
             _gestureHint = null;
             LeftOverPanel = RightOverPanel = LeftRayOnPanel = RightRayOnPanel = false;
@@ -281,6 +284,7 @@ namespace XrMusicViz.App.Hands
             if (_notice == null) return;
             _noticeMessage = text ?? string.Empty;
             _notice.text = _noticeMessage;
+            FitText(_notice, 0.0115f, 0.36f);
             _noticeLeft = seconds;
         }
 
@@ -295,6 +299,7 @@ namespace XrMusicViz.App.Hands
                 if (b.Action != action) continue;
                 b.EnabledState = active;
                 b.Detail.text = detail;
+                FitText(b.Detail, 0.0105f, 0.050f);
 
                 b.Label.transform.localPosition = new Vector3(-0.012f, 0.007f, -0.002f);
                 if (action == Action.TogglePin) b.Label.text = active ? "Unpin" : "Pin";
@@ -385,7 +390,7 @@ namespace XrMusicViz.App.Hands
         public bool RightOverPanel { get; private set; }
 
         public Action TickPoke(in HandsPointer.TipState left, in HandsPointer.TipState right, float dt,
-            bool blockLeft = false, bool blockRight = false)
+            bool blockLeft = false, bool blockRight = false, Ray? headRay = null)
         {
             LeftRayOnPanel = false;
             RightRayOnPanel = false;
@@ -402,7 +407,9 @@ namespace XrMusicViz.App.Hands
                 _root.localScale = Vector3.one * _size;
             }
 
-            UpdateTrackingLabel(left, right);
+            // Head dwell is deliberately unavailable inside audio, settings and gallery pages.
+            bool headOnly = !PageOpen && headRay.HasValue && !left.Tracked && !right.Tracked && !blockLeft && !blockRight;
+            UpdateTrackingLabel(left, right, headOnly);
             ShowTip(_leftTip, left);
             ShowTip(_rightTip, right);
 
@@ -418,14 +425,21 @@ namespace XrMusicViz.App.Hands
             RightRayWorldPos = r.Hit;
 
             int focus = r.Button >= 0 ? r.Button : l.Button;
+            bool dwell = false;
+            if (headOnly && _bloom >= 0.9f)
+                focus = HeadTarget(headRay.Value, dt, out dwell);
+            else
+                ResetDwell();
             bool canRestore = CanRestore(left) || CanRestore(right);
             string hint;
             if (!string.IsNullOrEmpty(_gestureHint)) hint = _gestureHint;
+            else if (headOnly) hint = "Aim your head at Next or Previous for 1.5 seconds";
             else if (focus >= 0 && _buttons[focus].Action == Action.ToggleHide && !canRestore)
                 hint = "Connect hands or a controller with Menu or Select before hiding";
             else if (focus >= 0 && _buttons[focus].Action == Action.ToggleHide && !left.HasMenu && !right.HasMenu &&
                      (left.NeedsHoldToRestore || right.NeedsHoldToRestore))
                 hint = left.SelectIsPrimary || right.SelectIsPrimary ? "Release, then hold Select to restore"
+                    : left.IsHand && left.RayOnly || right.IsHand && right.RayOnly ? "Release, then hold a pinch to restore"
                     : "Release, then hold trigger or grip to restore";
             else if (focus >= 0) hint = _buttons[focus].Hint;
             else if (_noticeLeft > 0f)
@@ -434,7 +448,9 @@ namespace XrMusicViz.App.Hands
                 hint = _noticeMessage;
                 _noticeLeft -= dt;
             }
-            else hint = left.IsHand || right.IsHand ? "Poke or pinch to select   ·   Either palm restores controls"
+            else hint = left.HeadAimed || right.HeadAimed ? "Aim with your head and pinch to select"
+                : left.IsHand && left.RayOnly || right.IsHand && right.RayOnly ? "Aim and pinch to select"
+                : left.IsHand || right.IsHand ? "Poke or pinch to select   ·   Either palm restores controls"
                 : left.SelectIsPrimary || right.SelectIsPrimary ? "Point at a control and press Select"
                 : left.PokeOnly || right.PokeOnly ? "Touch the controls with the controller tip"
                 : right.HasStick ? "Aim and press trigger   ·   Right stick changes scenes"
@@ -452,8 +468,8 @@ namespace XrMusicViz.App.Hands
                 ref Button b = ref _buttons[i];
                 b.CoolDown -= dt;
                 if (!b.Root.gameObject.activeSelf) continue;
-                bool hover = l.Button == i || r.Button == i;
-                bool click = (l.Button == i && l.Click) || (r.Button == i && r.Click);
+                bool hover = l.Button == i || r.Button == i || (headOnly && focus == i);
+                bool click = (l.Button == i && l.Click) || (r.Button == i && r.Click) || (dwell && focus == i);
                 if (b.Action == Action.ToggleHide && !canRestore) click = false;
                 if (click && b.CoolDown <= 0f && fired == Action.None)
                 {
@@ -469,10 +485,12 @@ namespace XrMusicViz.App.Hands
                 if (b.Appearance != appearance)
                 {
                     b.Appearance = appearance;
-                    Color face = b.EnabledState ? ActiveColor : BtnColor;
+                    bool utility = b.Action is Action.Recenter or Action.TogglePin or Action.ToggleHide or Action.OpenPrivacyPolicy;
+                    bool primary = b.Action is Action.PreviousVisual or Action.CycleVisual or Action.CycleSource;
+                    Color face = b.EnabledState ? ActiveColor : utility ? PanelColor : BtnColor;
                     SetMeshColor(b.Face, pressed ? BtnPress : hover ? BtnHover : face);
                     SetMeshColor(b.Symbol, pressed ? PanelColor : hover ? BtnPress : Mint);
-                    b.Label.color = pressed ? PanelColor : ValueText;
+                    b.Label.color = pressed ? PanelColor : primary && !hover ? Mint : ValueText;
                     b.Detail.color = pressed ? PanelColor : b.EnabledState ? Mint : LabelDim;
                     float push = pressed ? 0.002f : hover ? -0.004f : -0.002f;
                     b.Plate.localPosition = new Vector3(0f, 0f, push);
@@ -491,16 +509,17 @@ namespace XrMusicViz.App.Hands
             tip.Tracked && (tip.IsHand || tip.HasMenu || !tip.PokeOnly);
 
         int _tracking = -1;
-        void UpdateTrackingLabel(in HandsPointer.TipState left, in HandsPointer.TipState right)
+        void UpdateTrackingLabel(in HandsPointer.TipState left, in HandsPointer.TipState right, bool headOnly)
         {
             int Code(in HandsPointer.TipState tip) => !tip.Tracked ? 0 : tip.PalmOnly ? 1 : tip.IsHand ? 2
                 : tip.SelectIsPrimary ? 3 : tip.PokeOnly ? 4 : 5;
             string Name(in HandsPointer.TipState tip) => !tip.Tracked ? "—" : tip.PalmOnly ? "Palm" : tip.IsHand ? "Hand"
                 : tip.SelectIsPrimary ? "Select" : tip.PokeOnly ? "Touch" : "Controller";
-            int tracking = 6 * Code(left) + Code(right);
+            int tracking = headOnly ? -2 : 6 * Code(left) + Code(right);
             if (_tracking == tracking) return;
             _tracking = tracking;
-            _handsLine.text = tracking == 0 ? "Waiting for input" : $"L   {Name(left)}      R   {Name(right)}";
+            _handsLine.text = headOnly ? "Head aim · Next / Previous"
+                : tracking == 0 ? "Waiting for input" : $"L   {Name(left)}      R   {Name(right)}";
             FitText(_handsLine, .0115f, .148f);
             _handsLine.color = tracking == 0 ? BtnPress : LabelDim;
         }
@@ -535,7 +554,7 @@ namespace XrMusicViz.App.Hands
         {
             var result = new HitTest { Button = -1, Depth = float.NegativeInfinity };
             Vector3 p = _root.InverseTransformPoint(tip.Position);
-            bool overSurface = tip.Tracked && OnPanel(p);
+            bool overSurface = tip.Tracked && !tip.RayOnly && OnPanel(p);
             bool near = overSurface && p.z >= -HoverDepth && p.z < 0.05f;
             int far = RayButton(near ? default : tip, ray, cursor, out result.Ray, out result.Hit);
             result.Over = near || result.Ray;
@@ -585,6 +604,52 @@ namespace XrMusicViz.App.Hands
         LineRenderer _rightRay;
         Transform _leftCursor;
         Transform _rightCursor;
+        Transform _headCursor;
+        int _dwellButton = -1;
+        float _dwellTime;
+
+        void ResetDwell()
+        {
+            _dwellButton = -1;
+            _dwellTime = 0f;
+            if (_headCursor != null && _headCursor.gameObject.activeSelf) _headCursor.gameObject.SetActive(false);
+        }
+
+        // Head-only input cannot switch audio, dismiss the panel, or open external links.
+        // Holding still fires once. Leave the target to arm it again.
+        int HeadTarget(Ray ray, float dt, out bool click)
+        {
+            click = false;
+            Vector3 origin = _root.InverseTransformPoint(ray.origin);
+            Vector3 direction = _root.InverseTransformDirection(ray.direction);
+            if (origin.z >= -0.03f || direction.z <= 0.05f || -origin.z > 3f * direction.z)
+            {
+                ResetDwell();
+                return -1;
+            }
+            Vector3 p = origin - direction * (origin.z / direction.z);
+            if (!OnPanel(p))
+            {
+                ResetDwell();
+                return -1;
+            }
+            int button = FindButton(p);
+            if (button >= 0 && _buttons[button].Action != Action.CycleVisual &&
+                _buttons[button].Action != Action.PreviousVisual) button = -1;
+            if (_dwellButton != button) _dwellTime = 0f;
+            _dwellButton = button;
+            const float duration = 1.5f;
+            if (button >= 0 && _dwellTime < duration)
+            {
+                _dwellTime += Mathf.Clamp(dt, 0f, 0.1f);
+                click = _dwellTime >= duration;
+            }
+            _headCursor.gameObject.SetActive(true);
+            _headCursor.position = _root.TransformPoint(new Vector3(p.x, p.y, -0.008f));
+            _headCursor.rotation = _root.rotation;
+            _headCursor.localScale = Vector3.one * Mathf.Lerp(0.008f, 0.022f, _dwellTime / duration);
+            return button;
+        }
 
         /// <summary>Index of the button an aim ray hits, or -1. Draws the ray and cursor while on the panel.</summary>
         int RayButton(in HandsPointer.TipState tip, LineRenderer line, Transform cursor, out bool onPanel, out Vector3 hitWorld)
@@ -596,6 +661,10 @@ namespace XrMusicViz.App.Hands
             {
                 Vector3 o = _root.InverseTransformPoint(tip.AimOrigin);
                 Vector3 d = _root.InverseTransformDirection(tip.AimDirection);
+                // Meta Simulator's Point & Click supplies a viewport direction but
+                // parks the grip behind the lectern. Keep direct pokes authoritative.
+                if (o.z >= -0.03f && SimulatorEye.HasValue)
+                    o = _root.InverseTransformPoint(SimulatorEye.Value);
                 // A ray counts only when it points toward the panel and its origin is a few
                 // centimetres or more in front of it. Pokes are separate and use the tip position.
                 if (d.z > 0.05f && o.z < -0.03f)
@@ -645,7 +714,7 @@ namespace XrMusicViz.App.Hands
         void ShowTip(Transform t, in HandsPointer.TipState tip)
         {
             if (t == null) return;
-            bool on = _visible && tip.Tracked;
+            bool on = _visible && tip.Tracked && !tip.RayOnly && !tip.PalmOnly;
             if (t.gameObject.activeSelf != on) t.gameObject.SetActive(on);
             if (!on) return;
             t.position = tip.Position;
@@ -709,6 +778,7 @@ namespace XrMusicViz.App.Hands
                 text.transform.localPosition = new Vector3(0f, -0.013f, -0.002f);
                 text.characterSize = 0.010f / 11.5f;
             }
+            FitText(text, header ? 0.010f : 0.0125f, header ? width - 0.010f : 0.050f);
             TextMesh detail = CreateText("State", plate, new Vector3(-0.012f, -0.007f, -0.002f), 0.0105f, TextAnchor.MiddleLeft);
             detail.text = "";
 
@@ -815,7 +885,8 @@ namespace XrMusicViz.App.Hands
             // High font size, tiny character size: crisp glyphs at arm's length. height is line height in metres.
             mesh.fontSize = 96;
             mesh.characterSize = height / 11.5f;
-            mesh.color = Color.white;
+            mesh.richText = false;
+            mesh.color = ValueText;
             mesh.text = name;
             var renderer = go.GetComponent<MeshRenderer>();
             renderer.sortingOrder = 22;

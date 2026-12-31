@@ -3,13 +3,13 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#07070a">
+  <meta name="theme-color" content="#0d0d10">
   <title>Vibe Vision — Spatial music visualizer</title>
   <meta name="description" content="Turn your music into 3D visuals in the browser. Play a live synth, open an audio file or use your microphone. Explore the native XR collection.">
   <meta property="og:title" content="Vibe Vision — Spatial music visualizer">
   <meta property="og:description" content="Turn your music into 3D visuals in the browser. Play a live synth, open an audio file or use your microphone. Explore the native XR collection.">
   <meta property="og:type" content="website">
-  <meta property="og:image" content="https://mrhegemon.github.io/VibeViz/media/vibe-vision.jpg">
+  <meta property="og:image" content="https://lab.liambroza.com/VibeViz/media/vibe-vision.jpg">
   <meta name="twitter:card" content="summary_large_image">
   <link rel="icon" href="assets/mark.svg" type="image/svg+xml">
   <link rel="preload" href="assets/fonts/geist.woff2" as="font" type="font/woff2" crossorigin>
@@ -29,7 +29,7 @@
       </nav>
       <div class="head-actions">
         <a class="github" href="https://github.com/mrhegemon/VibeViz" aria-label="Source on GitHub"><svg class="icon" aria-hidden="true"><use href="assets/icons.svg#github"/></svg><span>GitHub</span></a>
-        <a class="btn compact" href="play.html?scene=mobius&amp;palette=synthwave">Launch app <svg class="icon" aria-hidden="true"><use href="assets/icons.svg#up"/></svg></a>
+        <a class="btn compact" href="play.html?scene=mobius&amp;palette=synthwave">Open player <svg class="icon" aria-hidden="true"><use href="assets/icons.svg#up"/></svg></a>
         <button type="button" class="menu" aria-controls="navigation" aria-expanded="false" aria-label="Toggle navigation"><svg class="icon" aria-hidden="true"><use href="assets/icons.svg#menu"/></svg></button>
       </div>
     </div>
@@ -38,12 +38,12 @@
     <section class="hero">
       <div class="wrap stage">
         <div class="intro">
-          <p class="eyebrow"><svg class="icon" aria-hidden="true"><use href="assets/icons.svg#wave"/></svg> Real-time music visualizer</p>
+          <p class="eyebrow"><svg class="icon" aria-hidden="true"><use href="assets/icons.svg#wave"/></svg> Interactive music visualizer</p>
           <h1>See your<br><span>sound.</span></h1>
-          <p class="lead">Turn your music into immersive 3D visuals. Drop in a track, use your mic, or play the synth.</p>
+          <p class="lead">Open a song, play the synth or use your mic. Watch each note move through a 3D scene.</p>
           <div class="actions">
-            <a class="btn primary" id="launch" href="play.html?scene=mobius&amp;palette=synthwave"><svg class="icon" aria-hidden="true"><use href="assets/icons.svg#play"/></svg> Play live</a>
-            <a class="btn" data-film href="media/vision-reel.mp4"><svg class="icon" aria-hidden="true"><use href="assets/icons.svg#film"/></svg> Watch trailer</a>
+            <a class="btn primary" id="launch" href="play.html?scene=mobius&amp;palette=synthwave"><svg class="icon" aria-hidden="true"><use href="assets/icons.svg#play"/></svg> Play in browser</a>
+            <a class="btn" data-film="Browser and scripted Unity capture" href="media/vision-reel.mp4"><svg class="icon" aria-hidden="true"><use href="assets/icons.svg#film"/></svg> Watch trailer</a>
           </div>
           <a class="text-link download-shortcut" href="#downloads"><svg class="icon" aria-hidden="true"><use href="assets/icons.svg#download"/></svg> Download for Quest 3 &amp; Linux</a>
         </div>
@@ -100,7 +100,7 @@
     </section>
     <section class="wrap section" id="downloads" aria-labelledby="download-title">
       <h2 id="download-title">Native downloads</h2>
-      <p class="download-intro">Both apps include 80 scenes, Explain Mode and the four-bar looper.</p>
+      <p class="download-intro">Both apps include 80 scenes, Explain Mode and a four-bar looper that saves your performance on this device.</p>
       <div class="platforms">
         <div id="linux">
           <h3><svg class="icon" aria-hidden="true"><use href="assets/icons.svg#desktop"/></svg> Linux preview</h3>
@@ -131,27 +131,27 @@
     </section>
     <section class="wrap section">
       <div class="section-title">
-        <h2>In the headset</h2>
+        <h2>Watch it in action</h2>
         <a href="guide.html#native">XR controls <svg class="icon" aria-hidden="true"><use href="assets/icons.svg#arrow"/></svg></a>
       </div>
-      <p class="aside">These Unity and Meta XR Simulator previews contain flashing light.</p>
+      <p class="aside">See the phone layout and the native instrument. These clips contain flashing lights.</p>
       <div class="films">
-        <a class="film" href="media/vr-synth-pads.mp4" data-film>
+        <a class="film" href="media/vr-synth-pads.mp4" data-film="Scripted Unity preview">
           <div class="still"><img src="media/vr-synth-pads.webp" alt="" loading="lazy" width="640" height="360"><span><svg class="icon" aria-hidden="true"><use href="assets/icons.svg#play"/></svg></span></div>
-          <h3>Playing the synth</h3><p>Drum pads, chords and the Air Harp · 14s</p>
+          <h3>Playing the synth</h3><p>Scripted Unity preview · 14s</p>
         </a>
         <a class="film" href="media/hand-controls.mp4" data-film="Scripted Unity preview">
           <div class="still"><img src="media/hand-controls.webp" alt="" loading="lazy" width="640" height="360"><span><svg class="icon" aria-hidden="true"><use href="assets/icons.svg#play"/></svg></span></div>
           <h3>Hand controls</h3><p>Scripted Unity preview · 12s</p>
         </a>
-        <a class="film" href="media/vision-portrait.mp4" data-film>
-          <div class="still"><img src="media/vision-portrait.webp" alt="" loading="lazy" width="640" height="360"><span><svg class="icon" aria-hidden="true"><use href="assets/icons.svg#play"/></svg></span></div>
-          <h3>Scenes in portrait</h3><p>Eight scenes in a vertical cut · 13s</p>
+        <a class="film" href="media/vision-portrait.mp4" data-film="Browser at phone size">
+          <div class="still portrait"><img src="media/vision-portrait.webp" alt="" loading="lazy" width="720" height="1280"><span><svg class="icon" aria-hidden="true"><use href="assets/icons.svg#play"/></svg></span></div>
+          <h3>Open a track</h3><p>Browser at phone size · 11s</p>
         </a>
       </div>
     </section>
     <section class="wrap strip">
-      <div><h2>Play your first beat</h2><p>Start the synth and press 1–8 to play drums and chords.</p></div>
+      <div><h2>Play your first beat</h2><p>Choose Play synth and tap Pads. On a keyboard, press 1–8.</p></div>
       <a class="btn primary" href="play.html"><svg class="icon" aria-hidden="true"><use href="assets/icons.svg#play"/></svg> Launch app</a>
     </section>
     <dialog id="cinema" aria-labelledby="movie-title">

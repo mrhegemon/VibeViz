@@ -16,9 +16,8 @@
   display:flex;
   flex-direction:column;
   background:var(--panel);
-  backdrop-filter:blur(22px);
   border:1px solid var(--line);
-  border-radius:20px;
+  border-radius:var(--radius);
   box-shadow:0 14px 40px #05031428;
   user-select:text;
   -webkit-user-select:text;
@@ -26,7 +25,7 @@
 .explaining .start-overlay,body.started #explainSafety { display:none }
 .explain-head,.explain-controls,#explainSafety { display:flex; gap:8px; align-items:center; flex:none }
 .explain-head { justify-content:space-between; padding:14px 12px 12px var(--gap) }
-#explainGroup { color:var(--aqua); font-size:11px; font-weight:650; letter-spacing:.105em; text-transform:uppercase }
+#explainGroup { color:var(--highlight); font-size:11px; font-weight:650; letter-spacing:.105em; text-transform:uppercase }
 #explainName { font-size:23px; font-weight:620; letter-spacing:-.045em; margin:4px 0 0; line-height:1.05 }
 #closeExplain { border-radius:50%; padding:0 }
 #closeExplain svg { width:21px; height:21px }
@@ -50,27 +49,11 @@
 #explainSafety { font-size:12px; justify-content:center; margin:-10px 0 2px; color:var(--muted) }
 #explainCalm { min-height:44px; text-decoration:underline; text-underline-offset:3px; color:var(--text) }
 @media(min-width:1140px) and (min-height:640px) {
-  .explaining .hud-bottom { left:calc(50% - var(--rail)/2); width:min(1050px,calc(100% - var(--rail) - 2 * var(--inset))) }
+  .explaining .hud-bottom { left:calc(50% - var(--rail)/2); width:min(928px,calc(100% - var(--rail) - 2 * var(--inset))) }
   body.started .explain-controls { display:none }
-}
-@media(min-width:1140px) and (max-width:1349px) {
-  .explaining .dock .wide,.explaining .meters { display:none }
-  .explaining .scene-nav,.explaining .now-playing { gap:5px }
-  .explaining .scene-label { min-width:150px }
-  .explaining .dock-row { gap:10px }
-  .explaining .dock input[type=range] { width:72px }
-  .explaining .dock .chip { padding-inline:8px; gap:5px }
-  .explaining .np-meta .sub { white-space:nowrap; overflow:hidden; text-overflow:ellipsis }
 }
 @media(max-width:1139px), (max-height:639px) {
   .explaining .hud-bottom { display:none }
-}
-@media(max-width:1000px) {
-  .top-actions .help { display:none }
-}
-@media(max-width:920px) {
-  .top-actions #btnExplain { padding-inline:0 }
-  .top-actions #btnExplain span { display:none }
 }
 @media(max-width:839px) and (min-height:501px), (max-width:444px) {
   .explaining { --rail:0px }

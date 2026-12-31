@@ -1,6 +1,6 @@
 # VR Musical Instruments, Beat Generators & Spatial Sound Pads
 
-Design notes & implementation overview for playable music creation inside **Vibe Vision**, reviewed 27 Dec 2026.
+Design notes & implementation overview for playable music creation inside **Vibe Vision**, reviewed 28 Dec 2026.
 
 ## Why add playable instruments to a music visualizer?
 
@@ -18,17 +18,21 @@ Most XR visualizers are passive receivers (mic, local files, or radio). Adding l
 ## What ships now in Vibe Vision
 
 ### 1. Real-Time Procedural DSP (`Assets/XrMusicViz/Runtime/Audio/ArcaneSynthInput.cs`)
-- Zero-plugin, zero-allocation stereo PCM synthesizer running inside Unity (`OnAudioFilterRead`) and writing mono directly into Vibe Vision's `PcmRingBuffer` → `SpectrumAnalyzer` for the 80 scenes.
+- Zero-plugin, zero-allocation stereo PCM synthesizer running inside Unity (`OnAudioFilterRead`) and writing mono directly into Vibe Vision's `PcmRingBuffer` → `SpectrumAnalyzer` for the 80 native scenes.
 - **16-Step Beat Generator:** 4 switchable groove presets (**House** 124 BPM, **Synthwave** 112 BPM, **Breakbeat** 130 BPM, **Ambient** 96 BPM) driving Kick, Snare, Hi-Hat, and Scale-locked Sub/Acid Bass.
 - **8 Playable Sound Pads:**
-  - Left 4 (warm amber-crimson runes): **KICK**, **SNARE**, **HAT**, **CLAP** (velocity-sensitive from hand/controller strike speed).
-  - Right 4 (luminous teal-gold runes): **ROOT**, **3RD**, **5TH**, **OCT** lush detuned-saw & FM-shimmer triads locked to selectable scales (**A Minor Pentatonic**, **D Dorian**, **F Lydian**, **E Phrygian**).
+  - Left 4 (amber): **KICK**, **SNARE**, **HAT**, **CLAP** (velocity-sensitive from hand/controller strike speed).
+  - Right 4 (blue): **ROOT**, **3RD**, **5TH**, **OCT** lush detuned-saw & FM-shimmer triads locked to selectable scales (**A Minor Pentatonic**, **D Dorian**, **F Lydian**, **E Phrygian**).
 - **Stereo Ping-Pong Delay Tail:** adds lush room-filling ambience to melodic chords and harp gestures.
 
 ### 2. Floating 3D Spatial Sound Pad Deck (`Assets/XrMusicViz/Runtime/App/Hands/ArcanePadRig.cs`)
-- Anchors ergonomically in a **gentle curved semi-circle** directly below the World HUD (tilted toward the wrists to prevent shoulder fatigue).
+- The pads form an arc below the floating controls. Select **Pads** to open or close the deck. Each pad has a separate touch and ray target. The gap between two pads should play no sound. Check the reach of the outer pads while seated and standing on each headset.
 - Supports direct fingertip and controller strikes, far aim and pinch, and desktop keys `1`–`8`. Press `K` for the deck, `J` for the beat or `Shift+J` to cycle grooves.
 - Displays a live **16-step LED sequencer arc** along the top edge and fires expanding golden shockwave rings + ember bursts on every hit.
+
+[![Eight sound pads and the Unity panel in a scripted capture](assets/vr-synth-pads.png)](media/vr-synth-pads.mp4)
+
+[Watch the scripted Unity demonstration](media/vr-synth-pads.mp4) · 14 seconds · Contains flashing lights
 
 ### 3. Hand and controller input
 
@@ -44,9 +48,9 @@ A pinch stays with its starting target until release. Interruption cancels a ges
 
 ## Four-bar looper
 
-The current native player has one active loop and a separate saved copy. On a headset choose **Pads**. On a flat screen choose **Audio input → Synth pads** or press **K**. The deck switches to Arcane Synth.
+The current native player has one active loop and a separate saved copy. On a headset choose **Pads**. On a flat screen choose **Pads** in the dock, **Audio → Synth pads** or press **K**. The deck switches to Arcane Synth.
 
-1. Choose **Record** or press **L**. This also starts the beat if paused. Play any of the eight pads. Play the Air Harp with a steady right pinch on a headset or drag across the on-screen strip for pitch and up for brightness.
+1. Choose **Record** or press **L**. This also starts the beat if paused. Play any of the eight pads. Play the Air Harp with a steady pinch with the selected air hand on a headset or drag across the on-screen strip for pitch and up for brightness.
 2. Listen as the loop repeats after four bars. **Finish** or **L** closes the take early and leaves the remaining steps empty. A second pass can start anywhere in the cycle.
 3. Choose **Overdub** to add a layer while the existing pattern plays. **Undo** cancels a take in progress or removes the most recent completed layer. An empty take leaves the previous undo available. **Clear loop** empties the deck without changing the beat. Use **Undo clear** before starting a new layer to restore your loop.
 
@@ -62,7 +66,7 @@ If the picture arrives before the sound, increase visual delay in **Audio** or h
 
 The on-screen editor changes the repeating one-bar backing beat. The four-bar looper records your performance separately. Both follow the same audio clock, even if recording started partway through a bar.
 
-1. Open **Audio input → Synth pads → Edit beat** or press **E**. Tap a cell in the kick, snare, hi-hat or bass row. A filled cell with a dark dot plays when the white marker reaches its column. The bass row follows the groove’s existing pitch sequence.
+1. Open **Pads → Edit beat** or press **E**. Tap a cell in the kick, snare, hi-hat or bass row. A filled cell with a dark dot plays when the white marker reaches its column. The bass row follows the groove’s existing pitch sequence.
 2. On a narrower screen, use the numbered ranges to choose a group of steps. The underline tracks playback across groups. Resizing or rotating keeps the last selected range or edited step in view. You can pause to edit or make changes live. A hit takes effect the next time its step comes around.
 3. Select the groove name to cycle through the four presets and start the beat. Each groove has its own editable copy. **Clear beat** empties the current grid. **Reset to preset** brings back the original pattern. Neither action affects the four-bar loop or its undo history.
 4. Select **Pads** or press **K** to go back to the deck and play over your beat. Closing the sheet leaves playback alone. The current builds keep these edits with your performance.

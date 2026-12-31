@@ -21,7 +21,8 @@ const renderer = new VibeSceneRenderer(canvas);
 
 const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)');
 const compact = matchMedia('(max-width:720px), (max-height:660px)');
-const shortScreen = matchMedia('(max-height:660px)');
+// At this height the play.css drawer replaces both the header and the dock.
+const shortScreen = matchMedia('(max-height:520px)');
 const touchHints = matchMedia('(max-width:720px), (max-height:520px), (pointer:coarse)');
 let feelIndex = reduceMotion.matches ? 0 : 1;
 let autoAdvance = false;
@@ -43,22 +44,29 @@ function syncHudMetrics() {
   hud.inert = hidden || !started || covered;
   $('explainPanel').inert = covered;
   $('btnShowUi').inert = !hidden;
-  $('startOverlay').inert = started;
+  $('startOverlay').inert = started || !!activeDrawer;
   const topH = Math.ceil(top.getBoundingClientRect().height);
   document.documentElement.style.setProperty('--hud-top-h', `${topH}px`);
-  // Leave the drawing visible beside the explanation, or above it on a phone.
+  document.documentElement.style.setProperty('--hud-h', `${hud.offsetHeight}px`);
+  // Measure actual safe areas and dock height on layout changes, never per frame.
+  const base = started ? hud : $('startOverlay');
+  renderer.topInset = topH ? top.getBoundingClientRect().bottom + 6 : 0;
+  renderer.bottomInset = base.offsetHeight ? innerHeight - base.getBoundingClientRect().top : 0;
   const note = $('explainPanel');
-  let h = hud.offsetHeight;
   renderer.sceneInset = 0;
+  if (activeDrawer) {
+    const start = $(activeDrawer).getBoundingClientRect().top;
+    if (start > renderer.topInset + 150) renderer.bottomInset = innerHeight - start;
+  }
   if (!note.hidden) {
     const rect = note.getBoundingClientRect();
     if (rect.left + rect.width / 2 > innerWidth / 2 + 1) {
       renderer.sceneInset = innerWidth - rect.left;
     } else {
-      h = innerHeight - rect.top;
+      renderer.bottomInset = innerHeight - rect.top;
     }
   }
-  document.documentElement.style.setProperty('--hud-h', `${h}px`);
+  loop.still = false;
 }
 
 function applySettings({ scene, palette, feel, groove }) {
@@ -71,7 +79,7 @@ function applySettings({ scene, palette, feel, groove }) {
 }
 
 function loadPrefs() {
-  $('padDeck').classList.toggle('collapsed', compact.matches);
+  $('padDeck').classList.add('collapsed');
   try {
     const saved = JSON.parse(localStorage.getItem('vibevision.web.prefs') || '{}');
     applySettings(saved);
@@ -118,12 +126,13 @@ function setTheme(light, persist = true) {
 }
 
 function unlockAndStart() {
+  if (document.body.classList.contains('started')) return;
   audio.useSynth();
   showPlayer();
 }
 
 function showPlayer() {
-  if (document.body.classList.contains('started')) return;
+  if (document.body.classList.contains('started')) return updateHudLabels();
   const fromPanel = document.activeElement === $('explainPlay');
   document.body.classList.add('started');
   $('startOverlay').classList.add('hidden');
@@ -171,32 +180,41 @@ function setFeel(index) {
   showToast(`Feel: ${FEELS[feelIndex].name}`);
 }
 
-function toggleDrawer(name) {
+function updatePadButton() {
+  const expanded = !activeDrawer && !$('padDeck').classList.contains('collapsed');
+  $('btnPadsToggle').classList.toggle('active', expanded);
+  $('btnPadsToggle').setAttribute('aria-expanded', expanded);
+}
+
+function toggleDrawer(name, trigger = document.activeElement) {
   const previous = activeDrawer;
   const next = activeDrawer === name ? null : name;
   if (!previous && !next) return;
-  if (previous === 'drawerSources') audio.cancelPendingInput();
+  if (previous === 'drawerSources') cancelSourceRequest();
   if (next) {
     document.body.classList.remove('ui-hidden');
-    drawerTrigger = next === 'drawerScenes' && document.activeElement === $('sceneLabel')
-      ? $('sceneLabel') : $(drawerButtons[next]);
+    if (!$('explainPanel').hidden) showExplanation(false);
   }
+  document.body.classList.toggle('drawer-open', !!next);
   activeDrawer = next;
+  updatePadButton();
   for (const [id, button] of Object.entries(drawerButtons)) {
     $(id).classList.toggle('open', id === next);
     $(button).classList.toggle('active', id === next);
     $(button).setAttribute('aria-expanded', id === next);
   }
-  $('sceneLabel').setAttribute('aria-expanded', next === 'drawerScenes');
-  if (next && compact.matches && !$('padDeck').classList.contains('collapsed')) {
-    $('padDeck').classList.add('collapsed');
-    updateHudLabels();
+  for (const id of ['sceneLabel', 'playingSource', 'startSources', 'startBrowse']) {
+    $(id).setAttribute('aria-expanded', $(id).getAttribute('aria-controls') === next);
   }
   syncHudMetrics();
   if (next) {
-    $(next).querySelector('button:not(:disabled)').focus();
+    const silent = !document.body.classList.contains('started');
+    drawerTrigger = trigger?.getAttribute?.('aria-controls') === next ? trigger :
+      silent ? $(next === 'drawerScenes' ? 'startBrowse' : 'startSources') : $(drawerButtons[next]);
+    $(next).scrollTop = 0;
+    $(next).querySelector('[data-close]').focus({ preventScroll:true });
   } else {
-    (drawerTrigger.offsetWidth ? drawerTrigger : $('btnExplain')).focus();
+    (drawerTrigger.offsetWidth ? drawerTrigger : $(drawerButtons[previous])).focus({ preventScroll:true });
     drawerTrigger = null;
   }
 }
@@ -228,7 +246,7 @@ function updateHudLabels() {
     btnBeat: audio.beatEnabled && audio.sourceMode === 'synth',
     btnHarp: harpMode,
     btnBitExact: !audio.eqBypassed && !audio.radioCorsFallback,
-    srcSynth: audio.sourceMode === 'synth',
+    srcSynth: audio.started && audio.sourceMode === 'synth',
     srcMic: audio.sourceMode === 'mic' && audio.playing,
     srcFile: audio.sourceMode === 'file',
   };
@@ -237,10 +255,11 @@ function updateHudLabels() {
     $(id).setAttribute('aria-pressed', on);
   }
   setButton('btnPlayPause', audio.playing ? 'Pause' : 'Play', audio.playing ? 'pause' : 'play');
+  $('btnPlayPause').setAttribute('aria-label', audio.playing ? 'Pause' : 'Play');
   describeScene(sc, renderer.sceneIndex + 1, SCENES.length, audio);
   const started = document.body.classList.contains('started');
   const playing = started && audio.playing;
-  setButton('explainPlay', !started ? 'Start synth' : playing ? 'Pause' : 'Play', playing ? 'pause' : 'play');
+  setButton('explainPlay', !started ? 'Play synth' : playing ? 'Pause' : 'Play', playing ? 'pause' : 'play');
   setButton('btnBeat', audio.sourceMode !== 'synth' ? 'Start synth' : toggles.btnBeat ? 'Beat on' : 'Beat off');
   setButton('btnGroove', GROOVES[audio.grooveIndex].name);
   setButton('btnScale', SCALES[audio.scaleIndex].name);
@@ -252,15 +271,14 @@ function updateHudLabels() {
     item.classList.toggle('active', selected);
     item.setAttribute('aria-pressed', selected);
   }
-  const padsVisible = !$('padDeck').classList.contains('collapsed');
-  $('btnPadsToggle').classList.toggle('active', padsVisible);
-  $('btnPadsToggle').setAttribute('aria-expanded', padsVisible);
+  updatePadButton();
   for (const id of ['eqLow', 'eqMid', 'eqHigh', 'btnBitExact']) {
     $(id).disabled = audio.radioCorsFallback;
   }
   // The groove already has a dedicated control. Keep the input name readable on phones.
   $('npTitle').textContent = audio.sourceMode === 'synth' ? 'Arcane Synth' : audio.nowPlaying;
   $('npTitle').title = audio.nowPlaying;
+  $('playingSource').setAttribute('aria-label', 'Change audio source, current source ' + audio.nowPlaying);
   canvas.classList.toggle('harp-mode', harpMode);
   syncHudMetrics();
 }
@@ -355,7 +373,7 @@ let dragging = false;
 let lastX = 0, lastY = 0;
 
 canvas.addEventListener('pointerdown', (ev) => {
-  if (activeDrawer) toggleDrawer(null);
+  if (activeDrawer) { toggleDrawer(null); return; }
   canvas.setPointerCapture(ev.pointerId);
   dragging = true;
   lastX = ev.clientX;
@@ -405,7 +423,7 @@ canvas.addEventListener('pointerup', endPointer);
 canvas.addEventListener('pointercancel', endPointer);
 window.addEventListener('blur', endPointer);
 window.addEventListener('pagehide', () => {
-  audio.cancelPendingInput();
+  cancelSourceRequest();
   if (audio.micStream) {
     audio.stopMic();
     updateHudLabels();
@@ -470,7 +488,9 @@ document.addEventListener('fullscreenchange', () => {
 });
 $('btnPrev').addEventListener('click', () => setScene(renderer.sceneIndex - 1));
 $('btnNext').addEventListener('click', () => setScene(renderer.sceneIndex + 1));
-$('sceneLabel').addEventListener('click', () => toggleDrawer('drawerScenes'));
+for (const id of ['sceneLabel','startBrowse','playingSource','startSources']) {
+  $(id).addEventListener('click', () => toggleDrawer($(id).getAttribute('aria-controls'), $(id)));
+}
 $('btnBrowse').addEventListener('click', () => toggleDrawer('drawerScenes'));
 $('btnSources').addEventListener('click', () => toggleDrawer('drawerSources'));
 $('btnAudio').addEventListener('click', () => toggleDrawer('drawerAudio'));
@@ -483,6 +503,18 @@ $('btnAuto').addEventListener('click', () => {
   showToast(autoAdvance ? 'Auto-advance: On (28–34 s)' : 'Auto-advance: Off');
 });
 $('btnTheme').addEventListener('click', () => setTheme(!renderer.lightTheme));
+const more = $('btnMore');
+function displayMenu(open) {
+  more.setAttribute('aria-expanded', open);
+  if (!open && $('displayTools').contains(document.activeElement) && more.offsetWidth) more.focus();
+}
+more.addEventListener('click', () => displayMenu(more.getAttribute('aria-expanded') !== 'true'));
+document.addEventListener('click', e => {
+  if (more.getAttribute('aria-expanded') === 'true' && !more.contains(e.target)) displayMenu(false);
+});
+document.addEventListener('focusin', e => {
+  if (e.target !== more && !$('displayTools').contains(e.target)) displayMenu(false);
+});
 $('btnHide').addEventListener('click', () => setUiHidden(true));
 $('btnShowUi').addEventListener('click', () => setUiHidden(false));
 $('btnFullscreen').addEventListener('click', async () => {
@@ -496,10 +528,12 @@ $('btnFullscreen').addEventListener('click', async () => {
 });
 
 $('btnPlayPause').addEventListener('click', async () => {
+  cancelSourceRequest();
+  if (audio.sourceMode === 'mic' && !audio.playing) return playMic();
   try {
     await audio.togglePlayPause();
   } catch {
-    showToast(audio.sourceMode === 'mic' ? 'Microphone permission denied or unavailable' : 'Could not resume playback');
+    showToast('Could not resume playback. Open Sources to reconnect.');
   }
   updateHudLabels();
 });
@@ -518,13 +552,16 @@ $('volSlider').addEventListener('input', ev => setVolume(ev.target.valueAsNumber
 $('btnMute').addEventListener('click', () => setVolume(audio.volume ? 0 : audibleVolume));
 
 $('btnPadsToggle').addEventListener('click', () => {
-  if (activeDrawer && window.innerWidth <= 720) toggleDrawer(null);
-  $('padDeck').classList.toggle('collapsed');
+  // Drawers temporarily hide the deck. One tap should always reveal it.
+  const wasOpen = $('btnPadsToggle').getAttribute('aria-expanded') === 'true';
+  if (activeDrawer) toggleDrawer(null);
+  $('padDeck').classList.toggle('collapsed', wasOpen);
   updateHudLabels();
   savePrefs();
 });
 
 $('btnBeat').addEventListener('click', () => {
+  cancelSourceRequest();
   if (!$('startOverlay').classList.contains('hidden')) unlockAndStart();
   if (audio.sourceMode !== 'synth') audio.useSynth();
   else audio.setBeatEnabled(!audio.beatEnabled);
@@ -532,6 +569,7 @@ $('btnBeat').addEventListener('click', () => {
 });
 
 $('btnGroove').addEventListener('click', () => {
+  cancelSourceRequest();
   if (!$('startOverlay').classList.contains('hidden')) unlockAndStart();
   if (audio.sourceMode !== 'synth') audio.useSynth();
   audio.setGroove(audio.grooveIndex + 1);
@@ -560,44 +598,87 @@ document.querySelectorAll('[data-close]').forEach((el) => {
 // Audio Source Controls
 audio.onPlaybackChange = updateHudLabels;
 
-async function switchInput(load, success, failure) {
+function sourceStatus(message, retry = null) {
+  $('sourceStatus').textContent = message;
+  $('retrySource').hidden = !retry;
+  $('retrySource').onclick = retry;
+}
+
+function cancelSourceRequest() {
+  audio.cancelPendingInput();
+  sourceStatus('');
+}
+
+function sourceError(message, retry) {
+  if (activeDrawer !== 'drawerSources') toggleDrawer('drawerSources');
+  sourceStatus(message, retry);
+  // Keep the message in view after submitting the URL at the bottom of a phone.
+  $('sourceStatus').scrollIntoView({ block: 'nearest' });
+  if (retry) $('retrySource').focus();
+}
+
+async function switchInput(load, pending, success, failure, isMic = false) {
+  if (activeDrawer === 'drawerSources') sourceStatus(pending);
+  else showToast(pending);
   try {
+    // Only enter the player once the requested input is ready. Starting the
+    // default synth here masks failures and plays over a slow first choice.
     if (!await load()) return; // Replaced or cancelled while loading.
-    showPlayer();
-    updateHudLabels();
-    if (activeDrawer === 'drawerSources') toggleDrawer(null);
-    showToast(audio.radioCorsFallback ? 'Stream playing with demo motion. Analysis and EQ unavailable.' : success);
-  } catch {
-    showToast(failure);
+  } catch (error) {
+    $('toast').classList.remove('show');
+    if (!isMic && error.name === 'NotAllowedError') {
+      // Some browsers require a fresh gesture after the file picker returns.
+      sourceError('Your browser needs a tap to play this audio.', () => switchInput(load, pending, success, failure));
+    } else if (error.name === 'TimeoutError') {
+      sourceError('Audio took too long to load. Try another file or station.');
+    } else {
+      sourceError(failure);
+    }
+    return;
   }
+  showPlayer();
+  if (activeDrawer === 'drawerSources') toggleDrawer(null);
+  showToast(audio.radioCorsFallback ? 'Stream playing with demo motion. Analysis and EQ unavailable.' : success);
 }
 
 function playFile(file) {
-  return switchInput(() => audio.useLocalFile(file), `Playing: ${file.name}`, 'Could not decode audio file');
+  return switchInput(() => audio.useLocalFile(file), `Opening ${file.name}…`, `Playing: ${file.name}`,
+    'Could not decode audio file. Try an MP3 or WAV stored on this device.');
 }
 
 function playStation(url, name) {
-  showToast(`Connecting to ${name}…`);
-  return switchInput(() => audio.useRadioUrl(url, name), `Playing: ${name}`, `Could not play ${name}`);
+  return switchInput(() => audio.useRadioUrl(url, name), `Connecting to ${name}…`, `Playing: ${name}`,
+    'Could not play this stream. Try a direct HTTPS audio URL or another station.');
+}
+
+function playMic() {
+  if (!navigator.mediaDevices?.getUserMedia) {
+    cancelSourceRequest();
+    sourceError(window.isSecureContext ? 'Microphone unavailable in this browser.' : 'Open the player over HTTPS to use your microphone.');
+    return;
+  }
+  return switchInput(() => audio.useMic(), 'Allow microphone access in your browser.',
+    'Microphone active · on-device analysis only', 'Microphone permission denied or unavailable. Check site permissions and try again.', true);
 }
 
 $('srcSynth').addEventListener('click', () => {
   audio.useSynth();
-  updateHudLabels();
+  showPlayer();
   toggleDrawer(null);
   showToast('Source: Arcane Synth');
 });
 
-$('srcMic').addEventListener('click', () => {
-  switchInput(() => audio.useMic(), 'Microphone active · on-device analysis only', 'Microphone permission denied or unavailable');
-});
+$('srcMic').addEventListener('click', playMic);
 
 function chooseFile() {
-  audio.cancelPendingInput();
+  cancelSourceRequest();
+  // Opening the audio device can outlast the browser's transient user activation.
+  // Request the picker first, then warm up Web Audio in this same gesture.
   $('fileInput').click();
+  audio.prepareContext();
 }
-$('srcFile').addEventListener('click', chooseFile);
 $('startFile').addEventListener('click', chooseFile);
+$('srcFile').addEventListener('click', chooseFile);
 $('fileInput').addEventListener('change', ev => {
   const file = ev.target.files?.[0];
   ev.target.value = ''; // Allow selecting the same file again.
@@ -605,8 +686,11 @@ $('fileInput').addEventListener('change', ev => {
 });
 
 $('btnPlayRadioUrl').addEventListener('click', () => {
+  cancelSourceRequest();
   const url = $('radioUrlInput').value.trim();
-  if (!url) return showToast('Enter a direct stream URL');
+  if (!$('radioUrlInput').validity.valid || !/^https?:\/\//i.test(url)) {
+    return sourceError('Enter a direct audio URL starting with https:// or http://.');
+  }
   playStation(url, 'Custom Stream');
 });
 $('radioUrlInput').addEventListener('keydown', ev => {
@@ -638,7 +722,8 @@ window.addEventListener('keydown', ev => {
   if ($('setsDialog').open || $('vrDialog').open || xrRendering) return;
   if (ev.defaultPrevented || ev.ctrlKey || ev.metaKey || ev.altKey || ev.isComposing) return;
   if (ev.key === 'Escape') {
-    if (activeDrawer) toggleDrawer(null);
+    if (more.getAttribute('aria-expanded') === 'true') displayMenu(false);
+    else if (activeDrawer) toggleDrawer(null);
     else if (!$('explainPanel').hidden) toggleExplanation(false);
     else if (document.body.classList.contains('ui-hidden')) setUiHidden(false);
     return;
@@ -674,7 +759,11 @@ window.addEventListener('keydown', ev => {
     $('btnSets').click();
     return;
   }
-  if (ev.key === ' ' && ev.target.closest('button, a, #explainText')) return;
+  if (ev.key.toLowerCase() === 'o' || ev.key.toLowerCase() === 's') {
+    if (!ev.repeat) toggleDrawer(ev.key.toLowerCase() === 'o' ? 'drawerSources' : 'drawerScenes');
+    return;
+  }
+  if (ev.key === ' ' && (activeDrawer || ev.target.closest('button, a, #explainText'))) return;
   if (ev.key === ' ') {
     ev.preventDefault();
     if (ev.repeat) return;
@@ -682,15 +771,17 @@ window.addEventListener('keydown', ev => {
     else $('btnPlayPause').click();
     return;
   }
+  if (ev.key.toLowerCase() === 'h') {
+    if (!ev.repeat) setUiHidden(!document.body.classList.contains('ui-hidden'));
+    return;
+  }
   if (!document.body.classList.contains('started')) return;
   if (ev.key === 'ArrowRight' || ev.key === 'v' || ev.key === 'V') setScene(renderer.sceneIndex + 1);
   else if (ev.key === 'ArrowLeft' || ev.key === ',') setScene(renderer.sceneIndex - 1);
-  else if (ev.key === 's' || ev.key === 'S') toggleDrawer('drawerScenes');
   else if (ev.key === 'p' || ev.key === 'P') $('btnPalette').click();
   else if (ev.key === '[') setFeel(feelIndex - 1);
   else if (ev.key === ']') setFeel(feelIndex + 1);
   else if (ev.key === 'a' || ev.key === 'A') $('btnAuto').click();
-  else if (ev.key === 'h' || ev.key === 'H') setUiHidden(!document.body.classList.contains('ui-hidden'));
   else if (ev.key === 'k' || ev.key === 'K') $('btnPadsToggle').click();
   else if (ev.key === 'j') $('btnBeat').click();
   else if (ev.key === 'J') $('btnGroove').click();
@@ -740,6 +831,7 @@ function describeVr() {
 $('btnVr').addEventListener('click', () => {
   if (xrRendering || xrEntering) return;
   toggleDrawer(null);
+  $('toast').classList.remove('show');
   describeVr();
   $('vrDialog').showModal();
 });
@@ -945,4 +1037,10 @@ renderSceneGrid();
 renderRadioPresets();
 updateHudLabels();
 checkWebXr();
+// Changing the measured dock insets also resizes the open drawers. Defer
+// those writes until after ResizeObserver finishes delivering this batch.
+const metrics = new ResizeObserver(() => requestAnimationFrame(syncHudMetrics));
+for (const panel of document.querySelectorAll('.hud-top,.hud-bottom,#startOverlay,#explainPanel,.drawer')) {
+  metrics.observe(panel);
+}
 requestAnimationFrame(loop);

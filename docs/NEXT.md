@@ -1,5 +1,9 @@
 # Vibe Vision review and delivery plan
 
+The [current controls guide](ui/current.md) covers Quest build 7 and the Phase 9 Linux preview. The [28 December screen review](ui/review.md) documents earlier web, desktop, handheld and headset tests, including a separate Quest diagnostic build. The [player guide](guide.html) explains how to choose an input and restore playback after a browser permission prompt.
+
+## Earlier review
+
 Baseline [7884f84](https://github.com/mrhegemon/VibeViz/tree/7884f84). The app has two different entry points. The Unity project has 80 scenes. The browser has 12 interpretations, a working synth and a separate WebXR particle view. The first visit should make it easy to see something interesting, play it with sound and return to the same scene.
 
 ## What the review found
@@ -38,7 +42,7 @@ The [native checks](../README.md#tests) use Unity **6000.3.14f1** and .NET **8**
 
 ## Controls and gesture update
 
-The [interaction guide](ui/current.md) covers the redesigned player, headset panel and gesture tests. The desktop build now excludes headset startup settings that caused Unity serialization errors on Linux. The updated tests passed 72 EditMode cases, 6 PlayMode cases, 27 desktop input checks and 25 portrait input checks in the Linux player. The browser tests cover WebXR input lifecycles with simulated events. Headset comfort, aiming and timing still need the hardware pass below.
+The [interaction guide](ui/current.md) covers the redesigned player, headset panel and gesture tests. The desktop build now excludes headset startup settings that caused Unity serialization errors on Linux. An earlier Linux run passed 72 EditMode cases, 6 PlayMode cases, 27 desktop input checks and 25 portrait input checks in the Linux player. The browser tests cover WebXR input lifecycles with simulated events. Headset comfort, aiming and timing still need the hardware pass below.
 
 ## 3. Prove the hardware experience
 
@@ -56,7 +60,7 @@ The [browser test](../tools/web/site.test.cjs) now opens a copied link in a sepa
 
 The [four-bar looper](VR-INSTRUMENTS.md#four-bar-looper) first shipped in [Quest 3 build 4 and the Phase 5 Linux preview](https://github.com/mrhegemon/VibeViz/releases/tag/quest-build-4). Open **Audio input → Synth pads** or press **K** on desktop. Select **Record**, play a few pads or drag across the Air Harp, and wait for the pattern to repeat. Try **Overdub**, **Undo** and **Clear**. On a headset the same controls sit below the floating pads.
 
-The loop stores musical events for this session. It does not capture audio, persist across launches or travel in a browser set link.
+The Phase 5 looper stored musical events for one session. The [current native builds](releases.md) save events across launches. They exclude audio and keep the performance out of browser set links.
 
 ### What the offline checks establish
 
@@ -126,6 +130,8 @@ Favorites, 12 recent scenes, a steady flat camera and visual delay are device pr
 [Quest build 7](releases.md) adds a thumbnail gallery, explicit source choice, a performance page, beat editing, either-palm recovery, adjustable placement, smoothing, swipe distance and air hand. Stats reports FPS and the 95th percentile of recent frame times. Sync delays visual analysis and the beat marker in 25 ms steps. WebXR explains its separate particle scene before entry and draws Help, playback and Exit VR controls for both eyes.
 
 Build 7 passed 138 EditMode and 8 PlayMode tests. The Linux development player passed 264 input checks across four window sizes. The sweep covered 600 updates in each of 80 scenes with zero main-thread allocation events in the measured calls. It excludes rendering, GPU work and speaker latency.
+
+Use [the release tag](https://github.com/mrhegemon/VibeViz/tree/quest-build-7) for the source of both published binaries. The merge into main also includes the parallel OpenXR input and landscape layout changes. That integration passed 151 EditMode tests, 8 PlayMode tests and 292 input checks on Linux. The browser checks covered 40 layouts in each of Chromium and WebKit, low sample rate WAV playback and simulated WebXR entry and exit.
 
 ## 13. Device and listener checks
 

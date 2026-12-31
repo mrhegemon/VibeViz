@@ -47,6 +47,75 @@ namespace XrMusicViz.Tests
         }
 
         [Test]
+        public void HeadAimChangesSceneOnceAndRequiresUninterruptedDwell()
+        {
+            var tip = Aim(Action.CycleVisual);
+            var ray = new Ray(tip.AimOrigin, tip.AimDirection);
+            for (int i = 0; i < 90; i++) Assert.AreEqual(Action.None, _panel.TickPoke(default, default, Dt, headRay: ray));
+            // Losing focus or acquiring a hand cancels a pending dwell.
+            _panel.TickPoke(default, default, Dt);
+            for (int i = 0; i < 90; i++) Assert.AreEqual(Action.None, _panel.TickPoke(default, default, Dt, headRay: ray));
+            _panel.TickPoke(tip, default, Dt, headRay: ray);
+            for (int i = 0; i < 90; i++) Assert.AreEqual(Action.None, _panel.TickPoke(default, default, Dt, headRay: ray));
+            int count = 0;
+            for (int i = 0; i < 240; i++)
+                if (_panel.TickPoke(default, default, Dt, headRay: ray) == Action.CycleVisual) count++;
+            Assert.AreEqual(1, count);
+            var back = Aim(Action.PreviousVisual);
+            int backCount = 0;
+            for (int i = 0; i < 150; i++)
+                if (_panel.TickPoke(default, default, Dt, headRay: new Ray(back.AimOrigin, back.AimDirection)) == Action.PreviousVisual)
+                    backCount++;
+            Assert.AreEqual(1, backCount);
+        }
+
+        [Test]
+        public void HeadAimCannotActivateOtherControls()
+        {
+            foreach (Action action in System.Enum.GetValues(typeof(Action)))
+            {
+                if (action == Action.None || action == Action.CycleVisual || action == Action.PreviousVisual) continue;
+                var tip = Aim(action);
+                var ray = new Ray(tip.AimOrigin, tip.AimDirection);
+                for (int i = 0; i < 140; i++) Assert.AreEqual(Action.None, _panel.TickPoke(default, default, Dt, headRay: ray));
+            }
+        }
+
+        [Test]
+        public void SimulatorViewportAimCanReachPanelInFrontOfParkedController()
+        {
+            var next = _panel.GetButtonWorldPosition(Action.CycleVisual);
+            var eye = _panel.Root.TransformPoint(new Vector3(0f, 0.03f, -0.54f));
+            var controller = new Tip
+            {
+                Tracked = true,
+                Position = _panel.Root.TransformPoint(new Vector3(0.3f, 0f, 0.05f)),
+                AimValid = true,
+                AimOrigin = _panel.Root.TransformPoint(new Vector3(0.3f, 0f, 0.02f)),
+                AimDirection = (next - eye).normalized
+            };
+            _panel.TickPoke(default, controller, Dt);
+            Assert.That(_panel.RightRayOnPanel, Is.False, "Hardware rays cannot select behind the grip.");
+            _panel.SimulatorEye = eye;
+            _panel.TickPoke(default, controller, Dt);
+            Assert.That(_panel.RightRayOnPanel, Is.True);
+            controller.Pinching = true;
+            Assert.AreEqual(Action.CycleVisual, _panel.TickPoke(default, controller, Dt));
+        }
+
+        [Test]
+        public void AimPoseWithoutJointsCanSelectButCannotPoke()
+        {
+            var ray = Aim(Action.CycleVisual);
+            ray.RayOnly = true;
+            _panel.TickPoke(default, ray, Dt);
+            ray.Position = _panel.GetButtonWorldPosition(Action.CycleSource);
+            Assert.AreEqual(Action.None, _panel.TickPoke(default, ray, Dt));
+            ray.Pinching = true;
+            Assert.AreEqual(Action.CycleVisual, _panel.TickPoke(default, ray, Dt));
+        }
+
+        [Test]
         public void AllButtonsHaveNonEmptyIconsAndReachableCenters()
         {
             int tested = 0;
@@ -66,6 +135,88 @@ namespace XrMusicViz.Tests
                 icons++;
             }
             Assert.That(icons, Is.EqualTo(tested));
+        }
+
+        [Test]
+        public void AudioPickerRequiresASecondGestureAndHidesUnavailableInputs()
+        {
+            _panel.TickPoke(default, Point(Action.CycleSource, -0.03f), Dt);
+            Assert.AreEqual(Action.CycleSource, _panel.TickPoke(default, Point(Action.CycleSource), Dt));
+            _panel.BeginPage("Audio");
+            _panel.SetCell(4, Icon.Sliders, "Perform", "Mix / Save", "Open the mixer");
+            _panel.SetCell(5, Icon.Folder, "File", "Open", "Open a file");
+            var file = new Tip { Tracked = true, IsHand = true, Position = _panel.CellPosition(5) };
+            var front = file;
+            front.Position -= _panel.Root.forward * 0.03f;
+            Assert.AreEqual(Action.None, _panel.TickPoke(default, Point(Action.CycleSource), Dt));
+            _panel.TickPoke(default, front, Dt);
+            Assert.AreEqual(Action.MenuCell, _panel.TickPoke(default, file, Dt));
+            Assert.AreEqual(5, _panel.MenuSlot);
+
+            _panel.BeginPage("Audio");
+            _panel.SetCell(0, Icon.Mic, "Microphone", "Select", "Listen");
+            _panel.TickPoke(default, front, Dt);
+            Assert.AreEqual(Action.None, _panel.TickPoke(default, file, Dt));
+            var ray = new Ray(_panel.CellPosition(0) - _panel.Root.forward * 0.3f, _panel.Root.forward);
+            for (int i = 0; i < 140; i++)
+                Assert.AreEqual(Action.None, _panel.TickPoke(default, default, Dt, headRay: ray));
+            StringAssert.DoesNotContain("Next", _panel.Root.Find("Tracking").GetComponent<TextMesh>().text);
+        }
+
+        [Test]
+        public void LongLabelsRespectPlateInsetsOnEitherPage()
+        {
+            string longName = new string('W', 80);
+            _panel.SetStatus(80, 80, longName, longName, longName, "Passthrough", false, 125, "Normal");
+            _panel.SetPadAndBeatState(true, true);
+            _panel.ShowNotice(longName, 4);
+            void CheckBounds()
+            {
+                foreach (var text in _panel.Root.GetComponentsInChildren<TextMesh>())
+                {
+                    if (text.text.Length == 0 || text.transform.parent.name != "Plate") continue;
+                    var bounds = text.GetComponent<Renderer>().localBounds;
+                    var plate = text.transform.parent.GetComponent<Renderer>().localBounds;
+                    Assert.LessOrEqual(bounds.max.x + text.transform.localPosition.x, plate.max.x - 0.004f, text.text);
+                }
+            }
+            CheckBounds();
+            _panel.BeginPage("Audio");
+            _panel.SetCell(0, Icon.Note, longName, longName, longName);
+            CheckBounds();
+        }
+
+        [Test]
+        public void SynthPadsAreDistinctAndTheGapsDoNotTrigger()
+        {
+            var pads = new ArcanePadRig();
+            try
+            {
+                pads.Attach(_host.transform, null);
+                pads.FollowHud(_panel.Root);
+                pads.SetVisible(true);
+                void CheckTarget(Vector3 position, bool over)
+                {
+                    var tip = new Tip { Tracked = true, Position = position, IsHand = true };
+                    pads.Tick(default, tip, null, null, null, Dt);
+                    Assert.AreEqual(over, pads.RightOverPads, "direct touch at " + position);
+                    tip.RayOnly = tip.AimValid = true;
+                    tip.AimOrigin = pads.Root.TransformPoint(Vector3.back * 0.44f);
+                    tip.AimDirection = (position - tip.AimOrigin).normalized;
+                    pads.Tick(default, tip, null, null, null, Dt);
+                    Assert.AreEqual(over, pads.RightRayOnPads, "aim at " + position);
+                }
+
+                for (int i = 0; i < ArcanePadRig.PadCount; i++)
+                {
+                    Vector3 center = pads.GetPadWorldPosition(i);
+                    CheckTarget(center, true);
+                    if (i == 0 || i == 4) continue; // The groove switch lies between drums and chords.
+                    CheckTarget((center + pads.GetPadWorldPosition(i - 1)) * 0.5f, false);
+                }
+                CheckTarget(pads.Root.Find("BeatGrooveChip").position, true);
+            }
+            finally { pads.Release(); }
         }
 
         [Test]

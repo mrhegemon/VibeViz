@@ -57,7 +57,7 @@ namespace XrMusicViz.Visuals
 
             ARPlaneManager manager = PlaneManager(dt);
             int live = 0;
-            if (manager != null)
+            if (manager != null && manager.isActiveAndEnabled)
             {
                 foreach (ARPlane plane in manager.trackables)
                 {

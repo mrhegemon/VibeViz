@@ -4,6 +4,9 @@
     "references": [
         "XrMusicViz.Core",
         "XrMusicViz.Runtime",
+        "Unity.InputSystem",
+        "Unity.InputSystem.TestFramework",
+        "Unity.XR.OpenXR",
         "Unity.XR.ARFoundation",
         "Unity.XR.ARSubsystems"
     ],

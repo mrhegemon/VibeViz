@@ -36,9 +36,7 @@ namespace XrMusicViz.App
             _backgroundModes.Add(BackgroundController.BackgroundMode.Gradient);
             _backgroundModes.Add(BackgroundController.BackgroundMode.Synthwave);
             _backgroundModes.Add(BackgroundController.BackgroundMode.Stars);
-            // A flat screen has no room to show through.
-            if (_surface == DevicePresentation.Surface.Augmented || (_surface == DevicePresentation.Surface.Immersive
-                && _passthrough != null && _passthrough.HasCameraProvider))
+            if (_passthrough != null && _passthrough.SupportsPassthrough)
                 _backgroundModes.Add(BackgroundController.BackgroundMode.Passthrough);
         }
 
@@ -95,7 +93,8 @@ namespace XrMusicViz.App
                 case ArcaneSynthInput _:
                     return new UiSource { Title = "Arcane Synth", Detail = "Generated beat and sound pads", Kind = UiSourceKind.Synth };
                 case LoopbackInput _:
-                    return new UiSource { Title = "System audio", Detail = "Reacts to what this device plays", Kind = UiSourceKind.SystemAudio };
+                    return new UiSource { Title = "System audio", Detail = Application.platform == RuntimePlatform.OSXPlayer
+                        ? "Requires a virtual audio device" : "Reacts to what this device plays", Kind = UiSourceKind.SystemAudio };
                 default:
                     return new UiSource { Title = "Silent", Detail = "Animate without sound", Kind = UiSourceKind.Silent };
             }
@@ -174,6 +173,8 @@ namespace XrMusicViz.App
             if (_pendingAudio is MicrophoneInput) return "Allow microphone access to use the microphone";
             if (_source is LoopbackInput && _loopback.State != LoopbackCaptureState.Capturing)
             {
+                if (_loopback.State == LoopbackCaptureState.DeviceMissing && Application.platform == RuntimePlatform.OSXPlayer)
+                    return "No virtual audio device found. Set up BlackHole or choose another input in Audio.";
                 return "System audio: " + LoopbackStatusPresenter.StateLabel(_loopback.State);
             }
 
@@ -288,8 +289,8 @@ namespace XrMusicViz.App
         void ChooseSource(int index)
         {
             if (index < 0 || index >= _sources.Count) return;
+            int request = ++_audioRequest;
             IAudioInput source = _sources[index];
-            ++_audioRequest;
             _lastSourceChoice = index;
             _audioError = null;
             _retryFile = false;
@@ -299,11 +300,11 @@ namespace XrMusicViz.App
             {
                 _pendingAudio = source;
 #if (UNITY_IOS || UNITY_VISIONOS) && !UNITY_EDITOR
-                StartCoroutine(RequestAppleMicrophone(_audioRequest));
+                StartCoroutine(RequestAppleMicrophone(request));
 #else
                 MicrophoneInput.RequestPermission(() =>
                 {
-                    if (_pendingAudio != source) return;
+                    if (_pendingAudio != source || request != _audioRequest) return;
                     _pendingAudio = null;
                     AudioFailure("Audio permission denied. Check Settings.");
                 });
@@ -319,7 +320,13 @@ namespace XrMusicViz.App
                 return;
             }
 
+            if (source is MicrophoneInput && !source.IsAvailable)
+            {
+                AudioFailure("No microphone available. Check app permissions.");
+                return;
+            }
             if (source is ArcaneSynthInput synth) synth.SetBeatEnabled(true);
+            if (source == _source && source is ClipInput { Paused: true } clip) clip.Resume();
             SelectSource(source);
         }
 
@@ -364,7 +371,7 @@ namespace XrMusicViz.App
             int at = tracks.IndexOf(_sourceIndex);
             int next = at >= 0 ? tracks[(at + direction + tracks.Count) % tracks.Count]
                 : tracks.Contains(_lastTrackIndex) ? _lastTrackIndex : tracks[0];
-            SelectSource(_sources[next]);
+            ChooseSource(next);
         }
 
         void SetVolume(float volume)
@@ -536,7 +543,7 @@ namespace XrMusicViz.App
             }
 
             float waited = 0f;
-            while (pickerStarted && waited < 120f)
+            while (pickerStarted && waited < 120f && request == _audioRequest)
             {
                 bool done = false;
                 try
@@ -561,6 +568,11 @@ namespace XrMusicViz.App
                 waited += Time.unscaledDeltaTime;
                 yield return null;
             }
+            if (request == _audioRequest && waited >= 120f)
+            {
+                AudioFailure("File picker timed out. Open Audio to retry.", true);
+                yield break;
+            }
 #elif UNITY_STANDALONE_OSX || UNITY_EDITOR_OSX
             path = PickMacTrack();
 #elif UNITY_STANDALONE_LINUX
@@ -570,7 +582,13 @@ namespace XrMusicViz.App
 #elif UNITY_IOS || UNITY_VISIONOS
             yield return PickAppleTrack(result => path = result);
 #endif
-            if (path == null || request != _audioRequest) yield break;
+            // A cancelled picker is silent. Never let a slow decode take over a newer selection.
+            if (request != _audioRequest || path == null) yield break;
+            yield return LoadUserTrack(path, request);
+        }
+
+        System.Collections.IEnumerator LoadUserTrack(string path, int request)
+        {
             if (!System.IO.File.Exists(path))
             {
                 AudioFailure("Could not open the file. Choose another track.", true);

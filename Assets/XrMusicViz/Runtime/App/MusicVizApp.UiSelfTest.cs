@@ -1,9 +1,11 @@
 #if UNITY_EDITOR || DEVELOPMENT_BUILD
 using System.Collections;
 using System.Collections.Generic;
+using System.IO;
 using UnityEngine;
 using UnityEngine.InputSystem;
 using UnityEngine.InputSystem.LowLevel;
+using XrMusicViz.Audio;
 using XrMusicViz.Core;
 
 namespace XrMusicViz.App
@@ -42,6 +44,7 @@ namespace XrMusicViz.App
             _testMouse = InputSystem.AddDevice<Mouse>("SelfTestMouse");
             _testKeyboard = InputSystem.AddDevice<Keyboard>("SelfTestKeyboard");
             ChooseVisual(0);
+            CheckDock();
 
             yield return Click("next");
             Check(_visualIndex == 1, "next button steps forward, now " + _visualIndex);
@@ -80,6 +83,9 @@ namespace XrMusicViz.App
                 !_ui.TryScreenPoint("tile-3", out _), "favorite filter shows the bookmarked scene");
             yield return Click("filter-Recent");
             Check(_ui.TryScreenPoint("tile-1", out _), "recent scenes include the last auto-advanced scene");
+            yield return Click("filter-All");
+            yield return Click("filter-Fractals");
+            Check(!_ui.TryScreenPoint("tile-0", out _), "a category hides unrelated scenes");
             yield return Click("filter-All");
             yield return Click("tile-3");
             Check(_visualIndex == 3 && !_ui.BrowserOpen, "browser tile picks scene 3 and closes, now " + _visualIndex);
@@ -174,6 +180,7 @@ namespace XrMusicViz.App
             Check(_ui.SheetOpen, "source button opens its sheet");
             yield return Press(Key.Escape);
             Check(!_ui.SheetOpen, "Esc closes the sheet");
+            yield return CheckLocalAudio();
 
             yield return Press(Key.Tab);
             Check(!_ui.BrowserOpen && _ui.FocusedControl == "chip", "Tab focuses the scene chip");
@@ -206,6 +213,55 @@ namespace XrMusicViz.App
             else Debug.LogError($"UI-SELFTEST FAIL {_testChecks - _testFailures.Count}/{_testChecks}: {string.Join("; ", _testFailures)}");
             yield return null;
             Application.Quit(_testFailures.Count == 0 ? 0 : 1);
+        }
+
+        void CheckDock()
+        {
+            Rect safe = Screen.safeArea;
+            Check(_ui.TryDockRect(out Rect dock) && dock.xMin >= safe.xMin && dock.xMax <= safe.xMax
+                && dock.yMin >= Screen.height - safe.yMax && dock.yMax <= Screen.height - safe.yMin,
+                $"dock fits inside safe area at {Screen.width} × {Screen.height}");
+        }
+
+        IEnumerator CheckLocalAudio()
+        {
+            // The native picker belongs to the OS. Exercise the rest of the real import path with silent PCM.
+            string path = Path.Combine(Application.temporaryCachePath, System.Guid.NewGuid() + ".wav");
+            yield return LoadUserTrack(path, ++_audioRequest);
+            Check(_source == _arcaneSynth && !string.IsNullOrEmpty(_audioError),
+                "an unreadable file shows an error and leaves the previous source playing");
+            try
+            {
+                const int bytes = 48000 * 2;
+                using (var writer = new BinaryWriter(File.Create(path)))
+                {
+                    writer.Write("RIFF".ToCharArray()); writer.Write(bytes + 36);
+                    writer.Write("WAVEfmt ".ToCharArray()); writer.Write(16);
+                    writer.Write((short)1); writer.Write((short)1);
+                    writer.Write(48000); writer.Write(96000);
+                    writer.Write((short)2); writer.Write((short)16);
+                    writer.Write("data".ToCharArray()); writer.Write(bytes);
+                    writer.Write(new byte[bytes]);
+                }
+                int synth = _sources.IndexOf(_arcaneSynth);
+                var pending = StartCoroutine(LoadUserTrack(path, ++_audioRequest));
+                ChooseSource(synth);
+                yield return pending;
+                Check(_source == _arcaneSynth && _audioError == null, "a late file cannot replace a newer input");
+                yield return LoadUserTrack(path, ++_audioRequest);
+                Check(_source is ClipInput { IsRunning: true } && _audioError == null,
+                    "a local WAV decodes and starts playback");
+                PlayPause();
+                ChooseSource(_sourceIndex);
+                Check(_source is ClipInput { Paused: false }, "reselecting a paused file resumes it");
+                yield return null;
+                CheckDock();
+                ChooseSource(synth);
+            }
+            finally
+            {
+                File.Delete(path);
+            }
         }
 
         IEnumerator CheckBeatEditor()

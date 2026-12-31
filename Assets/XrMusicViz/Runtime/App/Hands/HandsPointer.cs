@@ -2,6 +2,10 @@ using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.XR;
 using UnityEngine.XR.Hands;
+using UnityEngine.XR.OpenXR.Features.Interactions;
+using InputSystem = UnityEngine.InputSystem.InputSystem;
+using InputUsages = UnityEngine.InputSystem.CommonUsages;
+using PoseControl = UnityEngine.XR.OpenXR.Input.PoseControl;
 
 namespace XrMusicViz.App.Hands
 {
@@ -28,11 +32,13 @@ namespace XrMusicViz.App.Hands
             public bool Pinching;
             public float PinchStrength;
             public bool IsHand;
+            public bool RayOnly;
+            internal bool HeadAimed;
             internal bool PalmOnly;
             // The simple controller's Select button doubles as the primary input.
             internal bool SelectIsPrimary;
             internal bool HasStick, HasMenu, PokeOnly;
-            internal bool NeedsHoldToRestore => Tracked && !IsHand && !HasMenu && !PokeOnly;
+            internal bool NeedsHoldToRestore => Tracked && (!IsHand || RayOnly) && !HasMenu && !PokeOnly;
             // A hand and multiple devices can share an XR node. Keep the actual pose source for feedback.
             internal InputDevice Controller;
             /// <summary>Far-pointing ray (Meta aim pose, shoulder-to-knuckle fallback, or controller forward).</summary>
@@ -45,6 +51,7 @@ namespace XrMusicViz.App.Hands
         public TipState Left;
         public TipState Right;
         public bool HandsSubsystemActive { get; private set; }
+        internal bool SimulatorPointing { get; set; }
 
         readonly List<XRHandSubsystem> _handSubsystems = new List<XRHandSubsystem>();
         readonly List<InputDevice> _devices = new List<InputDevice>(4);
@@ -120,11 +127,37 @@ namespace XrMusicViz.App.Hands
         PointerSample SampleSide(Handedness side, Transform head)
         {
             bool left = side == Handedness.Left;
+            var usage = left ? InputUsages.LeftHand : InputUsages.RightHand;
+            var interaction = InputSystem.GetDevice<HandInteractionProfile.HandInteraction>(usage);
             if (HandsSubsystemActive)
             {
                 XRHand hand = left ? _hands.leftHand : _hands.rightHand;
                 if (hand.isTracked && hand.GetJoint(XRHandJointID.IndexTip).TryGetPose(out Pose index))
-                    return SampleHand(hand, index.position, left, head);
+                {
+                    var sample = SampleHand(hand, index.position, left, head);
+                    // An alternate aim device must not turn a system gesture into a click.
+                    if (sample.Tip.Tracked && !sample.Tip.PalmOnly && (!sample.MetaAim || SimulatorPointing))
+                        AddHandAim(interaction, ref sample);
+                    return sample;
+                }
+            }
+
+            // A runtime can expose a valid aim/select pair without exposing any finger joints.
+            var ray = new PointerSample();
+            if (AddHandAim(interaction, ref ray))
+            {
+                ray.Tip.IsHand = true;
+#if VIBEVIZ_PICO
+                if (head != null) ResolvePicoAim(ref ray.Tip, head.position, head.forward);
+#endif
+                return ray;
+            }
+            var simple = InputSystem.GetDevice<KHRSimpleControllerProfile.KHRSimpleController>(usage);
+            if (simple != null && simple.enabled && AddAim(simple.pointer, ref ray.Tip))
+            {
+                ray.Tip.SelectIsPrimary = true;
+                ray.SetControllerPress(0f, simple.select.isPressed);
+                return ray;
             }
 
             // A hand-tracking device and a controller can share a node. Query all devices
@@ -133,9 +166,53 @@ namespace XrMusicViz.App.Hands
             InputDevices.GetDevicesAtXRNode(left ? XRNode.LeftHand : XRNode.RightHand, _devices);
             foreach (var device in _devices)
             {
-                if (TryController(device, out PointerSample controller)) return controller;
+                if (!TryController(device, out PointerSample controller)) continue;
+                // A grip pose describes how the controller sits in the hand. The
+                // separate OpenXR aim pose is the ray the user actually points.
+                var touch = InputSystem.GetDevice<OculusTouchControllerProfile.OculusTouchController>(usage);
+                var plus = InputSystem.GetDevice<MetaQuestTouchPlusControllerProfile.QuestTouchPlusController>(usage);
+                if (plus != null && plus.enabled && AddAim(plus.pointer, ref controller.Tip)) return controller;
+                if (touch != null && touch.enabled) AddAim(touch.pointer, ref controller.Tip);
+                return controller;
             }
             return default;
+        }
+
+#if VIBEVIZ_PICO || UNITY_EDITOR
+        // Some PICO runtimes report a working pinch but a fixed identity pose
+        // at the eye for both hands. Aim that pinch with the head instead.
+        internal static void ResolvePicoAim(ref TipState tip, Vector3 eye, Vector3 forward)
+        {
+            if (!tip.RayOnly || (tip.AimOrigin - eye).sqrMagnitude > 0.01f * 0.01f ||
+                tip.AimDirection != Vector3.forward) return;
+            tip.HeadAimed = true;
+            tip.AimDirection = forward;
+        }
+#endif
+
+        static bool AddHandAim(HandInteractionProfile.HandInteraction device, ref PointerSample sample)
+        {
+            if (device == null || !device.enabled || !AddAim(device.pointer, ref sample.Tip)) return false;
+            float value = Mathf.Max(device.pointerActivateValue.ReadValue(), device.pinchValue.ReadValue());
+            sample.AddMetaPinch(value, device.pointerActivated.isPressed);
+            return true;
+        }
+
+        static bool AddAim(PoseControl pointer, ref TipState tip)
+        {
+            var pose = pointer.ReadValue();
+            const InputTrackingState required = InputTrackingState.Position | InputTrackingState.Rotation;
+            if (!pose.isTracked || (pose.trackingState & required) != required) return false;
+            if (!tip.Tracked)
+            {
+                tip.RayOnly = true;
+                tip.Tracked = true;
+                tip.Position = tip.PalmPosition = pose.position;
+            }
+            tip.AimValid = true;
+            tip.AimOrigin = pose.position;
+            tip.AimDirection = pose.rotation * Vector3.forward;
+            return true;
         }
 
         static PointerSample SampleHand(XRHand hand, Vector3 index, bool left, Transform head)

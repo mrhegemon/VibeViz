@@ -128,13 +128,22 @@ export class VibeAudioEngine {
     this.onStep = null;
   }
 
-  ensureContext() {
-    if (this.ctx) {
-      if (this.ctx.state === 'suspended') this.ctx.resume();
-      return;
+  // A file picker can outlive the tap that opened it. Unlock the context
+  // during that tap, without starting the sequencer or ending the preview.
+  prepareContext() {
+    if (!this.ctx) {
+      const AudioCtx = window.AudioContext || window.webkitAudioContext;
+      this.ctx = new AudioCtx();
     }
-    const AudioCtx = window.AudioContext || window.webkitAudioContext;
-    this.ctx = new AudioCtx();
+    if (this.ctx.state === 'suspended' || this.ctx.state === 'interrupted') {
+      // Start synchronously with the user gesture, alongside media.play().
+      this.ctx.resume().catch(() => {});
+    }
+  }
+
+  ensureContext() {
+    this.prepareContext();
+    if (this.started) return;
 
     // Noise buffer (1.5s white noise)
     const sr = this.ctx.sampleRate;
@@ -421,7 +430,7 @@ export class VibeAudioEngine {
   }
 
   async useMic() {
-    this.ensureContext();
+    this.prepareContext();
     this.cancelPendingInput();
     if (this.micStream) return true;
     const request = this.pendingInput = {};
@@ -434,6 +443,7 @@ export class VibeAudioEngine {
         return false;
       }
       const node = this.ctx.createMediaStreamSource(stream);
+      this.ensureContext();
       node.connect(this.analyser);
       this.stopExternalSources();
       this.micStream = stream;
@@ -470,7 +480,7 @@ export class VibeAudioEngine {
   }
 
   async useMedia(mode, source, title) {
-    this.ensureContext();
+    this.prepareContext();
     this.cancelPendingInput();
     // Stop listening immediately, even if loading the replacement takes time.
     if (this.micStream) {
@@ -479,15 +489,14 @@ export class VibeAudioEngine {
     }
 
     const local = mode === 'file';
-    const url = local ? URL.createObjectURL(source) : source;
-    let el, node;
+    let el, node, timer, url;
     const release = () => {
       node?.disconnect();
       el.onplay = el.onpause = el.onended = el.onerror = null;
       el.pause();
       el.removeAttribute('src');
       el.load();
-      if (local) URL.revokeObjectURL(url);
+      if (local && url) URL.revokeObjectURL(url);
     };
     const request = this.pendingInput = { cancel: release };
 
@@ -495,24 +504,36 @@ export class VibeAudioEngine {
       // Prepare the next source separately. A decode or network failure
       // should leave a playing file, station or synth untouched.
       el = document.createElement('audio');
-      el.crossOrigin = 'anonymous';
+      if (!local) el.crossOrigin = 'anonymous';
       el.loop = local;
+      // A stalled station can leave play() pending forever. Give both CORS
+      // attempts one budget. Cloud-backed files may take longer to open.
+      const timeout = new Promise((_, reject) => {
+        timer = setTimeout(() => reject(new DOMException('Audio timed out', 'TimeoutError')), local ? 30000 : 15000);
+      });
+      // Stream the original file. Rewriting an 8 kHz WAV header and halving
+      // playbackRate can double the pitch of the signal reaching Web Audio.
       node = this.ctx.createMediaElementSource(el);
+      url = local ? URL.createObjectURL(source) : source;
       el.src = url;
       try {
-        await el.play();
+        await Promise.race([el.play(), timeout]);
       } catch (error) {
         if (request !== this.pendingInput) return false;
-        if (local || error.name === 'NotAllowedError') throw error;
+        if (local || error.name === 'NotAllowedError' || error.name === 'TimeoutError') throw error;
         // A station without CORS can play directly but cannot feed Web Audio.
         release();
         node = null;
         el = document.createElement('audio');
         el.volume = this.volume;
         el.src = url;
-        await el.play();
+        await Promise.race([el.play(), timeout]);
       }
       if (request !== this.pendingInput) return false;
+      // A browser interruption can pause the new element before play()
+      // settles. Keep the old source and offer the same tap-to-retry path.
+      if (el.paused) throw new DOMException('Playback interrupted', 'NotAllowedError');
+      this.ensureContext();
       node?.connect(this.eqLow);
       this.stopExternalSources();
       this.releaseMedia = release;
@@ -531,6 +552,7 @@ export class VibeAudioEngine {
       release();
       throw error;
     } finally {
+      clearTimeout(timer);
       if (request === this.pendingInput) this.pendingInput = null;
     }
   }

@@ -3,7 +3,7 @@
   color:var(--text);
   background:var(--solid);
   border:1px solid var(--line);
-  border-radius:22px;
+  border-radius:var(--radius);
   box-shadow:0 24px 100px #0006;
   width:min(860px,calc(100% - 24px));
   max-width:none;
@@ -17,7 +17,7 @@
 #setsDialog::backdrop,#setConfirm::backdrop { background:#05041099 }
 #setsDialog .drawer-head { padding:12px var(--pad); border-bottom:1px solid var(--line) }
 #setsHeading { display:flex; align-items:center; gap:10px }
-#setsHeading svg { width:22px; height:22px; color:var(--accent); fill:var(--accent) }
+#setsHeading svg { width:22px; height:22px; color:var(--highlight); fill:var(--highlight) }
 #closeSets { padding:0; border-radius:50% }
 #closeSets svg { width:21px; height:21px }
 .sets-body { display:grid; grid-template-columns:1fr 1fr }
@@ -43,20 +43,20 @@
 #currentSet select { padding-left:7px; padding-right:0; cursor:pointer }
 #currentSet option { background:var(--solid) }
 #currentSet input::placeholder { color:var(--muted); opacity:.8 }
-#currentSet :is(input,select):hover,#setLink:hover { border-color:var(--accent) }
+#currentSet :is(input,select):hover,#setLink:hover { border-color:var(--highlight) }
 .set-actions .chip { font-size:14px }
 .set-library { border-left:1px solid var(--line); background:var(--surface) }
 #libraryHeading,#setQuestion { font-size:17px; font-weight:590; letter-spacing:-.025em; margin:0 }
 #setCount { display:inline-block; text-align:center; font-size:13px; padding:2px 8px; border-radius:20px; background:var(--line); margin-left:4px }
 #emptySets { flex:auto; display:grid; place-items:center; align-content:center; text-align:center; gap:8px }
-#emptySets svg { width:40px; height:40px; color:var(--accent); stroke-width:1.25; margin-bottom:8px }
+#emptySets svg { width:40px; height:40px; color:var(--highlight); stroke-width:1.25; margin-bottom:8px }
 #emptySets strong { font-size:16px; font-weight:580 }
 #emptySets p { color:var(--muted); font-size:14px; margin:0; max-width:260px; text-wrap:balance }
 #savedSets { flex:1 1 0; overflow:auto; padding:4px; margin:-4px; scrollbar-width:thin }
 #savedSets:empty { display:none }
 .saved-set { display:flex; align-items:center; gap:3px; padding:8px 6px 8px 8px; border:1px solid var(--line); border-radius:13px; background:var(--solid) }
 .saved-set + .saved-set { margin-top:9px }
-.saved-set:has(.load-set:hover) { border-color:var(--accent) }
+.saved-set:has(.load-set:hover) { border-color:var(--highlight) }
 .saved-set .chip { padding:0; background:none; border-color:transparent }
 .saved-set .chip:hover { background:var(--surface); border-color:var(--line) }
 .saved-set .delete-set:hover svg { color:#f66b77 }

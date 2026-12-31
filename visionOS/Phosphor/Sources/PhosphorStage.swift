@@ -23,10 +23,10 @@ final class PhosphorStage {
     private var lastPlacement: SIMD3<Float>?
     private var effect = ChandelierEffect.phosphor
 
-    init() throws {
+    init(audible: Bool) async throws {
         ribbons = try PhosphorRibbons()
         fractal = try PrismFractal()
-        audio = try PhosphorAudio()
+        audio = try await PhosphorAudio(audible: audible)
         root.addChild(chandelier)
         root.addChild(target)
         root.addChild(guide)
@@ -40,7 +40,14 @@ final class PhosphorStage {
         target.name = Self.placementTarget
         target.position = [0.10, 1.53, Placement.surfaceDepth - 0.05]
         target.components.set(InputTargetComponent())
-        target.components.set(CollisionComponent(shapes: [.generateBox(size: [2.28, 1.35, 0.02])]))
+        // A single invisible hit plane intercepts taps meant for the control
+        // window. Keep the same outer bounds with an opening for the panel.
+        target.components.set(CollisionComponent(shapes: [
+            .generateBox(size: [0.68, 1.35, 0.02]).offsetBy(translation: [-0.80, 0, 0]),
+            .generateBox(size: [0.88, 1.35, 0.02]).offsetBy(translation: [0.70, 0, 0]),
+            .generateBox(size: [0.72, 0.26, 0.02]).offsetBy(translation: [-0.10, -0.545, 0]),
+            .generateBox(size: [0.72, 0.26, 0.02]).offsetBy(translation: [-0.10, 0.545, 0]),
+        ]))
 
         try buildFixture()
         try buildGuide()
@@ -163,7 +170,7 @@ final class PhosphorStage {
     }
 
     private func buildGuide() throws {
-        guide.position = target.position + [0, -0.34, 0.025]
+        guide.position = target.position + [0, -0.50, 0.025]
         let white = glow(rgb(0.72, 0.94, 1), opacity: 0.83)
         for start in [Float(0), .pi / 2, .pi, .pi * 1.5] {
             let points = (0...12).map { index -> SIMD3<Float> in

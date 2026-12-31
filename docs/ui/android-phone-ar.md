@@ -1,6 +1,8 @@
 # Android phone AR (ARCore)
 
-**Not run this pass.**
+See [current layout checks](review.md) for the handheld controls. Testing the camera and tracking still requires an ARCore device.
+
+## December 5 archive
 
 `metavr device list` showed a Quest 3 and an Android XR puck. No phone. The phone AVD `Medium_Phone_API_36.1` was not booted. `AndroidArBuild` was not run, so there is no ARCore APK of this UI.
 

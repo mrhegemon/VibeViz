@@ -2,7 +2,8 @@
   "private": true,
   "scripts": {
     "capture": "node capture.cjs",
-    "test": "node player.test.mjs && node site.test.cjs"
+    "test": "node player.test.mjs && node audio.test.cjs && node site.test.cjs",
+    "test:devices": "node audio.test.cjs --webkit && node layout.test.cjs && node webxr.test.cjs"
   },
   "devDependencies": {
     "playwright": "1.66.1"

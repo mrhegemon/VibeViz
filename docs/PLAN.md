@@ -1,6 +1,6 @@
 # XR Music Viz: plan
 
-> **History (2026-12-08).** Written while the app was smaller. The current app has 60 scenes and seven bundled tracks; [README.md](../README.md) and [GAP-ANALYSIS.md](GAP-ANALYSIS.md) describe it as it is now. Where this file disagrees with them, they win. The 2026-11-26 decision to license the demo music under PolyForm Noncommercial (D11) is superseded; see [LICENSING.md](LICENSING.md).
+> **Archive from December 2026.** The [README](../README.md), [screen review](ui/review.md) and [audio inventory](LICENSING.md) cover the current 80 native scenes, updated controls and removal of third-party tracks.
 
 **Working title:** XR Music Viz
 **Repository:** mrhegemon/xr-music-viz

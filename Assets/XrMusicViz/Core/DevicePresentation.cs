@@ -125,6 +125,15 @@ namespace XrMusicViz.Core
 
             string handPermission = kind == Kind.AndroidXr
                 ? "    <uses-permission android:name=\"android.permission.HAND_TRACKING\" />\n"
+                : kind == Kind.Pico
+                    ? "    <uses-permission android:name=\"com.picovr.permission.HAND_TRACKING\" />\n"
+                    : string.Empty;
+
+            // The vendor build processor supplies these when using the PICO SDK.
+            string picoInput = kind == Kind.Pico && !useUnityPlayerActivity
+                ? "        <meta-data android:name=\"handtracking\" android:value=\"1\" />\n"
+                  + "        <meta-data android:name=\"controller\" android:value=\"1\" />\n"
+                  + "        <meta-data android:name=\"Hand_Tracking_HighFrequency\" android:value=\"0\" />\n"
                 : string.Empty;
 
             // Let the phone check for an audio document handler with Android package visibility enabled.
@@ -171,6 +180,7 @@ namespace XrMusicViz.Core
                 + headTracking
                 + pickerQuery
                 + "    <application>\n"
+                + picoInput
                 + ActivityElement(kind, useUnityPlayerActivity)
                 + "            <intent-filter>\n"
                 + "                <action android:name=\"android.intent.action.MAIN\" />\n"

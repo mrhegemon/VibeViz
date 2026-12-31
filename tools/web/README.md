@@ -24,21 +24,39 @@ Edit the shape, sound and listening tip for each browser scene in `docs/web/expl
 
 The 80 native captions come from `Assets/XrMusicViz/Core/VisualExplanations.cs`. After editing a caption or changing a Unity thumbnail, run `dotnet run --project tools/EngineFreeChecks -- --export-explanations` from the repository root. Commit the generated `docs/web/native-explanations.js` and any updated images in `docs/media/native/`. The web tests compare both with their Unity sources.
 
-## Check and regenerate
+## Check playback and layouts
 
-Use Node 22.15 or newer. With the preview running, open another terminal at the repository root.
+Use Node 22.15 or newer. These tests serve local copies of the player. No preview server, microphone permission or public radio connection is needed.
 
 ```sh
 cd tools/web
 npm ci
-npx playwright install chromium
+npx playwright install chromium webkit
 npm test
-npm run capture
+npm run test:devices
 ```
 
-The tests run offline after installation. They serve the site from a simulated project subdirectory, deny microphone access with a stub and use a silent WAV. They do not contact stations. The capture command needs the preview server. It writes the 12 WebP scene images, the hero fallback and the 1200 × 630 share image. To use a different preview URL, pass it with a trailing slash, e.g. `npm run capture -- http://127.0.0.1:8000/docs/`.
+- `npm test` checks the scene catalog, shared settings, input gestures, audio picker and the complete site under a project subdirectory. It exercises keyboard focus, the compact menu, a denied microphone, failed imports, playback and mute, sets, dialogs and both galleries.
+- `npm run test:devices` adds WebKit audio, the Chromium and WebKit layout matrix and simulated WebXR in Chromium. Each engine checks eight states across 15 mouse and 25 touch layouts. The WebXR test exercises failed entry, reference space fallback, real shader compilation, drawing two views and returning with audio paused.
+- The audio test passes 8 kHz and 44.1 kHz PCM files through the picker or a blocked drop and checks the 1 kHz peak at the analyser. A moving playback clock alone can hide a silent file. The test also selects the same file twice, then returns to the synth.
+- The [screen review](../../docs/ui/review.md) separates simulation from hardware checks.
 
-From the repository root, run `python3 tools/media/build_reels.py` with FFmpeg and ffprobe to regenerate the two edits and the video posters. The inputs are existing simulator videos in `docs/media`. The [media notes](../../docs/marketing/LAUNCH.md) list the sources and cuts.
+## Regenerate the site media
+
+Start the [preview server](#preview) in another terminal. From the repository root, use the installed browser dependencies, FFmpeg with H.264 and AAC, ffprobe and cwebp.
+
+```sh
+cd tools/web
+npm run capture
+node player-film.cjs
+cd ../..
+python3 tools/media/build_reels.py
+python3 tools/web/package_site.py
+```
+
+The capture scripts accept the site root as their first argument, including the trailing slash. For another port use `npm run capture -- http://127.0.0.1:8000/docs/` and `node player-film.cjs http://127.0.0.1:8000/docs/`.
+
+`capture.cjs` writes 12 WebP scene images, the hero fallback and the 1200 × 630 share image. `player-film.cjs` opens a local recording of the project’s Arcane Synth, analyses it offline and steps the browser at 30 fps. It writes the phone, desktop and Sources stills to `docs/media` and keeps frame sequences and intermediate clips in `Builds/Preview`. The reel builder combines those clips with the scripted Unity hand-controls capture. See the [media notes](../../docs/marketing/LAUNCH.md) for the cuts and source labels.
 
 ## Manual checks before publishing
 

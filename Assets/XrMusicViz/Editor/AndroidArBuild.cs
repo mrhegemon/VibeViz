@@ -40,16 +40,19 @@ namespace XrMusicViz.EditorTools
         static void Build(string relativeOrAbsolutePath, bool development, bool appBundle)
         {
             bool previousAppBundle = EditorUserBuildSettings.buildAppBundle;
+            bool previousPortrait = PlayerSettings.allowedAutorotateToPortrait;
             AndroidLaunchManifest.Use(ProjectSetup.AndroidXrProfile.ArCore);
             try
             {
-            BuildPlayer(relativeOrAbsolutePath, development, appBundle);
+                BuildPlayer(relativeOrAbsolutePath, development, appBundle);
             }
             finally
             {
+                PlayerSettings.allowedAutorotateToPortrait = previousPortrait;
                 EditorUserBuildSettings.buildAppBundle = previousAppBundle;
                 ProjectSetup.ConfigureAndroidProfile(ProjectSetup.AndroidXrProfile.Quest);
                 AndroidLaunchManifest.Use(ProjectSetup.AndroidXrProfile.Quest);
+                AssetDatabase.SaveAssets();
             }
         }
 

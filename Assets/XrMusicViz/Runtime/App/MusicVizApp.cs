@@ -111,6 +111,9 @@ namespace XrMusicViz.App
         IEnumerator Boot()
         {
             Screen.sleepTimeout = SleepTimeout.NeverSleep;
+#if UNITY_ANDROID && !UNITY_EDITOR && VIBEVIZ_PICO
+            yield return StartPicoXr();
+#endif
             _xrMode = XrModeDetector.Detect();
 #if UNITY_ANDROID && !UNITY_EDITOR
             if (_xrMode == XrMode.Augmented)
@@ -181,13 +184,13 @@ namespace XrMusicViz.App
             // Loopback is first-class in the [S] cycle when the platform can attempt it (iOS stays hidden).
             _loopback = new LoopbackInput();
             if (_loopback.IsAvailable) _sources.Add(_loopback);
-            if (_xrMode == XrMode.Augmented || (_xrMode == XrMode.Immersive && defaultPassthroughInImmersive
-                && _backgroundModes.Contains(BackgroundController.BackgroundMode.Passthrough)))
+            if (_backgroundModes.Contains(BackgroundController.BackgroundMode.Passthrough)
+                && (_xrMode == XrMode.Augmented || defaultPassthroughInImmersive))
             {
                 _background.SetMode(BackgroundController.BackgroundMode.Passthrough);
                 _passthrough?.SetPassthroughEnabled(true);
             }
-            else if (_xrMode == XrMode.Immersive)
+            else if (_xrMode == XrMode.Immersive && !defaultPassthroughInImmersive)
             {
                 // VR void with floor cue — same chandelier set overhead.
                 _background.SetMode(BackgroundController.BackgroundMode.Solid);
@@ -215,7 +218,8 @@ namespace XrMusicViz.App
                     _background.SetMode(BackgroundController.BackgroundMode.Synthwave);
                 else if (bgArg.Equals("stars", StringComparison.OrdinalIgnoreCase))
                     _background.SetMode(BackgroundController.BackgroundMode.Stars);
-                else if (bgArg.Equals("passthrough", StringComparison.OrdinalIgnoreCase))
+                else if (bgArg.Equals("passthrough", StringComparison.OrdinalIgnoreCase)
+                    && _backgroundModes.Contains(BackgroundController.BackgroundMode.Passthrough))
                     _background.SetMode(BackgroundController.BackgroundMode.Passthrough);
             }
 
@@ -231,6 +235,10 @@ namespace XrMusicViz.App
 
             #region Hands UX
             _worldHud.Attach(transform, _context.BarMaterial);
+#if UNITY_STANDALONE || UNITY_EDITOR
+            if (_surface == DevicePresentation.Surface.Immersive)
+                _handsPointer.SimulatorPointing = UnityEngine.XR.OpenXR.OpenXRRuntime.name == "Meta XR Simulator";
+#endif
             _worldHud.SetVisible(_surface == DevicePresentation.Surface.Immersive);   // screens use the on-screen controls
             _arcaneMagic.Attach(transform);
             _padRig.Attach(transform, _context.BarMaterial);
@@ -243,14 +251,24 @@ namespace XrMusicViz.App
             _ready = true;
             RememberChoices();
 #if UNITY_ANDROID && !UNITY_EDITOR && VIBEVIZ_ANDROID_XR
-            // Android XR Play bundles share the phone ID. Only this profile
-            // declares the hand permission, and only an active XR session needs it.
-            if (_surface == DevicePresentation.Surface.Immersive
-                && !UnityEngine.Android.Permission.HasUserAuthorizedPermission("android.permission.HAND_TRACKING"))
+            if (_surface == DevicePresentation.Surface.Immersive)
             {
-                var callbacks = new UnityEngine.Android.PermissionCallbacks();
-                callbacks.PermissionDenied += _ => _worldHud.ShowNotice("Hands off · Use a controller or enable tracking in Settings", 10f);
-                UnityEngine.Android.Permission.RequestUserPermission("android.permission.HAND_TRACKING", callbacks);
+                const string handPermission = "android.permission.HAND_TRACKING";
+                void OnHandRequestFinished(string _) => _passthrough?.AndroidXrHandRequestFinished();
+                if (UnityEngine.Android.Permission.HasUserAuthorizedPermission(handPermission))
+                    OnHandRequestFinished(handPermission);
+                else
+                {
+                    var callbacks = new UnityEngine.Android.PermissionCallbacks();
+                    callbacks.PermissionGranted += OnHandRequestFinished;
+                    callbacks.PermissionDenied += permission =>
+                    {
+                        OnHandRequestFinished(permission);
+                        _worldHud.ShowNotice("Hands off · Use a controller or enable tracking in Settings", 10f);
+                    };
+                    callbacks.PermissionRequestDismissed += OnHandRequestFinished;
+                    UnityEngine.Android.Permission.RequestUserPermission(handPermission, callbacks);
+                }
             }
 #endif
             if (_surface == DevicePresentation.Surface.Immersive && UserSettings.GetInt("flashNotice", 0) == 0)
@@ -436,6 +454,10 @@ namespace XrMusicViz.App
             _worldHud.Release();
             _padRig.Release();
             _ui?.Dispose();
+#if UNITY_ANDROID && !UNITY_EDITOR && VIBEVIZ_PICO
+            if (_picoManager != null && _picoManager.isInitializationComplete)
+                _picoManager.DeinitializeLoader();
+#endif
         }
 
         void HandleInput(float dt)
@@ -629,9 +651,17 @@ namespace XrMusicViz.App
             if (!_promoReelActive) ControllerButtons(left, right);
             if (HeadsetMenuOpen && !_worldHud.Visible) ShowHeadsetPage(HeadsetPage.Home);
 
+            Ray? headRay = null;
+            _worldHud.SimulatorEye = _handsPointer.SimulatorPointing && head != null
+                ? head.transform.position : (Vector3?)null;
+            if (!left.Tracked && !right.Tracked && _surface == DevicePresentation.Surface.Immersive &&
+                head != null && Application.isFocused && !_promoReelActive &&
+                UnityEngine.XR.InputDevices.GetDeviceAtXRNode(UnityEngine.XR.XRNode.Head).TryGetFeatureValue(UnityEngine.XR.CommonUsages.isTracked, out bool tracked) && tracked)
+                headRay = new Ray(head.transform.position, head.transform.forward);
+
             // A previously captured hand stays with its target through the release frame.
             WorldSpaceHud.Action action = _worldHud.TickPoke(left, right, dt,
-                left.PalmOnly || _leftPinch.BlockPanel, right.PalmOnly || _rightPinch.BlockPanel);
+                left.PalmOnly || _leftPinch.BlockPanel, right.PalmOnly || _rightPinch.BlockPanel, headRay);
             bool leftPanel = _worldHud.LeftOverPanel;
             bool rightPanel = _worldHud.RightOverPanel;
 #if UNITY_EDITOR || DEVELOPMENT_BUILD
@@ -988,6 +1018,7 @@ namespace XrMusicViz.App
             int count = _visuals.Length;
             _visualIndex = ((index % count) + count) % count;
             RememberScene(_visualIndex);
+            _passthrough?.SetRoomSurfacesActive(_visualIndex == VisualCatalogContract.RoomSurfaces);
 
             if (_visual != null) _visual.Teardown();
             if (_visualHolder != null) Destroy(_visualHolder);
