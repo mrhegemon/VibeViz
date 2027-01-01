@@ -58,7 +58,7 @@ The current native player has one active loop and a separate saved copy. On a he
 
 The synth sounds live inputs immediately. The [loop](../Assets/XrMusicViz/Core/PerformanceLoop.cs) stores events on the next sixteenth note, with 16 steps per bar. A pad can play once per step at the most recent recorded velocity. Different pads can share a step. The harp has one voice. Your live gesture takes priority, and a new harp pass replaces only the steps you play. The clock follows groove changes and advances inside the audio callback.
 
-Closing the deck leaves playback running. Pausing the beat or switching sources finishes the take and freezes the loop. Returning to the synth resumes it. Quest build 7 and the Phase 9 Linux preview automatically save the current synth performance on the device. Choose **Save & timing** on the deck or **Audio → Perform** on the headset to save a separate copy, enable the metronome or count four beats before recording. Confirm a load or overwrite by selecting it again within four seconds. Finish recording first. A save includes the merged pad and harp performance, all four patterns and synth settings. Undo history lasts only for this session. Browser sets, imported tracks and live audio remain separate.
+Closing the deck leaves playback running. Pausing the beat or switching sources finishes the take and freezes the loop. Returning to the synth resumes it. Quest build 7 and the Linux preview automatically save the current synth performance on the device. Choose **Save & timing** on the deck or **Audio → Perform** on the headset to save a separate copy, enable the metronome or count four beats before recording. Confirm a load or overwrite by selecting it again within four seconds. Finish recording first. A save includes the merged pad and harp performance, all four patterns and synth settings. Undo history lasts only for this session. Browser sets, imported tracks and live audio remain separate.
 
 If the picture arrives before the sound, increase visual delay in **Audio** or headset **Setup → Sync** in 25 ms steps. This delays analysis and step indicators while leaving live input and the audio clock alone. If the picture already lags, use zero. Test with the speakers or headphones you intend to play through.
 
@@ -74,6 +74,8 @@ The on-screen editor changes the repeating one-bar backing beat. The four-bar lo
 Use arrows and Space on the keyboard to move and toggle cells. On a headset, choose **Audio → Edit beat**. **Lane** changes instruments and **Show** switches between steps 1–8 and 9–16.
 
 The [pattern](../Assets/XrMusicViz/Core/BeatPattern.cs) stores 64 switches in a single value. The [synth](../Assets/XrMusicViz/Runtime/Audio/ArcaneSynthInput.cs) applies edits between audio callbacks. At zero visual delay, the editor marker and the pad LEDs on Quest show the last step triggered by the synth. Actual speaker and display timing depend on the device.
+
+In the [Linux preview with shareable beats](releases.md#linux-shareable-beats), press **Ctrl+V** to preview a browser beat on its own. Your four-bar loop stays separate. [Remix and send back the bar](../README.md#remix-a-browser-beat-on-linux) without replacing your saved performance.
 
 ## Controller feedback
 

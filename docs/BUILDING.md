@@ -47,6 +47,21 @@ Screenshot and promo automation (`-uiCapture`, `-captureDir`, `-promoReel`), And
 
 Copy [Play](../tools/linux/Play) beside the built `XRMusicViz` executable, run `chmod 755 Play` and include both files and the Unity data directories in the archive. Launch with `./Play`. The launcher selects OpenGL Core, uses four Unity job workers and defaults software Mesa to four threads. This works around intermittent missing text seen with the default worker pool on a 128-thread Linux host using software rendering. Check the interface and frame times on a physical GPU before changing the defaults.
 
+To try a browser beat in the [Linux preview](releases.md#linux-shareable-beats), quote the whole link so the shell passes every setting to Unity. The Phase 9 download predates this option.
+
+```sh
+./Play --beat-link 'https://lab.liambroza.com/VibeViz/play.html?scene=pulsar&palette=aurora&feel=calm&groove=house&beat=1.0.9111101044449249'
+```
+
+Expect a paused House beat with a kick on step 16. Press **J** to listen, add a snare on step 16 and choose **Copy remix**. The returned link should end in `beat=1.0.9111901044449249`. Open it in the browser to check both hits, then press **Esc** in Unity to restore your session.
+
+The development player also checks import, editing, Original, Cancel and the two-step Keep confirmation without reading your clipboard. On a Linux host without speakers, use Unity’s real-time software clock. An unclocked ALSA null device can finish the four-bar loop before the simulated player strikes a pad.
+
+```sh
+ALSA_CONFIG_PATH=/dev/null PULSE_SERVER=unix:/dev/null ./Play -uiSelfTest -uiCaptureSize 1280x800 -logFile "$PWD/ui-test.log"
+grep 'UI-SELFTEST PASS' ui-test.log
+```
+
 ## Signing
 
 - Android APKs are signed with Unity's default debug keystore. No custom keystore is set up.
@@ -55,7 +70,7 @@ Copy [Play](../tools/linux/Play) beside the built `XRMusicViz` executable, run `
 
 ## Quest
 
-See the [Quest 3 and Linux downloads and installation steps](releases.md). Quest build 7 and the Phase 9 Linux preview used Unity 6000.7.1f1 in separate project copies with development mode disabled. The Quest batch build used `-questVersionCode 7 -development 0`. The project stays pinned to 6000.3.14f1. **XR Music Viz > Apply App Icons** uses the adaptive foreground’s alpha for the monochrome layer when Unity requires three Android icon layers.
+See the [Quest 3 and Linux downloads and installation steps](releases.md). Quest build 7 and the Linux preview with shareable beats used Unity 6000.7.1f1 in separate project copies with development mode disabled. The Quest batch build used `-questVersionCode 7 -development 0`. The project stays pinned to 6000.3.14f1. **XR Music Viz > Apply App Icons** uses the adaptive foreground’s alpha for the monochrome layer when Unity requires three Android icon layers.
 
 Install and start the Quest APK with Meta's `metavr` command line tool, with the headset in developer mode:
 

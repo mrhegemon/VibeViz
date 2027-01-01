@@ -14,9 +14,9 @@
 
 > Give your next beat a shape. Pick a scene, record four bars and overdub a chord or a sliding harp note. Change one kick in the backing beat while the loop plays. The Linux preview and Quest 3 build 7 save your synth performance on the device.
 
-**For a remix exchange after the web update goes live**
+**For a browser and Linux remix exchange**
 
-> I added a kick just before the downbeat. [Open my beat](https://lab.liambroza.com/VibeViz/play.html?scene=pulsar&palette=aurora&feel=calm&groove=house&beat=1.0.9111101044449249), tap Play beat and change the snare. Send me your version with Copy link. I want to hear where you put it.
+> I added a kick just before the downbeat. [Open my beat](https://lab.liambroza.com/VibeViz/play.html?scene=pulsar&palette=aurora&feel=calm&groove=house&beat=1.0.9111101044449249), tap Play beat and change the snare. On Linux, paste the link with Ctrl+V and press J to play. Send me your version with Copy remix on Linux or Copy link in the browser.
 
 ## Choose one call to action
 
@@ -24,7 +24,7 @@
 | --- | --- | --- |
 | Phone | The player opens silently. Tap **Play synth** or choose a song with **Open file**. Switch palettes and send a set to a friend. | [Try the phone set](https://lab.liambroza.com/VibeViz/play.html?scene=mobius&palette=aurora&feel=calm&groove=ambient) |
 | Desktop browser | Drop a local song on the canvas. Compare two scenes with **Explain** open and the same music playing. | [See the pendants move](https://lab.liambroza.com/VibeViz/play.html?scene=chandelier&palette=aurora&feel=calm&groove=ambient) |
-| Linux | Record a four-bar loop under **K**, then press **E** to edit the beat. Use **Ctrl+F** to search all 80 scenes. | [Get the x86-64 preview](https://lab.liambroza.com/VibeViz/#linux) |
+| Linux | Paste a beat with **Ctrl+V**. Press **J** to listen, add a hit and choose **Copy remix**. | [Get the x86-64 preview](https://lab.liambroza.com/VibeViz/#linux) |
 | WebXR | Carry the browser audio and palette into the Particle Chandelier. Use Help, playback and exit controls inside the view. | [Open the player](https://lab.liambroza.com/VibeViz/play.html) in a compatible headset browser and choose **WebXR** |
 | Quest 3 | Explore the native gallery and spatial pads. Set the distance, pointer and air hand. Try either palm to restore the panel. | [Sideload build 7](https://lab.liambroza.com/VibeViz/#quest) and follow the [first session](../../tools/quest/README.md) |
 
@@ -37,9 +37,9 @@
 | Open the same set on two screens | [Phone](../media/web-pulsar-phone.jpg) · [Desktop](../media/web-pulsar.jpg) | Pulsar Ridge in Aurora with Calm and Synthwave, before and after starting the beat. |
 | Explore without uploading a song | [Start](../media/web-phone.jpg) · [Play](../media/web-desktop.jpg) · [Sources](../media/web-sources.jpg) | Mobius Ridge at phone and desktop sizes, plus the browser input choices. |
 | Learn and share | [Explain](../media/web-explain.jpg) · [Pads](../media/web-pads.jpg) · [Sets](../media/web-sets.jpg) | See what moves the chandelier. Tap a chord. Share the look and the groove. The saved names are examples. |
-| Send a beat back | [Original](../media/web-beat.jpg) · [Phone reply](../media/web-beat-phone.jpg) | The sender adds a kick on step 16. The reply adds a snare on the same step. |
+| Send a beat back | [Original](../media/web-beat.jpg) · [Phone reply](../media/web-beat-phone.jpg) · [Linux reply](../ui/images/linux-beat-remix.png) | The sender adds a kick on step 16. The reply adds a snare on the same step. |
 | Enter VR | [WebXR preview](../media/web-xr.jpg) | Desktop explanation before entering the immersive view. |
-| Build a beat | [Desktop](../ui/images/linux-dock.png) · [Loop](../ui/images/linux-pads.png) · [Grid](../ui/images/linux-grid.png) | Linux development player showing the synth, looper and beat editor. |
+| Build a beat | [Desktop](../ui/images/linux-dock.png) · [Loop](../ui/images/linux-pads.png) · [Grid](../ui/images/linux-grid.png) | The Linux development player shows the dock and looper. The packaged preview shows the new sharing controls. |
 | Rotate the phone | [Portrait](../ui/images/phone-laser.png) · [Explain](../ui/images/phone-explain.png) · [Grid](../ui/images/phone-grid.png) | Native handheld layouts simulated in the Linux player. |
 | Reach for a chord | [Pads](../ui/images/headset-pads.png) · [Setup](../ui/images/xr-setup.png) · [Perform](../ui/images/xr-performance.png) · [Beat](../ui/images/xr-beats.png) | Unity headset UI shown with a flat camera. |
 
@@ -51,7 +51,7 @@ The [capture notes](../ui/current.md#capture-notes) distinguish the release from
 - The native downloads offer 80 scenes, Explain Mode, the 16-step editor, four-bar looper, count-in and **Undo clear**. Automatic and manual performance saves stay on the device.
 - Quest 3 build 7 is a debug-signed sideload tested offline. Linux is an x86-64 preview. WebXR has one immersive view. Direct iPhone and Android users to the browser. Keep other desktop and headset targets in the [build guide](../BUILDING.md).
 - Some scenes flash. Calm lowers intensity and reduces bursts. Native players may start with sound. Radio streams connect to their stations. See [privacy](../privacy.html) and [audio sources](../LICENSING.md).
-- Native beat import and four-bar sharing remain on the [roadmap](../NEXT.md#what-to-build-next). Test headset reach, gestures, haptics, passthrough and sustained performance on real devices before describing their quality.
+- The [Linux preview](../releases.md#linux-shareable-beats) and the browser exchange one bar. Four-bar sharing remains on the [roadmap](../NEXT.md#what-to-build-next). Test headset reach, gestures, haptics, passthrough and sustained performance on real devices before describing their quality.
 
 ## Website media
 

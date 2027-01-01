@@ -1,12 +1,12 @@
 # Vibe Vision review and delivery plan
 
-The [current controls guide](ui/current.md) covers Quest build 7 and the Phase 9 Linux preview. The [28 December screen review](ui/review.md) documents earlier web, desktop, handheld and headset tests, including a separate Quest diagnostic build. The [player guide](guide.html) explains how to choose an input and restore playback after a browser permission prompt.
+The [current controls guide](ui/current.md) covers Quest build 7 and the Linux preview with shareable beats. The [28 December screen review](ui/review.md) documents earlier web, desktop, handheld and headset tests, including a separate Quest diagnostic build. The [player guide](guide.html) explains how to choose an input and restore playback after a browser permission prompt.
 
 ## What to build next
 
 **One bar now travels between browsers.** The [browser editor](guide.html#beats) shares 16 steps of kick, snare, hi-hat and bass, plus the scale, groove and visual settings. A friend can edit one hit, send a new link and return to the original. Existing four-setting links still work.
 
-**Next, bring that bar into Unity.** Start with the Linux preview. A listener should be able to import a browser beat, audition it, change one step and send it back. Four-bar performances, live pad strikes and harp parts still stay on the native device. See the [platform guide](compare.html) for the current downloads.
+**The [Linux preview](releases.md#linux-shareable-beats) can now reply.** Paste a browser beat, listen, edit and copy a remix. The development player passed 80 interface checks on a virtual Linux display with software audio. The release preview returned a snare edit to Chromium and WebKit in mobile layouts. Cancelling and quitting mid-preview preserved the previous save. Next, try the exchange with two listeners, a real phone and a Linux laptop. Check the first downbeat and the clipboard handoff between apps.
 
 ### Proposed work after the build 7 checks
 
@@ -20,7 +20,7 @@ The [current controls guide](ui/current.md) covers Quest build 7 and the Phase 9
 
 ### Smallest useful release
 
-1. **One bar, two players.** Use the [versioned browser pattern](web/beats.js) and take tempo from the groove. Check Unity import and export against [BeatPattern](../Assets/XrMusicViz/Core/BeatPattern.cs) and the [native save format](../Assets/XrMusicViz/Core/SynthPerformance.cs). Compare lane order, bit order, scale and the first downbeat for every groove.
+1. **One bar, two players.** The [Unity link reader](../Assets/XrMusicViz/Core/BeatLink.cs) uses the [versioned browser pattern](web/beats.js) and takes tempo from the groove. The offline checks cover lane order, bit order and scale. Compare the first downbeat by ear for every groove.
 2. **Separate sharing from storage.** Keep existing links valid. Include only explicit musical settings and events. Leave audio, filenames, recordings, device IDs and local preset names on the sender’s device. For a native-only scene, offer a labeled browser substitute and preserve the original ID when saving a copy.
 3. **Test the handoff.** Start on a phone, change a kick on step 16, open the result on a laptop and reply with a different snare. Replay both versions. The original must remain unchanged. Allow cancellation at each step.
 4. **Verify hardware in parallel.** Run [phase 13](#13-device-and-listener-checks) before promising hand accuracy, passthrough, immersive performance or measured audio latency. Keep room-anchored instruments and real-time shared spaces behind those checks.
@@ -146,7 +146,7 @@ The browser has a touch-friendly file action, a short landscape layout, trapped 
 
 ## 11. Return to a performance
 
-Favorites, 12 recent scenes, a steady flat camera and visual delay are device preferences. [Pads](VR-INSTRUMENTS.md#timing-and-storage) adds a metronome and four-beat count-in. The device keeps the latest synth performance and a separate manual copy. Loading or replacing the manual slot takes two actions. No audio samples or file paths enter those saves. Browser links still contain only scene, palette, intensity and groove.
+Favorites, 12 recent scenes, a steady flat camera and visual delay are device preferences. [Pads](VR-INSTRUMENTS.md#timing-and-storage) adds a metronome and four-beat count-in. The device keeps the latest synth performance and a separate manual copy. Loading or replacing the manual slot takes two actions. No audio samples or file paths enter those saves. Set links contain scene, palette, intensity and groove. Beat links also include the grid and scale.
 
 ## 12. Headset controls
 
@@ -154,11 +154,11 @@ Favorites, 12 recent scenes, a steady flat camera and visual delay are device pr
 
 Build 7 passed 138 EditMode and 8 PlayMode tests. The Linux development player passed 264 input checks across four window sizes. The sweep covered 600 updates in each of 80 scenes with zero main-thread allocation events in the measured calls. It excludes rendering, GPU work and speaker latency.
 
-Use [the release tag](https://github.com/mrhegemon/VibeViz/tree/quest-build-7) for the source of both published binaries. The merge into main also includes the parallel OpenXR input and landscape layout changes. That integration passed 151 EditMode tests, 8 PlayMode tests and 292 input checks on Linux. The browser checks covered 40 layouts in each of Chromium and WebKit, low sample rate WAV playback and simulated WebXR entry and exit.
+Use [quest-build-7](https://github.com/mrhegemon/VibeViz/tree/quest-build-7) for the Quest APK and previous Phase 9 Linux source, and [linux-beat-links](https://github.com/mrhegemon/VibeViz/tree/linux-beat-links) for the Linux preview with shareable beats. The merge into main also includes the parallel OpenXR input and landscape layout changes. That integration passed 151 EditMode tests, 8 PlayMode tests and 292 input checks on Linux. The browser checks covered 40 layouts in each of Chromium and WebKit, low sample rate WAV playback and simulated WebXR entry and exit.
 
 ## 13. Device and listener checks
 
-Start with the [build 7 headset session](../tools/quest/README.md), then use the [platform acceptance checks](ui/gaps.md#platform-checks). Linux builds and simulated tests cannot establish physical timing, tracking accuracy or comfort. Use the [Quest 3 build 7 and Phase 9 Linux downloads](releases.md) for the next round of testing.
+Start with the [build 7 headset session](../tools/quest/README.md), then use the [platform acceptance checks](ui/gaps.md#platform-checks). Linux builds and simulated tests cannot establish physical timing, tracking accuracy or comfort. Use the [Quest 3 build 7 and Linux preview downloads](releases.md) for the next round of testing.
 
 | Where | Next check | Evidence to collect |
 | --- | --- | --- |

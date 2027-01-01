@@ -96,15 +96,19 @@ function observeAudio() {
       assert.equal(await page.locator('.tour-links a[href="#'+id+'"]').count(),1);
       assert(await page.locator('#'+id+' img').count() > 0, 'Missing platform preview for '+id);
     }
+    const original = beatDemo.replace('beat=1.0.', 'beat=1.2.');
+    const remix = original.replace('91111010', '91119010');
+    assert.deepEqual(await page.locator('#linux a[href*="&beat="]').evaluateAll(links => links.map(a=>a.getAttribute('href'))), [original,remix]);
+    assert.equal(await page.locator('#linux img').getAttribute('src'), 'ui/images/linux-beat-remix.png');
     await page.goto(base+'index.html');
     const releaseBase = 'https://github.com/mrhegemon/VibeViz/releases/';
-    const tag = 'quest-build-7';
-    const assetBase = releaseBase+'download/'+tag+'/';
+    const questTag = 'quest-build-7', linuxTag = 'linux-beat-links';
     const downloads = [
-      ['quest','Download Quest 3 APK','VibeVision-Quest3-Controls-v7-DebugSigned.apk'],
-      ['linux','Download Linux preview','VibeVision-Phase9-Linux-x86_64.tar.gz']
+      ['quest','Download Quest 3 APK','VibeVision-Quest3-Controls-v7-DebugSigned.apk',questTag],
+      ['linux','Download Linux preview','VibeVision-BeatLinks-Linux-x86_64.tar.gz',linuxTag]
     ];
-    for (const [id,name,file] of downloads) {
+    for (const [id,name,file,tag] of downloads) {
+      const assetBase = releaseBase+'download/'+tag+'/';
       const card = page.locator('#'+id);
       const link = card.getByRole('link', {name});
       assert.equal(await link.getAttribute('href'), assetBase+file);
@@ -113,7 +117,7 @@ function observeAudio() {
       assert.equal(await card.getByRole('link', {name:/SHA-256/}).getAttribute('href'), assetBase+'SHA256SUMS');
     }
     assert.match(await text('quest'), /Build 7.*ARM64.*thumbnail.*Debug-signed.*offline/is);
-    assert.match(await text('linux'), /Phase 9.*x86-64.*\.\/Play.*16-step/s);
+    assert.match(await text('linux'), /Shareable beats.*x86-64.*39\.6 MB.*\.\/Play.*Ctrl\+V.*16-step/s);
     for (const width of [320,580,768,1440]) {
       await page.setViewportSize({width,height:800});
       await page.getByRole('link', {name:'Download for Quest 3 & Linux'}).click();
@@ -128,17 +132,22 @@ function observeAudio() {
     }
     await page.getByRole('link', {name:'Linux beat editor guide'}).click();
     assert.equal(page.url(),base+'guide.html#beat-editor');
-    assert.match(await text('beat-editor'), /Press E.*step 16.*resize.*selected range or edited step/s);
+    assert.match(await text('beat-editor'), /Copy link.*Ctrl\+V.*Paste link.*paused.*step 16.*Copy remix.*Ctrl\+C/s);
+    assert.match(await text('local-beat'), /Press E.*step 16.*Copy link.*resize.*selected range or edited step/s);
+    assert.equal(await page.getByRole('link',{name:'Linux x86-64 download'}).getAttribute('href'),
+      releaseBase+'download/'+linuxTag+'/'+downloads[1][2]);
+    assert.equal(await page.getByRole('link',{name:'the original House beat'}).getAttribute('href'),original);
+    assert.equal(await page.getByRole('link',{name:'Play the Linux remix'}).getAttribute('href'),remix);
     assert.match(await text('controller-feedback'), /controller that played.*stronger pulses.*Calm.*vibration off.*offline/s);
     assert.match(await text('native'), /exact tempo for Arcane Synth/);
-    for (const name of ['Linux release notes','sideload instructions']) {
+    for (const [name,tag] of [['Linux release notes',linuxTag],['sideload instructions',questTag]]) {
       assert.equal(await page.getByRole('link', {name}).getAttribute('href'), releaseBase+'tag/'+tag);
     }
     assert.equal(await page.locator('#beats a[href*="&beat="]').getAttribute('href'),beatDemo);
-    for (const shot of ['media/web-beat.jpg','media/web-beat-phone.jpg','ui/images/linux-grid.png','ui/images/linux-pads.png','media/web-pulsar.jpg','media/web-explain.jpg','media/web-sets.jpg']) {
+    for (const shot of ['media/web-beat.jpg','media/web-beat-phone.jpg','ui/images/linux-grid.png','ui/images/linux-beat-remix.png','ui/images/linux-pads.png','media/web-pulsar.jpg','media/web-explain.jpg','media/web-sets.jpg']) {
       assert.equal(await page.locator('img[src="'+shot+'"]').count(),1,shot);
     }
-    console.log('OK Quest 3 and Linux downloads, shared release and checksums, responsive shortcut and Phase 9 guide');
+    console.log('OK Quest 3 and Linux downloads, separate release checksums, responsive shortcut and native beat exchange');
     await page.goto(base+'index.html');
     await page.waitForSelector('.art.ready');
     const {EXPLANATIONS:previewData} = await import('../../docs/web/explanations.js');

@@ -2,7 +2,7 @@
 
 The Unity player has 80 scenes. The browser player has 12 scenes and a separate immersive WebXR particle view. They use different gestures for changing what you see.
 
-The instructions below cover [Quest 3 build 7 and the Phase 9 Linux preview](../releases.md). The first two captures show the release panel. The newer screenshots below show the merged browser and Unity controls. See [capture notes](#capture-notes) for the differences.
+The instructions below cover [Quest 3 build 7 and the Linux preview with shareable beats](../releases.md). The first two captures show the release panel. The newer screenshots below show the merged browser and Unity controls. See [capture notes](#capture-notes) for the differences.
 
 ## Native headset
 
@@ -53,7 +53,11 @@ Open **Pads** in the dock, choose **Audio → Synth pads** or press **K**. **Rec
 
 ![The desktop beat editor showing the 16 steps of the Synthwave preset](images/linux-grid.png)
 
-In the [Phase 9 Linux preview](../releases.md), choose **Edit beat** on the deck or press **E** to open the [beat editor](../VR-INSTRUMENTS.md#beat-editor). On a phone the numbered ranges switch between groups of four or eight steps. Resizing or rotating keeps the last range you selected or the last step you edited in view. Short screens place play and pause in the header. **Pads** returns to the looper. Quest build 7 also offers a lane editor.
+In the [Linux preview](../releases.md#linux-shareable-beats), choose **Edit beat** on the deck or press **E** to open the [beat editor](../VR-INSTRUMENTS.md#beat-editor). On a phone the numbered ranges switch between groups of four or eight steps. Resizing or rotating keeps the last range you selected or the last step you edited in view. Short screens place play and pause in the header. **Pads** returns to the looper. Quest build 7 also offers a lane editor.
+
+![The Linux editor playing a shared beat with a new snare hit on step 16](images/linux-beat-remix.png)
+
+**Remix a browser beat.** Copy a link from **Beats** in the browser. Press **Ctrl+V** in the Linux player to open it paused, then **J** to listen. Edit a step and choose **Copy remix** to reply. **Original** restores the incoming beat. Press **Esc** to return to your own session or choose **Keep beat** and confirm **Replace beat?** to update your autosave. [Try both versions](../../README.md#remix-a-browser-beat-on-linux).
 
 Select the scene thumbnail or name to browse all 80 previews. A check marks the current scene and audio input. Play controls the synth beat or the current file. The speaker button restores the previous volume after mute. The Audio sheet also has a volume slider and visual delay. If the visuals arrive before the sound, increase the delay in 25 ms steps. Choose zero if the picture lags. Open **Look** to adjust colors and intensity. The question mark opens **This scene**. Leave it open during Auto to follow the changes or select **Controls** to review the gestures.
 
@@ -102,5 +106,6 @@ The [December 28 review](review.md) and [Quest 3 device check](quest-3.md) cover
 
 - The browser screenshots use the [local Chromium capture script](../../tools/web/capture-controls.cjs). The phone viewport is emulated. The WebXR image is the entry dialog before an immersive session. The four names in the Sets dialog are examples created for the capture.
 - [Controls](images/controls-build7.png) and [Gallery](images/gallery-build7.png) are Unity previews from the [build 7 source](https://github.com/mrhegemon/VibeViz/tree/quest-build-7). The [older looper](images/linux-looper.png) and [edited beat](images/beat-editor.png) preserve the Phase 7 layout.
-- The remaining native views use [the merged source](https://github.com/mrhegemon/VibeViz/tree/0c60a5531c01e5320b95787e11da1debd3b852a4) in a Unity 6000.7.1f1 Linux development build. The dock is 1440 × 900, the instruments 1280 × 800 and the simulated phone views 430 × 932 and 844 × 390. The published downloads predate the merged styling and landscape changes.
+- The [local beat grid](images/linux-grid.png) and [incoming remix](images/linux-beat-remix.png) show the [packaged Linux preview](../releases.md#linux-shareable-beats) at 1280 × 800.
+- The remaining native views use [the merged source](https://github.com/mrhegemon/VibeViz/tree/0c60a5531c01e5320b95787e11da1debd3b852a4) in a Unity 6000.7.1f1 Linux development build. The dock is 1440 × 900, the instruments 1280 × 800 and the simulated phone views 430 × 932 and 844 × 390. Quest build 7 and the older Phase 9 Linux preview predate the merged styling and landscape changes.
 - The capture copy used the steady camera and the panel camera to keep menus framed. It stopped before switching audio inputs. Screens ran on a virtual display with software rendering and muted output. These images show placement and labels. They cannot establish tracking quality, physical reach, real-world room placement or speaker latency.

@@ -1,17 +1,17 @@
 # Release downloads
 
-[Quest build 7 and Phase 9 release notes](https://github.com/mrhegemon/VibeViz/releases/tag/quest-build-7) · [SHA-256 checksums for both downloads](https://github.com/mrhegemon/VibeViz/releases/download/quest-build-7/SHA256SUMS)
-
-| Platform | Download | What changed |
+| Platform | Download | Release and verification |
 | --- | --- | --- |
-| Quest 3 · build 7 | [Sideload APK · 39 MB](https://github.com/mrhegemon/VibeViz/releases/download/quest-build-7/VibeVision-Quest3-Controls-v7-DebugSigned.apk) | Browse 80 thumbnails, adjust reach and gestures, recover the panel with either palm and edit beats in the headset. |
-| Linux x86-64 · Phase 9 | [Desktop preview · 40 MB](https://github.com/mrhegemon/VibeViz/releases/download/quest-build-7/VibeVision-Phase9-Linux-x86_64.tar.gz) | Search with Ctrl+F, navigate the beat grid by keyboard, open local tracks and restore your performance after a restart. |
+| [Linux x86-64 · shareable beats](#linux-shareable-beats) | [Desktop preview · 39.6 MB](https://github.com/mrhegemon/VibeViz/releases/download/linux-beat-links/VibeVision-BeatLinks-Linux-x86_64.tar.gz) | [Linux release notes](https://github.com/mrhegemon/VibeViz/releases/tag/linux-beat-links) · [Linux SHA256SUMS](https://github.com/mrhegemon/VibeViz/releases/download/linux-beat-links/SHA256SUMS) |
+| [Quest 3 · build 7](#quest-3--build-7) | [Sideload APK · 39 MB](https://github.com/mrhegemon/VibeViz/releases/download/quest-build-7/VibeVision-Quest3-Controls-v7-DebugSigned.apk) | [Quest release notes](https://github.com/mrhegemon/VibeViz/releases/tag/quest-build-7) · [Quest and Phase 9 SHA256SUMS](https://github.com/mrhegemon/VibeViz/releases/download/quest-build-7/SHA256SUMS) |
 
-Check the SHA-256 for your download before installing. On Linux run `sha256sum` followed by the filename. If you downloaded both files and the checksum list to the same folder, run `sha256sum -c SHA256SUMS` there.
+The Linux preview can open a browser beat and send back a remix. Quest build 7 supports local editing. The APK is unchanged.
+
+Run `sha256sum` followed by the filename and compare the result with the matching line below. Both releases use the name `SHA256SUMS` for different lists. Keep each list beside its own download.
 
 ```text
+4352a246daa4d9c5dff13e9b447162e9ce7f497a6e987832aa4d59ebbdb7ba38  VibeVision-BeatLinks-Linux-x86_64.tar.gz
 e794cc63ce5029cf1da413df619a43f58d8c7dea02b398af519bf3c9545d0ced  VibeVision-Quest3-Controls-v7-DebugSigned.apk
-016182ed71c426eba2b14ddf3893040bdd55c1da5dc23e48cb76c5534e64080d  VibeVision-Phase9-Linux-x86_64.tar.gz
 ```
 
 ## Play a four-bar loop
@@ -40,28 +40,49 @@ Build 7 uses the same signing certificate and Android permissions as build 5. If
 
 In **Audio → Edit beat**, use **Lane** to change instruments and **Show** to reach the second eight steps. If visuals lead the sound, increase **Setup → Sync** in 25 ms steps. Follow the [five-minute headset check](../tools/quest/README.md) to test gestures, controller pulses and recovery during recording.
 
-## Linux · Phase 9 desktop preview
+## Linux shareable beats
 
 Extract the archive and start the OpenGL launcher from a terminal.
 
 ```sh
-tar -xzf VibeVision-Phase9-Linux-x86_64.tar.gz
+tar -xzf VibeVision-BeatLinks-Linux-x86_64.tar.gz
 ./VibeVision-Linux/Play
 ```
+
+1. Open [a beat in the browser](https://lab.liambroza.com/VibeViz/play.html?scene=pulsar&palette=aurora&feel=calm&groove=house&beat=1.2.9111101044449249) and choose **Copy link**.
+2. Press **Ctrl+V** in the Linux player. The beat opens paused with the four-bar loop set aside. Press **J** to play. Click the snare on step 16.
+3. Choose **Copy remix** and paste the link into your reply. **Open in browser** lets you check it first. Compare your result with [the example remix](https://lab.liambroza.com/VibeViz/play.html?scene=pulsar&palette=aurora&feel=calm&groove=house&beat=1.2.9111901044449249).
+4. **Original** resets the grid to the incoming beat. **Esc** leaves the preview and restores your session. To keep the remix, choose **Keep beat**, then **Replace beat?** within five seconds. This updates the groove, scale and look while preserving your four-bar loop and manual copy.
+
+![Linux editor playing the remix with a snare on step 16](ui/images/linux-beat-remix.png)
+
+Beat links include one bar, the groove, scale, scene, palette and intensity. Audio, pad strikes, harp parts and four-bar loops stay on the device. Native-only scenes appear as Pulsar Ridge in the browser. The Linux preview now matches the browser’s bass pitches, so some older saved beats will sound different. See the [terminal launch example](BUILDING.md#linux-preview).
 
 Press **E** to open the [16-step beat editor](https://lab.liambroza.com/VibeViz/guide.html#beat-editor). Use the arrow keys and **Space** to toggle a kick on step 16, then listen as the bar repeats. **Clear beat** empties the grid and **Reset to preset** restores the current groove. Both leave recorded loops intact. Press **K** to open the pads and **L** to start or finish a take. Play with **1–8** or drag across the Air Harp.
 
 To open a local MP3, WAV or Ogg file, install Zenity or KDialog in `/usr/bin` and choose **Audio → Open a file**. The synth runs without a file picker.
 
+## Linux · Phase 9 desktop preview
+
+[Previous Linux archive · 40 MB](https://github.com/mrhegemon/VibeViz/releases/download/quest-build-7/VibeVision-Phase9-Linux-x86_64.tar.gz) · [Previous release notes](https://github.com/mrhegemon/VibeViz/releases/tag/quest-build-7)
+
+Phase 9 supports local editing and predates beat links. Extract it in a separate directory because both Linux archives use the folder `VibeVision-Linux`.
+
+```text
+016182ed71c426eba2b14ddf3893040bdd55c1da5dc23e48cb76c5534e64080d  VibeVision-Phase9-Linux-x86_64.tar.gz
+```
+
 ## Verification and terms
 
-Both packages used Unity 6000.7.1f1 with development mode disabled in isolated project copies. The project stays pinned to 6000.3.14f1.
+The current downloads used Unity 6000.7.1f1 with development mode disabled in isolated project copies. The project stays pinned to 6000.3.14f1.
 
-The release source passed 138 EditMode tests, 8 PlayMode tests and 264 input checks across four window sizes. Edited playback matched manually timed hits at 44.1 and 48 kHz. The extracted Linux player restored a recorded loop, edited beat and mute state after restart and opened a silent WAV through Zenity.
+The Linux development player passed 80 interface checks at 1280 × 800. The packaged preview opened and returned a beat, restored the previous session on cancel and retained a confirmed edit after restart. Chromium and WebKit replayed the remix in mobile layouts. Offline audio checks covered 44.1 and 48 kHz and compared the bass pitches on all 16 steps across four scales.
 
-Linux tests used software rendering on a virtual display. The [Play launcher](../tools/linux/Play) limits Unity workers to address intermittent missing text on the test host. The beat editor heading rendered consistently across six launches with that setting. Physical GPU and speaker checks remain open.
+The earlier Quest build 7 and Linux Phase 9 source passed 138 EditMode tests, 8 PlayMode tests and 264 input checks across four window sizes. Edited playback matched manually timed hits at 44.1 and 48 kHz. The extracted Phase 9 player restored a recorded loop, edited beat and mute state after restart and opened a silent WAV through Zenity.
 
-[Controls](https://lab.liambroza.com/VibeViz/guide.html#native) · [Privacy](https://lab.liambroza.com/VibeViz/privacy.html) · [PolyForm Noncommercial License 1.0.0](https://polyformproject.org/licenses/noncommercial/1.0.0/) · [Linux libdecor notice](https://github.com/mrhegemon/VibeViz/blob/quest-build-7/docs/libdecor-license.txt)
+Linux tests used software rendering on a virtual display. The [Play launcher](../tools/linux/Play) limits Unity workers to address intermittent missing text on the test host. Physical GPU and speaker checks remain open.
+
+[Controls](https://lab.liambroza.com/VibeViz/guide.html#native) · [Privacy](https://lab.liambroza.com/VibeViz/privacy.html) · [PolyForm Noncommercial License 1.0.0](https://polyformproject.org/licenses/noncommercial/1.0.0/) · [Linux libdecor notice](https://github.com/mrhegemon/VibeViz/blob/linux-beat-links/docs/libdecor-license.txt)
 
 ## Building from source
 

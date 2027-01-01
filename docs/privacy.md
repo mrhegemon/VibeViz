@@ -26,6 +26,8 @@ Shared links include the scene, palette, intensity and synth groove. Beat links 
 
 ## Native inputs
 
+In Linux builds with beat links, Paste link or Ctrl+V reads the clipboard. The player checks the link locally. Copy link and Copy remix put the beat and visual settings on the clipboard. Open in browser sends those settings to the web player through your browser. A link passed on the command line may also appear in shell history or process listings.
+
 The Unity app restores a built-in source, either Arcane Synth or Silent. It saves this choice locally. Microphone access, system audio and file playback require a new selection each session. If the Android or headset build offers system audio, you can choose another source or stop sharing in the system controls. The app runs without system audio.
 
 ## Camera and tracking

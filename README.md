@@ -9,7 +9,7 @@
 | Where to start | What you can do |
 | --- | --- |
 | [Phone or desktop browser](https://lab.liambroza.com/VibeViz/play.html) | Play 12 scenes, open a local file or try the synth. Edit a 16-step beat and send a friend a remix link. |
-| [Linux x86-64](docs/releases.md#linux--phase-9-desktop-preview) | Explore 80 scenes, edit a 16-step beat and record a four-bar performance. Keep a copy on this device. |
+| [Linux x86-64](docs/releases.md#linux-shareable-beats) | Remix a browser beat and send back a link. Explore 80 scenes and record a four-bar performance on this device. |
 | [Quest 3 build 7](tools/quest/README.md) | Sideload the APK for the native gallery, adjustable panel and spatial pads. This build still needs a worn-headset test. |
 | [WebXR](docs/ui/current.md#browser-and-webxr) | Enter one immersive Particle Chandelier scene from a compatible headset browser. The browser’s audio and palette carry over. |
 | [Other native targets](docs/BUILDING.md) | Build the Unity project for other desktops, phones and headsets. Availability and hardware checks vary by target. |
@@ -53,9 +53,9 @@ All four cuts use the project’s Arcane Synth audio. The scripted Unity clips s
 
 ## Native Unity app
 
-[Quest 3 build 7 APK](https://github.com/mrhegemon/VibeViz/releases/download/quest-build-7/VibeVision-Quest3-Controls-v7-DebugSigned.apk) · [Phase 9 Linux x86-64 preview](https://github.com/mrhegemon/VibeViz/releases/download/quest-build-7/VibeVision-Phase9-Linux-x86_64.tar.gz) · [SHA-256 checksums](https://github.com/mrhegemon/VibeViz/releases/download/quest-build-7/SHA256SUMS) · [Installation guide](docs/releases.md)
+[Quest 3 build 7 APK](https://github.com/mrhegemon/VibeViz/releases/download/quest-build-7/VibeVision-Quest3-Controls-v7-DebugSigned.apk) · [Linux x86-64 preview with shareable beats](https://github.com/mrhegemon/VibeViz/releases/download/linux-beat-links/VibeVision-BeatLinks-Linux-x86_64.tar.gz) · [Installation and SHA-256 checksums](docs/releases.md)
 
-Both builds restore your latest synth performance, keep a separate saved copy and offer **Undo clear** for the four-bar looper. Select **?** beside the scene title to see how each of the 80 scenes reacts to sound. Quest build 7 adds a thumbnail gallery, adjustable gestures and beat editing. The APK is debug-signed for sideloading and still needs testing on a headset. The Linux preview adds keyboard navigation, local file selection and visual delay controls.
+Both builds restore your latest synth performance, keep a separate saved copy and offer **Undo clear** for the four-bar looper. Select **?** beside the scene title to see how each of the 80 scenes reacts to sound. Quest build 7 adds a thumbnail gallery, adjustable gestures and beat editing. The APK is debug-signed for sideloading and still needs testing on a headset. The Linux preview adds [beat links](#remix-a-browser-beat-on-linux) alongside keyboard navigation, local file selection and visual delay controls.
 
 The [controls guide](docs/ui/current.md) covers both downloads. The images below show the merged Unity development player on Linux. The phone layout is simulated and the headset instrument is shown through a flat camera.
 
@@ -101,7 +101,7 @@ To build a standalone desktop app, use **XR Music Viz > Build Desktop Windowed P
 
 ## Controls
 
-These controls cover [Quest 3 build 7 and the Phase 9 Linux preview](docs/releases.md) and the other native targets in the source tree. The [browser guide](docs/guide.html#shortcuts) covers the web player.
+These controls cover [Quest 3 build 7 and the Linux preview with shareable beats](docs/releases.md) and the other native targets in the source tree. The [browser guide](docs/guide.html#shortcuts) covers the web player.
 
 ### Desktop
 
@@ -137,15 +137,31 @@ The dock fades away after 6 seconds without mouse movement and returns when you 
 | `T` | Switch between passthrough and the Solid backdrop (headset and AR) |
 | `K` | Open or close the synth deck |
 | `E` | Open or close the beat editor on a flat screen |
+| `Ctrl+V` / `Ctrl+C` | On Linux, preview a copied beat link / copy the current beat from the editor |
 | `L` | Start or finish a four-bar loop or overdub |
 | `J` / `Shift+J` | Toggle the 16-step Beat Generator / cycle groove (`House`, `Synthwave`, `Breakbeat`, `Ambient`) |
 | `1`–`8` | Strike the 8 Arcane Sound Pads (`1–4` drums, `5–8` scale-locked synth chords) |
 
 ### Edit a beat
 
-In the [Phase 9 Linux preview](https://github.com/mrhegemon/VibeViz/releases/tag/quest-build-7), press **E** or choose **Pads → Edit beat**. Each column is a sixteenth note. Tap a cell to turn a kick, snare, hi-hat or bass hit on or off. Try adding a kick on step 16 and listen as the bar repeats. Switch grooves by selecting the groove name. Each groove keeps its edits with your saved performance.
+In the [Linux preview](docs/releases.md#linux-shareable-beats), press **E** or choose **Pads → Edit beat**. Each column is a sixteenth note. Tap a cell to turn a kick, snare, hi-hat or bass hit on or off. Try adding a kick on step 16 and listen as the bar repeats. Switch grooves by selecting the groove name. Each groove keeps its edits with your saved performance.
 
 **Clear beat** silences the four rows. **Reset to preset** restores the current groove. Both leave recorded loops intact. On Quest, choose **Audio → Edit beat**. Use **Lane** and **Show** to reach every step. See the [beat editor guide](docs/VR-INSTRUMENTS.md#beat-editor).
+
+### Remix a browser beat on Linux
+
+[Install the Linux preview](docs/releases.md#linux-shareable-beats) or [launch a link from the terminal](docs/BUILDING.md#linux-preview). Quest build 7 and the older Phase 9 Linux player support local editing only.
+
+1. In the [browser beat editor](docs/guide.html#beats), choose **Copy link**. In Unity, press **Ctrl+V** from the main screen or **E → Paste link**. The beat opens paused.
+2. Select **Play** or press **J**. Click a cell or use the arrow keys and **Space** to change a hit. **Original** restores the incoming pattern.
+3. Choose **Copy remix** (**Ctrl+C**) and paste the new link into your reply. **Open in browser** lets you check it first. To send your own beat, use **E → Copy link**.
+4. **Cancel** or **Esc** restores your session. To keep the remix, choose **Keep beat**, then **Replace beat?** within five seconds. This updates the selected groove, scale and look. Your four-bar loop and manual save stay intact.
+
+The link carries one 16-step bar of kick, snare, hi-hat and bass, plus the groove, scale, scene, palette and intensity. Native-only scenes appear as **Pulsar Ridge** in the browser. Your local scene stays selected. Audio, filenames, pad strikes and harp recordings stay on your device. This Linux preview uses the browser’s bass notes. Earlier Linux saves keep their grids, but some bass steps will sound different.
+
+![Linux preview playing a browser beat with a new snare hit on step 16 and Copy remix ready](docs/ui/images/linux-beat-remix.png)
+
+[Play the original](https://lab.liambroza.com/VibeViz/play.html?scene=pulsar&palette=aurora&feel=calm&groove=house&beat=1.2.9111101044449249) or [hear the added snare on step 16](https://lab.liambroza.com/VibeViz/play.html?scene=pulsar&palette=aurora&feel=calm&groove=house&beat=1.2.9111901044449249). Both open paused in the browser.
 
 ### Four-bar looper
 
