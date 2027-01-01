@@ -64,6 +64,14 @@ function observeAudio() {
     // All routes and assets must also work under the GitHub project prefix.
     for (const name of ['index','scenes','guide','compare','privacy']) {
       await page.goto(base+name+'.html');
+      if (name === 'compare' || name === 'guide') {
+        // Request lazy screenshots before decoding, even when they start below the fold.
+        await page.locator('img').evaluateAll(images => Promise.all(images.map(async image => {
+          image.loading = 'eager';
+          await image.decode();
+          if (!image.naturalWidth) throw Error('Empty screenshot ' + image.src);
+        })));
+      }
       const links = await page.locator('a[href],img[src],video[poster]').evaluateAll(nodes =>
         nodes.map(n => n.href || n.src || n.poster));
       for (const link of links) {
@@ -75,6 +83,16 @@ function observeAudio() {
         await page.setViewportSize({width,height:800});
         assert(await page.evaluate(() => document.documentElement.scrollWidth<=innerWidth), name+' overflow at '+width);
       }
+    }
+    await page.goto(base+'index.html');
+    const demo = 'play.html?scene=pulsar&palette=aurora&feel=calm&groove=synthwave';
+    const demoLink = page.getByRole('link',{name:'Try Pulsar Ridge'});
+    assert.equal(await demoLink.getAttribute('href'),demo);
+    await page.goto(base+'compare.html');
+    assert.equal(await demoLink.getAttribute('href'),demo);
+    for (const id of ['browser','linux','quest','webxr','native-builds']) {
+      assert.equal(await page.locator('.tour-links a[href="#'+id+'"]').count(),1);
+      assert(await page.locator('#'+id+' img').count() > 0, 'Missing platform preview for '+id);
     }
     await page.goto(base+'index.html');
     const releaseBase = 'https://github.com/mrhegemon/VibeViz/releases/';
@@ -114,7 +132,9 @@ function observeAudio() {
     for (const name of ['Linux release notes','sideload instructions']) {
       assert.equal(await page.getByRole('link', {name}).getAttribute('href'), releaseBase+'tag/'+tag);
     }
-    await page.locator('img[src="ui/images/beat-editor.png"]').evaluate(img => img.decode());
+    for (const shot of ['ui/images/linux-grid.png','ui/images/linux-pads.png','media/web-pulsar.jpg','media/web-explain.jpg','media/web-sets.jpg']) {
+      assert.equal(await page.locator('img[src="'+shot+'"]').count(),1,shot);
+    }
     console.log('OK Quest 3 and Linux downloads, shared release and checksums, responsive shortcut and Phase 9 guide');
     await page.goto(base+'index.html');
     await page.waitForSelector('.art.ready');

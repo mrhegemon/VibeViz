@@ -60,7 +60,7 @@ The phase 2 Android XR test bundle declared `INTERNET`, `BLUETOOTH` and `SCENE_U
 
 ## Draft listing copy
 
-Check each feature on the target device before using the copy for that edition. The iOS touch controls have no pad deck or air harp.
+Verify each draft against the signed candidate on the target device. Use [the launch kit](../marketing/LAUNCH.md) for the browser and downloadable previews. The [simulated phone and headset layouts](../ui/current.md#capture-notes) are for reference. Capture each store image on the device it represents.
 
 ### Name
 
@@ -68,38 +68,40 @@ Vibe Vision
 
 ### Short description (80 chars max — Google Play / PICO / universal)
 
-80 music-reactive XR scenes, built-in VR synth, 16-step beat maker & sound pads.
+Play 80 music-reactive scenes with a synth, eight pads and a four-bar looper.
 
 ### Apple App Store (iOS)
 
 - **App Name (<=30):** `Vibe Vision: Music Visualizer`
 - **Subtitle (<=30):** `80 XR Scenes, Synth & Beats`
-- **Promotional Text (<=170):** `Explore 80 music-reactive 3D scenes. Start with Arcane Synth, choose Silent for motion without sound or use your microphone to react to the room.`
+- **Promotional Text (<=170):** `Play a chord and watch it ripple through Pulsar Ridge. Make a four-bar loop, try a new palette and see how 80 scenes respond to the same beat.`
 - **Keywords (<=100):** `music visualizer,audio reactive,ar,synth,3d visuals,fractal,edm,ambient`
-- **What's New:**
-  - Added 6 new Pulsr-inspired 3D scenes (80 total): Pulsar Ridge, Mobius Ridge, Vinyl Grooves, Radar Sweep, Spectral Totem, and Wave Ducks.
-  - Arcane Synth starts on first launch. The app remembers your choice between Arcane Synth and Silent.
-  - Updated Calm / Normal / Live reactivity controls and refreshed visuals across all 6 palettes.
+- **What's New draft**
+  - Tap the question mark to see how each scene follows the music.
+  - Edit individual steps, record four bars and undo an accidental clear.
+  - Return to your latest synth performance or save a separate copy on your device.
 
 ### Headset description (Meta Quest / PICO / Android XR)
 
-Walk around a crystal chandelier as it spins live sound into fading loops of light, or perform your own grooves inside 80 music-reactive 3D scenes across six groups: Spectrum, Waves, Light, Fractals, Creatures, and Mobiles — including Pulsar Ridge, Mobius Ridge, Vinyl Grooves, Radar Sweep, Spectral Totem, Wave Ducks, Laser Hall, Mandelbulb, and Room Surfaces.
+Play a mountain range. Strike a chord and follow its peaks through Pulsar Ridge, then take the same beat into Laser Hall. Explore 80 scenes and six palettes. Open the question mark to see how each scene follows the music.
 
-Summon the world-anchored VIBE VISION control panel with a Doctor Strange–inspired left palm-up gesture, project counter-rotating Eldritch rune mandalas and curved golden casting rays from your hands or controllers, flick-cast between scenes, and stretch a two-hand energy tether to scale 3D sculptures in passthrough or virtual backdrops.
+Face either open palm toward you to bring back the panel. Adjust the distance and tilt in **Setup**. Build a beat in the 16-step editor, play drums and chords on the spatial pads or pinch and hold in open space to play the air harp. Layer four bars and save a copy on the headset.
 
-**Arcane Synth** starts on first launch. Tap **Pads** to play a curved deck of four drums and four scale-locked chords, or use **Beat** to toggle the 16-step generator. Try House, Synthwave, Breakbeat and Ambient grooves or play the mid-air Arcane Harp. Choose **Silent** for motion without sound or select **Microphone** for live room sound.
-
-Six palettes (including color-blind-friendly Okabe-Ito) and Calm / Normal / Live comfort modes apply to every scene. Microphone and system audio are analyzed in memory on the device. Some scenes contain rhythmic flashes and bright pulses. Select Calm to disable beat-triggered bursts and lower intensity.
+**Arcane Synth** works without a microphone. Choose **Silent** to keep the visuals moving without sound. Some scenes flash. **Calm** softens the pulses and reduces intensity.
 
 ### Phone description (iOS / Android AR)
 
-Turn live sound or generated beats into 80 music-reactive 3D scenes, from Phosphor Chandelier and Laser Hall to Pulsar Ridge, Mobius Ridge, Vinyl Grooves, Mandelbulb, and interactive Creatures you can touch. Pick from six palettes (including Okabe-Ito), choose Calm, Normal, or Live reactivity, and tap to hide the controls for a clean full-screen show.
+Tap a chord and watch the peaks roll through Pulsar Ridge. Switch between 80 scenes, choose a palette and tap the question mark to learn what the bass, mids and treble do. Hide the controls for a full-screen view.
 
-On compatible devices, use the camera in AR to place 3D music sculptures directly in your room and walk around them. Start with the built-in **Arcane Synth** or choose **Silent** for motion without sound. Select **Microphone** to react to live room sound. On Android phones with a document picker, **Open a file** copies your selected song to the app cache for playback. Audio analysis stays on the device. Some scenes contain rhythmic flashes and bright pulses. Choose Calm to reduce their intensity.
+Open **Pads** to play drums and chords. Change a hit in the beat editor, record a four-bar loop and save your favorite take on this device. Start with **Arcane Synth**, choose **Silent** for motion without sound or let the visuals follow your microphone. Some scenes flash. **Calm** reduces intensity.
 
 ### Reviewer notes
 
-On a fresh install, check that **Arcane Synth** starts without microphone access. Choose **Silent** from the source list and confirm that the visuals continue without playback. Relaunch to check that the last choice of **Arcane Synth** or **Silent** persists. Microphone, system audio and local files require a new selection each session. Choose **Microphone** to test permission and live response. In **Audio**, **Open audio file** appears only with a supported picker on Android, macOS or the Unity Editor. The headset panel calls this **Open file**. On a supported phone, try the camera-based AR experience. Open **Look → Privacy Policy** on a phone or desktop or the **Privacy** button on the headset panel. The app has no user accounts, ads or reviewer login.
+On a fresh install, check that **Arcane Synth** starts without microphone access. Switch to **Silent** and confirm that motion continues without playback. Relaunch to check that the last built-in source returns. Microphone, system audio and local files require a new selection each session.
+
+Test **Microphone** with permission denied, then allowed. Where a file picker is available, try **Audio → Open audio file** on the phone or **Audio → File** on the headset. An imported song may be cached. Save a synth performance and confirm the loop contains only the played events and settings. On a supported phone, check camera-based AR separately.
+
+Open **Look → Privacy Policy** on a phone or desktop or **Privacy** on the headset. The app has no user accounts, ads or reviewer login.
 
 ## Store media & trailers
 

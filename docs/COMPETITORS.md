@@ -72,7 +72,9 @@ Quest listing language that already works: mixed reality, your room, your music,
 | Room | Rare | AR optional | Room scan common | Room Surfaces + passthrough |
 | Persist | Yes | Yes | Often saved looks | Screens yes. Headset no |
 
-## Gaps that block honest marketing
+## Marketing gaps at the time of the review
+
+This list is historical. The [current launch notes](marketing/LAUNCH.md) cover the 80-scene gallery, browser radio, sets, supported file pickers and the sample-free downloads.
 
 1. Name drift: Vibe Vision / Vibe Viz / XR MUSIC VIZ / XR Music Viz.
 2. Headset panel still reads like a status board: Source, Clip (file), ASCII-like meter.

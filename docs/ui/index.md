@@ -1,6 +1,6 @@
 # UI screen audit archive
 
-See the [current screen review](review.md) and [Controls and gestures](current.md) for the redesigned dock, headset panel and current input tests. The images below document earlier builds.
+See [Controls and gestures](current.md) for the current dock, headset panel and browser. The [December screen review](review.md) records an earlier test. The images below document earlier builds.
 
 Captured **5 Dec 2026, morning** (America/Los_Angeles) on LiamBook, Unity **6000.3.14f1**, from `origin/main` (`e860caa`).
 

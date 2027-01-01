@@ -5,9 +5,9 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#0d0d10">
   <title>Compare platforms — Vibe Vision</title>
-  <meta name="description" content="See how the browser player, immersive WebXR view and native builds differ.">
+  <meta name="description" content="Try a beat on your phone, play in a WebXR headset or record four bars on Linux and Quest 3. See the controls before you download.">
   <meta property="og:title" content="Compare platforms — Vibe Vision">
-  <meta property="og:description" content="See how the browser player, immersive WebXR view and native builds differ.">
+  <meta property="og:description" content="Try a beat on your phone, play in a WebXR headset or record four bars on Linux and Quest 3. See the controls before you download.">
   <meta property="og:type" content="website">
   <meta property="og:image" content="https://lab.liambroza.com/VibeViz/media/vibe-vision.jpg">
   <meta name="twitter:card" content="summary_large_image">
@@ -38,24 +38,82 @@
     <section class="wrap page-intro">
       <p class="eyebrow"><svg class="icon" aria-hidden="true"><use href="assets/icons.svg#wave"/></svg> Platforms</p>
       <h1>Where to play</h1>
-      <p class="lead">Play in the browser, sideload the Quest 3 app or try the Linux desktop preview.</p>
+      <p class="lead">Start a scene on your phone or computer. For a four-bar looper and all 80 scenes, choose Linux or Quest 3.</p>
+      <nav class="tour-links" aria-label="Find your platform">
+        <a href="#browser">Browser</a>
+        <a href="#linux">Linux</a>
+        <a href="#quest">Quest 3</a>
+        <a href="#webxr">WebXR</a>
+        <a href="#native-builds" aria-label="More devices">More</a>
+      </nav>
     </section>
-    <section class="wrap section guide">
-      <h2>Play in the browser</h2>
-      <div class="entries">
-        <div><h3>Desktop and mobile browsers</h3><p>Choose Open file, Play synth or Sources on the first screen. All 12 scenes and six palettes work with local audio, the synth, microphone and radio. For microphone access use a secure page and grant permission when prompted. No installation or account required.</p></div>
-        <div><h3>Immersive WebXR</h3><p>A separate particle view for compatible VR browsers with Help, playback and exit controls. Tap left or right to change the palette. While the synth plays, a tap adds a chord and a right-hand hold plays the harp. The full native scene catalog and hand panel are available only in Unity builds.</p></div>
-        <a class="btn primary" href="play.html"><svg class="icon" aria-hidden="true"><use href="assets/icons.svg#play"/></svg> Launch app</a>
+    <section id="browser" class="wrap section platform-tour">
+      <div class="tour-copy">
+        <p class="eyebrow">Browser · 12 scenes</p>
+        <h2>Play a mountain range</h2>
+        <p>Open Pulsar Ridge, choose <strong>Play synth → Pads</strong> and tap <strong>Root</strong> followed by <strong>5th</strong>. Watch the peaks travel through 52 ridges of sound.</p>
+        <p>Try <strong>Open file</strong> for a song on your device. <a href="guide.html#sets">Sets → Copy link</a> shares your scene, palette, intensity and groove. Your audio stays on your device.</p>
+        <a class="btn primary" href="play.html?scene=pulsar&amp;palette=aurora&amp;feel=calm&amp;groove=synthwave"><svg class="icon" aria-hidden="true"><use href="assets/icons.svg#play"/></svg> Try Pulsar Ridge</a>
+        <p class="tour-note">Opens silently in Calm. Some scenes still flash.</p>
       </div>
+      <figure class="panel-preview">
+        <div class="tour-pair">
+          <a href="media/web-pulsar.jpg"><img src="media/web-pulsar.jpg" width="1280" height="720" alt="Pulsar Ridge on desktop with drum and chord pads above the synth controls"></a>
+          <a href="media/web-pulsar-phone.jpg"><img src="media/web-pulsar-phone.jpg" width="720" height="1280" alt="Phone layout with Pulsar Ridge, Play synth, Open file and Sources"></a>
+        </div>
+        <figcaption>Pulsar Ridge playing on desktop and ready to start on a phone. Select either image to enlarge it.</figcaption>
+      </figure>
     </section>
-    <section class="wrap section guide">
-      <h2>Native apps</h2>
+    <section id="linux" class="wrap section platform-tour">
+      <div class="tour-copy">
+        <p class="eyebrow">Linux · x86-64 preview</p>
+        <h2>Build a loop</h2>
+        <p>Press <kbd>K</kbd> for the pads, <kbd>L</kbd> to record and <kbd>1–8</kbd> for drums and chords. Then press <kbd>E</kbd> to change the backing beat while your take plays.</p>
+        <p>Each groove remembers its edits. Keep a second copy under <strong>Pads → Save &amp; timing</strong>. Use <a href="guide.html#looper">Undo clear</a> if you clear the loop by mistake.</p>
+        <a class="text-link" href="index.html#linux">Get the Linux preview <svg class="icon" aria-hidden="true"><use href="assets/icons.svg#arrow"/></svg></a>
+      </div>
+      <figure class="panel-preview">
+        <a href="ui/images/linux-grid.png"><img src="ui/images/linux-grid.png" width="1280" height="800" loading="lazy" alt="Linux beat editor showing four lanes of 16 steps over Mobius Ridge"></a>
+        <figcaption>Linux development player. Use the arrows to move and Space to toggle a hit.</figcaption>
+      </figure>
+    </section>
+    <section id="quest" class="wrap section platform-tour">
+      <div class="tour-copy">
+        <p class="eyebrow">Quest 3 · Build 7</p>
+        <h2>Reach for a chord</h2>
+        <p>Open <strong>Pads</strong> for four drums and four chords. Try a pinch away from the controls, hold it still, then lift your hand to raise the pitch of the Air Harp.</p>
+        <p>Face either open palm toward you to bring the panel back. In <a href="ui/images/xr-setup.png">Setup</a>, adjust reach, pointer smoothing and swipe distance.</p>
+        <a class="text-link" href="index.html#quest">Get the Quest 3 APK <svg class="icon" aria-hidden="true"><use href="assets/icons.svg#arrow"/></svg></a>
+        <p class="tour-note">Debug-signed for sideloading. Build 7 has only been tested offline.</p>
+      </div>
+      <figure class="panel-preview">
+        <a href="ui/images/headset-pads.png"><img src="ui/images/headset-pads.png" width="1440" height="900" loading="lazy" alt="Eight floating pads in front of Phosphor Chandelier with Record, Undo and Clear loop"></a>
+        <figcaption>Headset controls rendered in Unity with a flat camera on Linux.</figcaption>
+      </figure>
+    </section>
+    <section id="webxr" class="wrap section platform-tour">
+      <div class="tour-copy">
+        <p class="eyebrow">WebXR · Headset browser</p>
+        <h2>Step inside the sound</h2>
+        <p>Choose <strong>WebXR → Enter VR</strong> in a compatible headset browser. Your palette and playback carry into one immersive scene, the Particle Chandelier.</p>
+        <p>Point at Help, Play, Pause or Exit VR and pinch or press the trigger. Away from those controls, tap left or right to change colors. The <a href="guide.html#native">native Quest app</a> has the full gallery and loop recorder.</p>
+        <a class="text-link" href="play.html?scene=chandelier&amp;palette=aurora&amp;feel=calm&amp;groove=ambient">Open the browser player <svg class="icon" aria-hidden="true"><use href="assets/icons.svg#arrow"/></svg></a>
+      </div>
+      <figure class="panel-preview">
+        <a href="media/web-xr.jpg"><img src="media/web-xr.jpg" width="1280" height="720" loading="lazy" alt="Particle Chandelier instructions before entering VR in the browser"></a>
+        <figcaption>The entry dialog on a desktop. Immersive playback requires a compatible headset.</figcaption>
+      </figure>
+    </section>
+    <section id="native-builds" class="wrap section guide">
+      <h2>Other devices</h2>
       <div class="entries">
-        <div><h3>Native audio</h3><p>Arcane Synth starts on first launch. Choose Silent in the source list for motion without sound. The app remembers your last choice between the two. Microphone, system audio and files are opt-in each session.</p></div>
-        <div><h3>Desktop</h3><p>The <a href="index.html#linux">Phase 9 Linux x86-64 preview</a> includes all 80 scenes, Explain Mode and the <a href="guide.html#looper">four-bar looper</a>. The <a href="guide.html#beat-editor">16-step beat editor</a> keeps your place when you resize the window. On Linux, install Zenity or KDialog to open local files. System audio requires a virtual input on macOS and still needs verification.</p></div>
-        <div><h3>Quest and Pico</h3><p>The native app adds passthrough, hand gestures, controllers and Explain Mode for all 80 scenes. <a href="index.html#quest">Quest 3 build 7</a> includes adjustable gestures, a thumbnail gallery and <a href="guide.html#controller-feedback">controller vibration for pad strikes</a>. The APK is debug-signed for sideloading. The latest Quest and Pico builds still need testing on a headset.</p></div>
-        <div><h3>Phones and tablets</h3><p>Android AR and iOS builds place a scene in front of you. Android also offers local files when a document picker is available. To open a file on iPhone, use the <a href="play.html">browser player</a>. Physical phone AR and microphone tests are pending.</p></div>
-        <div><h3>Android XR and visionOS</h3><p>Android XR uses the native panel where supported. An earlier Android XR build closed before the panel appeared on the tested device. The latest APK and Play bundle still need a headset test. Unity on visionOS targets a window. The separate SwiftUI and RealityKit prototype focuses on Phosphor Chandelier.</p></div>
+        <div><h3>Phones and tablets</h3><p>Use the <a href="play.html">browser player</a> on iPhone or Android today. The native Unity project also includes AR and a landscape beat editor. Camera placement, file import and microphone access still need device checks.</p></div>
+        <figure class="panel-preview">
+          <a href="ui/images/phone-grid.png"><img src="ui/images/phone-grid.png" width="844" height="390" loading="lazy" alt="Landscape phone layout with the first eight steps and a control to show steps 9–16"></a>
+          <figcaption>Handheld layout simulated on Linux. Switch between the two halves of the bar without closing the editor.</figcaption>
+        </figure>
+        <div><h3>Windows and macOS</h3><p>The downloadable desktop preview is for Linux. On other computers, open a local file in the browser or build the Unity project. System audio on macOS requires a virtual input and still needs verification.</p></div>
+        <div><h3>Pico, Android XR and visionOS</h3><p>These are development targets. An earlier Android XR build closed before the panel appeared. Headset input and passthrough depend on hardware. Unity on visionOS uses a window. The separate SwiftUI and RealityKit prototype runs in the simulator.</p></div>
         <a class="text-link" href="https://github.com/mrhegemon/VibeViz/blob/main/docs/BUILDING.md">Build instructions <svg class="icon" aria-hidden="true"><use href="assets/icons.svg#up"/></svg></a>
       </div>
     </section>

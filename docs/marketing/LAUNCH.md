@@ -1,10 +1,54 @@
-# Marketing, documentation, video and tutorial prep
+# Vibe Vision launch kit
 
-Updated 28 Dec 2026. Use **Vibe Vision** in listings. Unity builds generate sound with Arcane Synth. The [licensing inventory](../LICENSING.md) covers the recordings in older versions. Keep development builds private and check each release package before distribution.
+[Play Pulsar Ridge](https://lab.liambroza.com/VibeViz/play.html?scene=pulsar&palette=aurora&feel=calm&groove=synthwave) · [Compare platforms](../compare.html) · [Download Quest 3 or Linux](https://lab.liambroza.com/VibeViz/#downloads) · [Install and verify](../releases.md)
 
-The promo site lives in [`docs/`](../index.html). GitHub Pages deploys directly from `main` (`/docs`).
+## Lead with a sound people can make
 
-## Website and new media
+**Play a mountain range.** Open Pulsar Ridge on a phone or computer. Choose **Play synth → Pads** and tap **Root**, then **5th**. The thick line marks the newest sound. Follow the peaks as they travel through 52 ridges. Open **Explain** to see which frequencies are moving them.
+
+**Short post**
+
+> What does a chord look like? In Vibe Vision it can draw a mountain range. [Open Pulsar Ridge](https://lab.liambroza.com/VibeViz/play.html?scene=pulsar&palette=aurora&feel=calm&groove=synthwave), choose Play synth and tap a chord under Pads. Try a different palette and send a friend the link from Sets. It opens silently in Calm mode. Some scenes still flash.
+
+**For people who already play music**
+
+> Give your next beat a shape. Pick a scene, record four bars and overdub a chord or a sliding harp note. Change one kick in the backing beat while the loop plays. The Linux preview and Quest 3 build 7 save your synth performance on the device.
+
+## Choose one call to action
+
+| Audience | Lead with | Where to send them |
+| --- | --- | --- |
+| Phone | The player opens silently. Tap **Play synth** or choose a song with **Open file**. Switch palettes and send a set to a friend. | [Try the phone set](https://lab.liambroza.com/VibeViz/play.html?scene=mobius&palette=aurora&feel=calm&groove=ambient) |
+| Desktop browser | Drop a local song on the canvas. Compare two scenes with **Explain** open and the same music playing. | [See the pendants move](https://lab.liambroza.com/VibeViz/play.html?scene=chandelier&palette=aurora&feel=calm&groove=ambient) |
+| Linux | Record a four-bar loop under **K**, then press **E** to edit the beat. Use **Ctrl+F** to search all 80 scenes. | [Get the x86-64 preview](https://lab.liambroza.com/VibeViz/#linux) |
+| WebXR | Carry the browser audio and palette into the Particle Chandelier. Use Help, playback and exit controls inside the view. | [Open the player](https://lab.liambroza.com/VibeViz/play.html) in a compatible headset browser and choose **WebXR** |
+| Quest 3 | Explore the native gallery and spatial pads. Set the distance, pointer and air hand. Try either palm to restore the panel. | [Sideload build 7](https://lab.liambroza.com/VibeViz/#quest) and follow the [first session](../../tools/quest/README.md) |
+
+## Screenshot selections
+
+![The launch set playing on desktop with the eight instrument pads](../media/web-pulsar.jpg)
+
+| Story | Images | Caption |
+| --- | --- | --- |
+| Open the same set on two screens | [Phone](../media/web-pulsar-phone.jpg) · [Desktop](../media/web-pulsar.jpg) | Pulsar Ridge in Aurora with Calm and Synthwave, before and after starting the beat. |
+| Explore without uploading a song | [Start](../media/web-phone.jpg) · [Play](../media/web-desktop.jpg) · [Sources](../media/web-sources.jpg) | Mobius Ridge at phone and desktop sizes, plus the browser input choices. |
+| Learn and share | [Explain](../media/web-explain.jpg) · [Pads](../media/web-pads.jpg) · [Sets](../media/web-sets.jpg) | See what moves the chandelier. Tap a chord. Share the look and the groove. The saved names are examples. |
+| Enter VR | [WebXR preview](../media/web-xr.jpg) | Desktop explanation before entering the immersive view. |
+| Build a beat | [Desktop](../ui/images/linux-dock.png) · [Loop](../ui/images/linux-pads.png) · [Grid](../ui/images/linux-grid.png) | Linux development player showing the synth, looper and beat editor. |
+| Rotate the phone | [Portrait](../ui/images/phone-laser.png) · [Explain](../ui/images/phone-explain.png) · [Grid](../ui/images/phone-grid.png) | Native handheld layouts simulated in the Linux player. |
+| Reach for a chord | [Pads](../ui/images/headset-pads.png) · [Setup](../ui/images/xr-setup.png) · [Perform](../ui/images/xr-performance.png) · [Beat](../ui/images/xr-beats.png) | Unity headset UI shown with a flat camera. |
+
+The [capture notes](../ui/current.md#capture-notes) distinguish the release from the merged development screens. [Rebuild the browser screenshots](../../tools/web/README.md) from local files. Use the development captures for documentation. Record device footage before using headset or AR claims in a store listing.
+
+## What ships
+
+- The web player offers 12 scenes, six palettes and four synth grooves. A shared set contains scene, palette, intensity and groove. It excludes names, audio, file paths, played notes and loop recordings.
+- The native downloads offer 80 scenes, Explain Mode, the 16-step editor, four-bar looper, count-in and **Undo clear**. Automatic and manual performance saves stay on the device.
+- Quest 3 build 7 is a debug-signed sideload tested offline. Linux is an x86-64 preview. WebXR has one immersive view. Direct iPhone and Android users to the browser. Keep other desktop and headset targets in the [build guide](../BUILDING.md).
+- Some scenes flash. Calm lowers intensity and reduces bursts. Native players may start with sound. Radio streams connect to their stations. See [privacy](../privacy.html) and [audio sources](../LICENSING.md).
+- Planned steps such as sending beat edits to a friend belong in the [roadmap](../NEXT.md#what-to-build-next). Test headset reach, gestures, haptics, passthrough and sustained performance on real devices before describing their quality.
+
+## Website media
 
 Use [the landscape film](../media/vision-reel.mp4) for the trailer and [the vertical film](../media/vision-portrait.mp4) for portrait viewing. The browser footage uses scripted input in Chromium and a local WAV of the project’s Arcane Synth. The landscape cut continues into a scripted Unity capture. Both use 30 fps, a 112 BPM edit grid and the original synth recording. Label the phone view as a browser layout preview and the headset view as scripted Unity footage.
 
@@ -18,108 +62,43 @@ Use [the landscape film](../media/vision-reel.mp4) for the trailer and [the vert
 
 [Rebuild and verification instructions](../../tools/web/README.md) cover the cuts, thumbnails and share art. The homepage and gallery link directly into the 12 browser scenes. The full 80-scene catalog and native simulator films are separate from the live browser player.
 
-## Positioning
-
-Turn music into 3D scenes. Try 12 in your browser or explore all 80 in the native app.
-
-### Features
-
-- 80 authored 3D scenes in six groups (including 6 Pulsr-inspired scenes: Pulsar Ridge, Mobius Ridge, Vinyl Grooves, Radar Sweep, Spectral Totem, Wave Ducks)
-- Phosphor Chandelier as the signature centerpiece
-- Doctor Strange–inspired Eldritch hand & controller UX: counter-rotating palm mandalas, left palm-up HUD summon, curved golden casting rays, right pinch-flick scene casting, controller thumbsticks, and braided two-hand energy scaling tether
-- Built-in procedural **Arcane Synth**: 16-step Beat Generator (House, Synthwave, Breakbeat, Ambient), curved 8-pad hexagonal 3D Sound Pad deck (4 velocity-sensitive drums + 4 scale-locked synth chords), and mid-air Arcane Harp
-- Six palettes, including color-blind-friendly Okabe-Ito
-- Calm / Normal / Live reactivity modes
-- On-device audio analysis, no account, no cloud upload
-- Desktop player with a scene browser
-
-### Claims that need a worn-headset test
-
-- Real microphone on Quest or phone
-- Phone AR on hardware
-- System audio on Android or Quest
-- Pico, Android XR, visionOS immersive
-
-## Listing copy
-
-**Short (80 chars).** 80 music-reactive XR scenes, built-in VR synth, 16-step beat maker & sound pads.
-
-**Headset.** Put on a Quest and conjure a crystal chandelier, Pulsar Ridge, or Mandelbulb in the air with Eldritch hand mandalas. Tap Pads or Beat to play the built-in 16-step VR synth, 8-pad hexagonal drum & chord deck, and mid-air Arcane Harp. Step through 80 scenes across 6 palettes. Use Calm if flashes bother you. Audio stays on the device.
-
-**Phone.** Turn live sound or built-in procedural beats into 80 music-reactive 3D scenes, pick a palette, and tap to hide controls. On a supported phone, place visuals in your room with AR.
-
-**Desktop.** Orbit 80 music-reactive 3D scenes, browse by group, jam on the built-in Arcane Synth (`K`, `J`, `1–8`), and hide the dock while a track plays.
-
-**Photosensitivity.** Some scenes flash. Calm disables beat bursts and reduces intensity. It does not remove every flash.
-
-## Documentation state
-
-| Page | Use | State |
-|---|---|---|
-| `README.md` | Builder & user docs | Updated 28 Dec 2026 with audio, playback, headset controls and current captures |
-| `docs/VR-INSTRUMENTS.md` | VR instrument design & roadmap | Written 26 Dec 2026 |
-| `docs/ui/current.md` | UI inventory | Updated 28 Dec 2026 for direct input selection and the current dock |
-| `docs/COMPETITORS.md` | Market review | Updated 26 Dec 2026 |
-| `docs/privacy.md` | Store policy | Ready to host; site has `docs/privacy.html` |
-| `docs/store/release.md` | Multi-store submission | Updated 26 Dec 2026 with iOS, Google Play, PICO, Quest copy & full video manifest |
-| `docs/horizon-submit.md` | Meta Horizon submission | Updated 26 Dec 2026 for 80 scenes, Arcane Synth & Eldritch hands |
-| `docs/index.html` / `scenes.html` / `guide.html` | Public promo site | Updated 28 Dec 2026 with browser and scripted native walkthroughs. Verify publishing separately |
-
-## Rendered feature videos (26 Dec 2026)
+## Earlier simulator footage (26 Dec 2026)
 
 Captured at 30 fps in the standalone Meta XR Simulator player (`-promoReel <dir> [-promoClip <mode>] -promoQuit`) with 48 kHz stereo procedural audio from `ArcaneSynthInput` (no uncleared sample tracks):
 
 | Clip | Mode flag | Format | Length | Web copy (`docs/media/`) | Store master (`Builds/Promo/`) | What it shows |
 |---|---|---|---|---|---|---|
 | Main Dynamic Trailer | `reel` (default) | 16:9 `1280×720` | 22 s | `quest-sim-reel.mp4` | `vibe-vision-dynamic-reel.mp4` | Natural orbit across 6 scenes, World HUD pokes, Eldritch mandalas, Sound Pads, two-hand tether, Air Harp |
-| Doctor Strange Hands & UI | `arcane-hands` | 16:9 `1280×720` | 12 s | `arcane-hands-ui.mp4` | `vibe-vision-arcane-hands.mp4` | Left palm-up HUD summon bloom, curved golden casting rays, pinch-flick cast, braided two-hand tether |
+| Hand gestures and panel | `arcane-hands` | 16:9 `1280×720` | 12 s | `arcane-hands-ui.mp4` | `vibe-vision-arcane-hands.mp4` | Earlier left-palm panel gesture, curved golden casting rays, pinch-flick cast, braided two-hand tether |
 | VR Synth & Sound Pads | `vr-synth` | 16:9 `1280×720` | 14 s | `vr-synth-pads.mp4` | `vibe-vision-vr-synth-pads.mp4` | 8-pad curved hexagonal deck (`KICK`..`OCT`), 16-step Beat Generator (`Synthwave`/`House`/`Breakbeat`), Air Harp |
 | Pulsr 3D Scenes Beauty | `pulsr-scenes` | 16:9 `1280×720` | 15 s | `pulsr-scenes.mp4` | `vibe-vision-pulsr-scenes.mp4` | Unobstructed full-bleed beauty orbit of all 6 Pulsr scenes (`Pulsar Ridge`, `Mobius Ridge`, `Vinyl Grooves`, `Radar Sweep`, `Spectral Totem`, `Wave Ducks`) |
 | Portrait Store Preview | `portrait-store` | 9:16 `720×1280` | 12 s | `store-portrait-preview.mp4` | `vibe-vision-portrait-9x16.mp4` | Vertical 9:16 Apple App Store & Google Play preview |
 
 Do not use `docs/media/quest-3-running.png` (broken stereo spectrogram) or the 5 Dec Quest HUD photo as current UI.
 
-## Tutorial scripts
+## Demonstrations
 
 ### Browser, 30 seconds
 
-1. On the homepage, enable the preview audio. Step from Mobius Ridge to Pulsar Ridge.
-2. Choose Play in browser, then Play synth. Drag to move around the ridge.
-3. Press S to select another scene, then 1–8 to add percussion and chords.
-4. Press P to change colors. Press H to hide the controls and H again to bring them back.
+1. Open the linked Pulsar Ridge set. Let the silent scene run for a moment, then start the synth.
+2. Open **Pads**. Tap **Root** and **5th**. Follow the two waves through the ridges.
+3. Open **Explain** and point out the bass bands. Close it and change the color.
+4. Choose **Sets → Copy link**. Open it on a second screen to show the new palette and silent start.
 
-### Native desktop, 45 seconds
+### Linux preview, 45 seconds
 
-1. Open the window. Phosphor Chandelier is already moving.
-2. Press Tab, pick Pulsar Ridge or Laser Hall, close the browser.
-3. Press `K` to show the 3D Sound Pad deck, `J` for the 16-step beat, and tap `1–8` to jam.
-4. Open Look, switch palette to Ocean, set Calm, close.
-5. Press H. Move the mouse to bring Controls back.
+1. Search for Mobius Ridge with **Ctrl+F**. Select it and press **K**.
+2. Start **Record** and use **1–8** for drums and chords. Wait for the next four bars, then overdub.
+3. Open the beat editor with **E** and change the last kick. Return with **K**.
+4. Choose **Clear loop** and **Undo clear**. Show **Save & timing** and keep a separate copy.
 
-### Phone, 40 seconds
+### Quest 3, first hardware session
 
-1. Launch. Tap empty space to hide the dock.
-2. Tap again, open Audio and choose Arcane Synth or Silent.
-3. Open Look, pick a palette.
-4. If AR is available, walk around the scene. Recentre from Look.
+1. Start at low volume. Choose **Feel → Calm**. Set a comfortable distance and tilt under **Setup**.
+2. Open **Scenes** and choose a thumbnail. Select **?** to explain the response.
+3. Choose Arcane Synth under **Audio**, open **Pads**, and play one drum and one chord. Try the harp away from the controls.
+4. Hide the panel and recover with each palm separately. Report any missed gestures or stuck notes with the build and headset OS. Follow the [hardware checklist](../../tools/quest/README.md).
 
-### Headset, 60 seconds
+## Publishing references
 
-1. Raise your left palm toward your eyes (~0.4 s) to summon the VIBE VISION panel with Eldritch hand mandalas.
-2. Point at Audio and pinch. Choose Arcane Synth, then try Next, Palette and Feel.
-3. Tap **Pads** and **Beat** to summon the curved 8-pad Sound Pad deck and 16-step Beat Generator; strike drums & chords or pinch-hold in open space for the mid-air Arcane Harp.
-4. Two-hand pinch-grab to stretch the braided energy tether and scale the 3D sculpture; tap Pin to lock it.
-5. Hide the panel; left palm-up or Menu brings it right back.
-
-## Store media checklist
-
-- Icon: `Assets/XrMusicViz/Icon/icon-1024.png`
-- Feature graphic: `docs/assets/arcane-tether.png`, `docs/assets/vr-synth-pads.png`, or `docs/assets/pulsar-ridge.png`
-- Landscape trailers: `Builds/Promo/vibe-vision-dynamic-reel.mp4` (+ feature cuts `arcane-hands`, `vr-synth-pads`, `pulsr-scenes`)
-- Vertical mobile preview: `Builds/Promo/vibe-vision-portrait-9x16.mp4`
-- Privacy URL: hosted `docs/privacy.md` / `docs/privacy.html`
-
-## Open items before live store launch
-
-- Replace or supplement simulator footage with a worn Quest 3 passthrough capture once a headset pass is recorded
-- Recapture desktop & phone dock stills showing the full 80-scene browser (current desktop/phone dock stills show the earlier 53-scene browser)
+The [homepage](../index.html), [gallery](../scenes.html) and [guide](../guide.html) are served from the repository’s docs folder on main. Keep media labels and the [license inventory](../LICENSING.md) with any reused assets. The [store copy](../store/release.md) and [Quest listing](../horizon-submit.md) are drafts. Review current device footage and results before submitting them.

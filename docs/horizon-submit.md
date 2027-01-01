@@ -1,6 +1,6 @@
 # Horizon store listing
 
-Paste text and the clicks only you can make for one Meta Horizon app. Application id: `com.mrhegemon.xrmusicviz`.
+Draft copy and submission notes for the Meta Horizon app with package ID `com.mrhegemon.xrmusicviz`.
 
 This page does not log in, does not upload a build, and does not submit the app. Button labels are the ones in Meta's publish docs as of 9 Dec 2026.
 
@@ -8,7 +8,7 @@ The [privacy policy](https://github.com/mrhegemon/VibeViz/blob/main/docs/privacy
 
 ## Listing copy
 
-Paste each block as-is. Limits are Meta's: name 40, short description 500, long description 1500.
+Use this draft after checking each feature on a worn headset with the signed store candidate. The [build 7 download](releases.md) is a debug-signed sideload. The [new screenshots](marketing/LAUNCH.md#screenshot-selections) show Unity previews. Replace those with device captures for submission.
 
 ### Name
 
@@ -19,21 +19,19 @@ Vibe Vision
 ### Short description
 
 ```
-80 music-reactive 3D visuals for Quest with Eldritch hand controls and a built-in VR synth (16-step beat generator, 8 playable sound pads, and mid-air harp). Reacts to the synth, microphone, or silent demo tone. Audio is analysed in memory on the headset — never recorded, stored, or uploaded.
+Play a chord and watch the peaks roll through Pulsar Ridge. Explore 80 music-reactive scenes on Quest, build a beat with eight pads and layer four bars of drums, chords and air harp. Start with the built-in synth or let the visuals follow your microphone.
 ```
 
 ### Long description
 
 ```
-Vibe Vision is a music visualizer and spatial VR synth for Meta Quest. Eighty scenes across six groups (Spectrum, Waves, Light, Fractals, Creatures, Mobiles) hang in your room — including Phosphor Chandelier, Pulsar Ridge, Mobius Ridge, Vinyl Grooves, Wave Ducks, Laser Hall, Mandelbulb, and Room Surfaces, which puts spectrum bars on detected floors, tables, and walls.
+Play a mountain range. Strike a chord on the spatial pads and watch a new ridge rise in front of you. Keep the same beat running and switch to Laser Hall. Choose the question mark to learn what each scene does with the bass, mids and treble.
 
-Tracked hands and controllers project counter-rotating Eldritch rune mandalas, curved golden casting rays, and a two-hand scaling tether. Raise your left palm to summon or recenter the VIBE VISION panel, flick-cast or use thumbsticks to browse scenes, and grab or pin sculptures in passthrough or virtual backdrops.
+Explore 80 scenes and six palettes. Face either open palm toward you to bring back the panel. Adjust its distance and tilt in Setup. Point and pinch or use a controller to select a scene. With the synth running, hold a pinch in open space to play the air harp.
 
-Tap Pads or Beat to play the built-in Arcane Synth: a 16-step beat generator (House, Synthwave, Breakbeat, Ambient), a curved 8-pad hexagonal 3D drum and chord deck, and a mid-air Arcane Harp. Everything runs procedurally on-device with no tracks or microphone required.
+Build a rhythm in the 16-step editor, then record four bars on the pads. Add another layer, undo an accidental clear or keep a copy of your performance on the headset.
 
-Microphone audio is analysed in memory on the headset — never recorded, saved, or uploaded. No account and no server. If you deny the microphone, the Arcane Synth and silent demo tone still run. Hearing other apps via loopback is optional.
-
-Some visuals flash on the beat (Hard Cut Burst, Bloom Nova). Calm disables beat bursts and lowers intensity, though not every flash is removed. Six palettes including Okabe-Ito. Passthrough uses OpenXR; CAMERA is not declared.
+Start with Arcane Synth, choose Silent for motion without sound or use the microphone to follow the room. Microphone access is optional. Some scenes flash. Calm reduces intensity and turns off beat bursts. Flashes can still occur.
 ```
 
 ### Category
@@ -65,15 +63,15 @@ Do not select **Comfortable**. No worn session is on record, so do not claim a l
 Paste this if the form asks why `RECORD_AUDIO` is in the manifest, and paste it again into **Notes for the Reviewer**.
 
 ```
-RECORD_AUDIO lets the visuals react to the microphone. Audio is analysed in memory on the device. It is not recorded, stored, or uploaded. If the microphone is denied, the built-in procedural Arcane Synth (16-step beat generator, 8 playable sound pads via the Pads/Beat buttons) and the silent demo tone still run with zero external files. Loopback, which hears other apps after the system prompt, is optional and is not required to install or to use the app. CAMERA is not declared. If the form also lists MODIFY_AUDIO_SETTINGS, the app does not change the system volume.
+RECORD_AUDIO lets the visuals follow room sound when the user selects Microphone. The app analyzes microphone samples in memory on the headset and discards them. Arcane Synth and Silent work without permission. On supported devices, system audio requires a separate opt-in. The looper saves synth events and settings on the device and excludes microphone and system audio.
 ```
 
 ### Leave these out of every field
 
 - Do not claim there is no flashing, and do not answer a questionnaire that way. Hard Cut Burst and Bloom Nova flash with the beat. Calm lowers intensity and disables beat bursts, but does not eliminate all flashing.
-- Do not claim the sample tracks are included, and do not claim they are CC0. A store build leaves them out and starts on the demo tone / procedural Arcane Synth. The tags are in [LICENSING.md](LICENSING.md).
+- Do not claim the sample tracks are included, and do not claim they are CC0. A store build leaves them out and starts with Arcane Synth. The tags are in [LICENSING.md](LICENSING.md).
 - Loopback is optional. Do not claim the app needs other apps' audio.
-- Audio is analysed in memory. Do not claim it is recorded, stored, or uploaded.
+- Specify the input when describing storage. Microphone samples stay in memory. A file chosen for playback may be cached. Synth saves contain notes, beats and settings. See the [privacy policy](privacy.md#audio).
 
 ### Store trailers & feature clips (26 Dec 2026)
 

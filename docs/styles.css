@@ -359,3 +359,27 @@ kbd { display:inline-block; background:var(--panel); padding:4px 10px; border:1p
 @media(max-width:560px) {
   .group ul { grid-template-columns:1fr }
 }
+
+/* Platform guide */
+.tour-links { display:flex; flex-wrap:wrap; gap:0 24px; margin-top:18px }
+.tour-links a { display:inline-flex; align-items:center; min-height:44px; font-size:15px; color:var(--accent); font-weight:580 }
+.platform-tour { display:grid; grid-template-columns:minmax(0, 2fr) minmax(0, 3fr); align-items:center; gap:6% }
+.tour-copy { display:grid; justify-items:start; gap:16px; min-width:0; text-wrap:pretty; color:#cfccd0; line-height:1.6; font-size:17px }
+.tour-copy h2 { color:var(--text); line-height:1.1 }
+.tour-copy strong { color:var(--text); font-weight:575 }
+.tour-copy p a { text-decoration:underline; text-underline-offset:4px; color:var(--accent) }
+.tour-copy .tour-note { font-size:14px; color:var(--muted); margin-top:-6px }
+.tour-copy .btn { margin-top:5px }
+.tour-pair { display:grid; grid-template-columns: minmax(0,256fr) minmax(0,81fr); gap:clamp(8px,1vw,16px) }
+.platform-tour figure a { display:block }
+.platform-tour figure img { width:100%; border:1px solid var(--line); border-radius:12px }
+.tour-links a:hover, .tour-copy p a:hover { color:var(--text) }
+.platform-tour figure a:hover img { border-color:var(--accent) }
+@media(max-width:900px) {
+  .platform-tour { grid-template-columns:100%; gap:24px }
+  .tour-copy { gap:12px; max-width:64ch; font-size:16px }
+  .tour-links { gap:0 18px }
+  .tour-links a { font-size:14px }
+  #browser.platform-tour figure { grid-row:1 }
+  .platform-tour .tour-pair img { border-radius:7px }
+}

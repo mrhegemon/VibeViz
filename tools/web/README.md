@@ -41,6 +41,10 @@ npm run test:devices
 - The audio test passes 8 kHz and 44.1 kHz PCM files through the picker or a blocked drop and checks the 1 kHz peak at the analyser. A moving playback clock alone can hide a silent file. The test also selects the same file twice, then returns to the synth.
 - The [screen review](../../docs/ui/review.md) separates simulation from hardware checks.
 
+## Refresh player screenshots
+
+From the repository root, run `node tools/web/capture-controls.cjs Builds/DocsWeb` to review the JPEGs, or omit the directory to write to `docs/media`. The script uses the installed Playwright Chromium and serves requests directly from local files. It runs in fresh browser profiles with muted output and uses only the built-in synth for playback. Two portrait captures show silent sets at 360 × 640 CSS pixels, saved at 720 × 1280. Seven desktop views use 1280 × 720. The Pulsar Ridge pair shows the same set before and after starting the synth. WebXR shows the entry information on a flat screen. Scenes animate live, so individual frames will vary.
+
 ## Regenerate the site media
 
 Start the [preview server](#preview) in another terminal. From the repository root, use the installed browser dependencies, FFmpeg with H.264 and AAC, ffprobe and cwebp.
@@ -49,14 +53,15 @@ Start the [preview server](#preview) in another terminal. From the repository ro
 cd tools/web
 npm run capture
 node player-film.cjs
+node capture-controls.cjs
 cd ../..
 python3 tools/media/build_reels.py
 python3 tools/web/package_site.py
 ```
 
-The capture scripts accept the site root as their first argument, including the trailing slash. For another port use `npm run capture -- http://127.0.0.1:8000/docs/` and `node player-film.cjs http://127.0.0.1:8000/docs/`.
+`capture.cjs` and `player-film.cjs` accept the site root as their first argument, including the trailing slash. For another port use `npm run capture -- http://127.0.0.1:8000/docs/` and `node player-film.cjs http://127.0.0.1:8000/docs/`.
 
-`capture.cjs` writes 12 WebP scene images, the hero fallback and the 1200 × 630 share image. `player-film.cjs` opens a local recording of the project’s Arcane Synth, analyses it offline and steps the browser at 30 fps. It writes the phone, desktop and Sources stills to `docs/media` and keeps frame sequences and intermediate clips in `Builds/Preview`. The reel builder combines those clips with the scripted Unity hand-controls capture. See the [media notes](../../docs/marketing/LAUNCH.md) for the cuts and source labels.
+`capture.cjs` writes 12 WebP scene images, the hero fallback and the 1200 × 630 share image. `player-film.cjs` opens a local recording of the project’s Arcane Synth, analyses it offline and steps the browser at 30 fps. It writes the phone, desktop and Sources stills to `docs/media` and keeps frame sequences and intermediate clips in `Builds/Preview`. Run `capture-controls.cjs` last to replace the film stills with current player screenshots. The reel builder combines those clips with the scripted Unity hand-controls capture. See the [media notes](../../docs/marketing/LAUNCH.md) for the cuts and source labels.
 
 ## Manual checks before publishing
 

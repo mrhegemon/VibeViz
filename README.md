@@ -4,7 +4,17 @@
 
 **[Explore the site](https://lab.liambroza.com/VibeViz/) · [Play in the browser](https://lab.liambroza.com/VibeViz/play.html) · [Quest 3 and Linux downloads](https://lab.liambroza.com/VibeViz/#downloads) · [Project review and roadmap](docs/NEXT.md)**
 
-Vibe Vision turns music into 3D visuals and lets you play an instrument inside them. The browser player has 12 scenes, six palettes and a separate immersive WebXR particle view. The native Unity app has 80 scenes in six groups, including Room Surfaces, which places spectrum bars on detected floors, tables and walls.
+**[Play a mountain range](https://lab.liambroza.com/VibeViz/play.html?scene=pulsar&palette=aurora&feel=calm&groove=synthwave)** on your phone or computer. Choose **Play synth → Pads** and tap **Root**, then **5th**. Follow the peaks of your chord as they drift through Pulsar Ridge. The link opens silently in Calm mode. Some scenes still flash.
+
+| Where to start | What you can do |
+| --- | --- |
+| [Phone or desktop browser](https://lab.liambroza.com/VibeViz/play.html) | Play 12 scenes, open a local file or try the synth. Send a friend a look and groove with **Sets → Copy link**. |
+| [Linux x86-64](docs/releases.md#linux--phase-9-desktop-preview) | Explore 80 scenes, edit a 16-step beat and record a four-bar performance. Keep a copy on this device. |
+| [Quest 3 build 7](tools/quest/README.md) | Sideload the APK for the native gallery, adjustable panel and spatial pads. This build still needs a worn-headset test. |
+| [WebXR](docs/ui/current.md#browser-and-webxr) | Enter one immersive Particle Chandelier scene from a compatible headset browser. The browser’s audio and palette carry over. |
+| [Other native targets](docs/BUILDING.md) | Build the Unity project for other desktops, phones and headsets. Availability and hardware checks vary by target. |
+
+[See the controls](docs/compare.html) · [What to build next](docs/NEXT.md#what-to-build-next) · [Launch copy and screenshots](docs/marketing/LAUNCH.md)
 
 ## Browser quick start
 
@@ -19,6 +29,8 @@ The [player](https://lab.liambroza.com/VibeViz/play.html) opens silently. Choose
 Local files and microphone audio stay on the device. Pause to stop the microphone. Radio connects to the selected station. If a station blocks analysis, the player uses demo motion and disables EQ.
 
 ![Browser player with Mobius Ridge and the two-row desktop dock](docs/media/web-desktop.jpg)
+
+[Phone view](docs/media/web-phone.jpg) · [Explain Mode](docs/media/web-explain.jpg) · [Saved sets](docs/media/web-sets.jpg) · [WebXR entry](docs/media/web-xr.jpg)
 
 - **Browse** by selecting the scene name or pressing **S**, even before starting audio. Drag to orbit. Scroll to zoom. Some scenes flash. Choose **Calm** to soften their response.
 - **Explain** or **?** shows how the scene responds to the music, with a live 48-band spectrum. Try the arrows to compare two scenes.
@@ -44,27 +56,29 @@ All four cuts use the project’s Arcane Synth audio. The scripted Unity clips s
 
 Both builds restore your latest synth performance, keep a separate saved copy and offer **Undo clear** for the four-bar looper. Select **?** beside the scene title to see how each of the 80 scenes reacts to sound. Quest build 7 adds a thumbnail gallery, adjustable gestures and beat editing. The APK is debug-signed for sideloading and still needs testing on a headset. The Linux preview adds keyboard navigation, local file selection and visual delay controls.
 
-The [controls guide](docs/ui/current.md) shows the build 7 menus. The desktop and handheld images below come from an earlier macOS development run.
+The [controls guide](docs/ui/current.md) covers both downloads. The images below show the merged Unity development player on Linux. The phone layout is simulated and the headset instrument is shown through a flat camera.
 
-![Unity desktop with scene navigation, transport, Audio, Look and Help](docs/media/ui-desktop.jpg)
+![Phosphor Chandelier above the Linux player dock with scene, audio, volume and instrument controls](docs/ui/images/linux-dock.png)
 
-Choose **Audio** beside Play to select an input directly. Open **Look** for palette, backdrop, intensity and recentering. The question mark explains the current scene and shows controls. The [native guide](docs/ui/desktop-macos.md) covers compact screens and file import.
+Choose **Audio** beside Play to select an input. **Look** changes the palette, backdrop and intensity. Use **Ctrl+F** to search the scene gallery. Press **K** for pads or **E** for the grid.
 
-![Unity handheld dock, Audio and Look in the macOS handheld preview](docs/media/ui-phone.jpg)
+![Eight native headset pads and four-bar recording controls in a flat Unity preview](docs/ui/images/headset-pads.png)
+
+[Portrait layout](docs/ui/images/phone-laser.png) · [Landscape beat editor](docs/ui/images/phone-grid.png) · [Headset setup](docs/ui/images/xr-setup.png) · [Save and timing controls](docs/ui/images/xr-performance.png)
 
 The [SwiftUI and RealityKit prototype](visionOS/Phosphor/README.md) has its own room controls and bundled demo. It runs separately from the Unity app.
 
 <details>
 <summary>Earlier Meta XR Simulator recordings and scene gallery</summary>
 
-![Doctor Strange Eldritch hand mandalas and braided two-hand scaling tether over Mobius Ridge](docs/assets/arcane-tether.png)
+![Hand mandalas and braided two-hand scaling tether over Mobius Ridge](docs/assets/arcane-tether.png)
 
 ### Feature Videos (Meta XR Simulator, 30 fps with live Arcane Synth audio)
 
 | Video | Format | Highlights |
 |---|---|---|
 | [Main Dynamic Trailer](docs/media/quest-sim-reel.mp4) (`22 s`) | 16:9 `1280×720` | Natural camera orbit across 6 scenes, World HUD pokes, Eldritch hand mandalas, Sound Pads, two-hand tether & Air Harp |
-| [Doctor Strange Arcane Hands & World UI](docs/media/arcane-hands-ui.mp4) (`12 s`) | 16:9 `1280×720` | Left palm-up HUD summon bloom, curved golden casting rays, pinch-flick scene cast & braided two-hand scaling tether |
+| [Arcane Hands & World UI](docs/media/arcane-hands-ui.mp4) (`12 s`) | 16:9 `1280×720` | Left palm-up HUD summon bloom, curved golden casting rays, pinch-flick scene cast & braided two-hand scaling tether |
 | [Pulsr-Inspired 3D Scenes Showcase](docs/media/pulsr-scenes.mp4) (`15 s`) | 16:9 `1280×720` | Full-bleed beauty orbit of all 6 Pulsr scenes (`Pulsar Ridge`, `Mobius Ridge`, `Vinyl Grooves`, `Radar Sweep`, `Spectral Totem`, `Wave Ducks`) |
 | [Portrait Mobile Store Preview](docs/media/store-portrait-preview.mp4) (`12 s`) | 9:16 `720×1280` | Vertical Apple App Store & Google Play preview across 4 scenes |
 

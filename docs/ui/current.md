@@ -2,7 +2,7 @@
 
 The Unity player has 80 scenes. The browser player has 12 scenes and a separate immersive WebXR particle view. They use different gestures for changing what you see.
 
-The instructions below cover [Quest 3 build 7 and the Phase 9 Linux preview](../releases.md). Earlier screenshots predate the new menus and performance saves.
+The instructions below cover [Quest 3 build 7 and the Phase 9 Linux preview](../releases.md). The first two captures show the release panel. The newer screenshots below show the merged browser and Unity controls. See [capture notes](#capture-notes) for the differences.
 
 ## Native headset
 
@@ -27,7 +27,13 @@ The upper right shows the input detected on each side. A tracked hand takes prec
 
 ![Eight scene thumbnails with groups and page navigation in the headset panel](images/gallery-build7.png)
 
-The [earlier Audio panel](images/sources-preview.png) shows the choices on the Mac capture host. Available inputs depend on the headset and its installed file picker.
+![Native Setup panel for reach, swipe distance, pointer smoothing and sync](images/xr-setup.png)
+
+Start with **Distance** and **Drop**. Reach for a corner without leaning forward. If short movements change scenes accidentally, increase **Swipe**. If they do nothing, try a shorter distance. Only adjust **Sync** when the picture leads the sound.
+
+![Headset performance page with Save copy, Load copy, metronome and count-in](images/xr-performance.png)
+
+Open [the lane editor](images/xr-beats.png) to change the backing beat. [View all eight pads](images/headset-pads.png) to record a layer. The file option depends on the headset’s installed picker.
 
 Point at a button to see its hint, then pinch or pull a trigger. At close range, touch it and draw back before pressing again. A direct poke takes priority over the same hand’s ray. After tracking drops, open your fingers or release the trigger to re-arm.
 
@@ -41,11 +47,11 @@ Point at a button to see its hint, then pinch or pull a trigger. At close range,
 
 ## Native desktop and phone
 
-![The Linux preview playing a four-bar loop](images/linux-looper.png)
+![Linux development player ready to record a four-bar loop over Mobius Ridge](images/linux-pads.png)
 
 Open **Pads** in the dock, choose **Audio → Synth pads** or press **K**. **Record** starts the beat and captures up to four bars. Press **L** to start or finish a take from the keyboard. Play the pads or drag across the Air Harp for pitch and up for brightness. See [overdubbing and undo](../VR-INSTRUMENTS.md#four-bar-looper).
 
-![The Linux preview with an added kick on step 16 while a recorded loop plays](images/beat-editor.png)
+![The desktop beat editor showing the 16 steps of the Synthwave preset](images/linux-grid.png)
 
 In the [Phase 9 Linux preview](../releases.md), choose **Edit beat** on the deck or press **E** to open the [beat editor](../VR-INSTRUMENTS.md#beat-editor). On a phone the numbered ranges switch between groups of four or eight steps. Resizing or rotating keeps the last range you selected or the last step you edited in view. Short screens place play and pause in the header. **Pads** returns to the looper. Quest build 7 also offers a lane editor.
 
@@ -53,11 +59,17 @@ Select the scene thumbnail or name to browse all 80 previews. A check marks the 
 
 Use **Ctrl+F** to search the gallery, **Tab** and **Shift+Tab** to move through visible controls and **Escape** to close a panel. Use arrows and Space in the step grid. Open **Pads → Save & timing** to try recording aids and keep a manual copy. **Undo clear** restores the previous loop during this session. See [timing and storage](../VR-INSTRUMENTS.md#timing-and-storage).
 
-![Explain beside the active scene on a short landscape screen](images/explain-landscape.png)
+![Explain beside Mobius Ridge in the landscape phone preview](images/phone-explain.png)
 
-On a phone, use the hardware volume buttons. Tap the scene to hide or restore the dock. Drag to orbit and pinch to zoom outside AR. In creature scenes a drag touches the creatures. In AR, walk around or choose **Look → Recenter**. On desktop, hover for shortcut hints or see the [full keyboard list](../../README.md#controls).
+[Portrait dock](images/phone-laser.png) · [Landscape beat editor](images/phone-grid.png)
+
+On a phone, use **Mute** in the dock or the hardware volume buttons. Tap the scene to hide or restore the dock. Drag to orbit and pinch to zoom outside AR. In creature scenes a drag touches the creatures. In AR, walk around or choose **Look → Recenter**. On desktop, hover for shortcut hints or see the [full keyboard list](../../README.md#controls).
 
 ## Browser and WebXR
+
+[Try the launch set](https://lab.liambroza.com/VibeViz/play.html?scene=pulsar&palette=aurora&feel=calm&groove=synthwave) on a phone or computer. Tap **Play synth**, open **Pads** and compare **Root** with **5th**. Open **Sets → Copy link** to pass along the scene, palette, intensity and synth groove. The link leaves out the set name, the audio and the notes you play.
+
+[Phone start](../media/web-pulsar-phone.jpg) · [Desktop pads](../media/web-pulsar.jpg) · [Saved sets](../media/web-sets.jpg) · [Explain Mode](../media/web-explain.jpg)
 
 Open **? Explain** before or during playback. On the web, the spectrum shows the scene’s 48 frequency bands. Try changing scenes to compare how each responds to the same music. Expand **What changes in WebXR?** before entering the immersive view.
 
@@ -67,15 +79,13 @@ Use **Open file**, **Play synth** or **Sources** on the first screen. A dropped 
 
 The dock shows the selected scene and input. Choose **Pads** for the drum and chord deck. The compact toolbar uses **Color** and **Feel** to cycle settings. Open the menu at the top for the guide, theme and fullscreen when available. For the desktop harp, turn on **Air harp** or hold Shift while dragging.
 
-Select **WebXR** for a preview of the controls. In the headset, aim and pinch or press a trigger to use Help, Play or Pause and Exit VR. Away from the controls, a quick left pinch or trigger selects the previous palette, and right selects the next one. Both strike a chord. With Arcane Synth, a tracked right hold starts the harp. Releasing, losing the pose or leaving the session ends the note.
+Select **WebXR** for a [preview of the controls](../media/web-xr.jpg). In the headset, aim and pinch or press a trigger to use Help, Play or Pause and Exit VR. Away from the controls, a quick left pinch or trigger selects the previous palette, and right selects the next one. Both strike a chord. With Arcane Synth, a tracked right hold starts the harp. Releasing, losing the pose or leaving the session ends the note.
 
 ## Test evidence and device checks
 
 Start with the [five-minute Quest 3 check](../../tools/quest/README.md#five-minute-check) for build 7. It includes the install and version checks and the expected result of opening the Quest menu during a take.
 
-The new panel and landscape images come from a Linux development player with a flat camera. The looper and beat editor images show Phase 7. The [December 28 screen review](review.md) and [Quest 3 device check](quest-3.md) cover a separate diagnostic build. That build regained focus after sleep and wake on an unworn headset. The [older device photos and simulator walkthroughs](index.md) also predate this panel. The desktop player runs the button checks with virtual input. For portrait coverage, add `-uiHandheld -uiCaptureSize 390x844` to the development player's `-uiSelfTest` command. The browser tests simulate select events and pose loss. These checks cannot measure physical comfort or tracking accuracy.
-
-On each target headset, record the OS and build, then verify the following.
+The [December 28 review](review.md) and [Quest 3 device check](quest-3.md) cover a different diagnostic build. That build regained focus after sleep and wake on an unworn headset. Record the headset model, OS version and app build. Run these checks while wearing the headset with build 7 installed.
 
 1. Use each hand and each controller separately. Mix inputs if the runtime supports it. Cover one hand, then uncover it with fingers still pinched. Verify no action fires on return.
 2. Poke once and slide sideways across a row. Check that only the first button fires. Repeat at a button boundary and with an aim ray pointed elsewhere.
@@ -83,3 +93,10 @@ On each target headset, record the OS and build, then verify the following.
 4. Reach all eight pads while seated, then standing. Grab and release the scene with either hand and with both. Verify Pin, Hide and palm recovery.
 5. Check microphone denial and recovery, visual comfort in Calm, hand jitter, audio latency and frame timing. Report hardware results separately from simulator captures.
 6. Compare slow and fast controller taps, then point and hold the trigger. Expect one pulse per accepted note on the correct side. Cross hands to reach opposite pads and switch one controller to hand tracking. Check that replay alone gives no pulse with **Pads** open. Close the deck to hear and feel the beat, then select **Calm**. Repeat after the system menu opens and closes.
+
+## Capture notes
+
+- The browser screenshots use the [local Chromium capture script](../../tools/web/capture-controls.cjs). The phone viewport is emulated. The WebXR image is the entry dialog before an immersive session. The four names in the Sets dialog are examples created for the capture.
+- [Controls](images/controls-build7.png) and [Gallery](images/gallery-build7.png) are Unity previews from the [build 7 source](https://github.com/mrhegemon/VibeViz/tree/quest-build-7). The [older looper](images/linux-looper.png) and [edited beat](images/beat-editor.png) preserve the Phase 7 layout.
+- The remaining native views use [the merged source](https://github.com/mrhegemon/VibeViz/tree/0c60a5531c01e5320b95787e11da1debd3b852a4) in a Unity 6000.7.1f1 Linux development build. The dock is 1440 × 900, the instruments 1280 × 800 and the simulated phone views 430 × 932 and 844 × 390. The published downloads predate the merged styling and landscape changes.
+- The capture copy used the steady camera and the panel camera to keep menus framed. It stopped before switching audio inputs. Screens ran on a virtual display with software rendering and muted output. These images show placement and labels. They cannot establish tracking quality, physical reach, real-world room placement or speaker latency.
