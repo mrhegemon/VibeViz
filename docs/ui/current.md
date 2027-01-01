@@ -67,7 +67,11 @@ On a phone, use **Mute** in the dock or the hardware volume buttons. Tap the sce
 
 ## Browser and WebXR
 
-[Try the launch set](https://lab.liambroza.com/VibeViz/play.html?scene=pulsar&palette=aurora&feel=calm&groove=synthwave) on a phone or computer. Tap **Play synth**, open **Pads** and compare **Root** with **5th**. Open **Sets → Copy link** to pass along the scene, palette, intensity and synth groove. The link leaves out the set name, the audio and the notes you play.
+[Try the launch set](https://lab.liambroza.com/VibeViz/play.html?scene=pulsar&palette=aurora&feel=calm&groove=synthwave) on a phone or computer. Tap **Play synth**, open **Pads** and compare **Root** with **5th**.
+
+Select **Beats**, choose **Pads → Edit beat** or press **E** to [remix one bar](../guide.html#beats). On a phone, choose a lane and tap any of the 16 steps. On a wide screen, use the four rows. Use the arrows to move between steps and Space to toggle a hit. **Play beat** switches to Arcane Synth. Each groove keeps its pattern in this tab until you reload. **Clear** empties all four rows. **Undo** reverses an edit. **Reset** restores the groove preset.
+
+**Copy link** in Beats includes the pattern, scale, scene, palette, intensity and groove. A beat link opens the editor silently. Change a hit and send a new link back using **Share** where available or paste it into a reply. **Original** restores the received beat. Use **Sets → Save set** to keep a named copy. Links omit the name, audio and live pad and harp performances.
 
 [Phone start](../media/web-pulsar-phone.jpg) · [Desktop pads](../media/web-pulsar.jpg) · [Saved sets](../media/web-sets.jpg) · [Explain Mode](../media/web-explain.jpg)
 

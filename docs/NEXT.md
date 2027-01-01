@@ -4,15 +4,15 @@ The [current controls guide](ui/current.md) covers Quest build 7 and the Phase 9
 
 ## What to build next
 
-**Let a friend finish your four bars.** Today you can share the look and groove from the browser, or save a performance on one native device. The missing step is letting another person hear your exact pattern, change a single hit and send it back. Start with one 16-step bar. A working exchange between two browsers is more valuable than a larger catalog that still leaves every take on one device.
+**One bar now travels between browsers.** The [browser editor](guide.html#beats) shares 16 steps of kick, snare, hi-hat and bass, plus the scale, groove and visual settings. A friend can edit one hit, send a new link and return to the original. Existing four-setting links still work.
 
-Try the current boundary with [Pulsar Ridge in Calm](https://lab.liambroza.com/VibeViz/play.html?scene=pulsar&palette=aurora&feel=calm&groove=synthwave). Play the synth, tap a chord, choose **Sets → Copy link**, then open the link in a second browser. The recipient gets the scene, palette, intensity and groove. The chord stays behind. The [platform guide](compare.html) covers what ships today.
+**Next, bring that bar into Unity.** Start with the Linux preview. A listener should be able to import a browser beat, audition it, change one step and send it back. Four-bar performances, live pad strikes and harp parts still stay on the native device. See the [platform guide](compare.html) for the current downloads.
 
 ### Proposed work after the build 7 checks
 
 | Priority | Surface | Experience to prototype | How to tell it works |
 | --- | --- | --- | --- |
-| 1 | Browser and mobile | Add one editable bar to Sets. Give the phone a thumb-sized step grid, **Undo** and a native share action with a copy-link fallback. Let the recipient hear it, edit one step and save a new version. | Two people trade a beat on phones without a login. Rotation keeps the selected lane and step. A recipient opens in silence and can return to the original. Old four-setting links still work. |
+| 1 | Browser and mobile | Check the editor with two listeners on real phones. Try the system share sheet, cancellation and manual copying. Rotate mid-edit. | Both listeners can open a beat silently, hear and edit it, reply with a new link and recover the original. Rotation keeps the active lane and step. |
 | 2 | Native Unity | Add named takes with a timestamp and a short audition. Let Linux export an event-only performance file. Preview an import before choosing **Save as new**. Build out to four bars, chords and harp after the one-bar exchange works. | A fresh profile plays the same strikes at the same steps. Reject corrupt or newer files without changing the active take, automatic save or manual copy. |
 | 3 | Desktop | Make a second window for the audience. Keep the mixer and upcoming scene on the laptop. Send just the visual to a projector, and cue a switch at the next bar of the synth. | The audience never sees a picker or menu. The player can cancel the cue, recover after unplugging the projector and return to one window without losing the beat. |
 | 4 | Quest and other headsets | Teach reach through a short call-and-response. Put the pads at a comfortable height, echo a three-hit pattern, then show a swipe trail and let either palm restore the panel. Offer a seated, one-controller path. | On a worn headset, compare time to first clean loop, missed notes and accidental scene changes against build 7. A tracking interruption releases every note. No calibration is required to skip directly to listening. |
@@ -20,7 +20,7 @@ Try the current boundary with [Pulsar Ridge in Calm](https://lab.liambroza.com/V
 
 ### Smallest useful release
 
-1. **One bar, two listeners.** Define a versioned pattern for kick, snare, hi-hat and bass. Reuse the groove as the tempo source. Check that a browser and Unity agree about lane order, bit order and the first downbeat for every groove. Use the existing [web sets](web/sets.js), [beat pattern](../Assets/XrMusicViz/Core/BeatPattern.cs) and [native save format](../Assets/XrMusicViz/Core/SynthPerformance.cs) as references.
+1. **One bar, two players.** Use the [versioned browser pattern](web/beats.js) and take tempo from the groove. Check Unity import and export against [BeatPattern](../Assets/XrMusicViz/Core/BeatPattern.cs) and the [native save format](../Assets/XrMusicViz/Core/SynthPerformance.cs). Compare lane order, bit order, scale and the first downbeat for every groove.
 2. **Separate sharing from storage.** Keep existing links valid. Include only explicit musical settings and events. Leave audio, filenames, recordings, device IDs and local preset names on the sender’s device. For a native-only scene, offer a labeled browser substitute and preserve the original ID when saving a copy.
 3. **Test the handoff.** Start on a phone, change a kick on step 16, open the result on a laptop and reply with a different snare. Replay both versions. The original must remain unchanged. Allow cancellation at each step.
 4. **Verify hardware in parallel.** Run [phase 13](#13-device-and-listener-checks) before promising hand accuracy, passthrough, immersive performance or measured audio latency. Keep room-anchored instruments and real-time shared spaces behind those checks.
@@ -73,7 +73,7 @@ Start with one current Quest build and one phone. Record device, OS, commit, fra
 
 ## 4. Give people a reason to return
 
-The browser player now supports [saved sets and shareable links](guide.html#sets). It stores named sets locally. Links reproduce the scene, palette, intensity and synth groove without including the name, audio or file paths.
+The browser player supports [saved sets and shareable links](guide.html#sets). It stores named sets locally. Links reproduce the scene, palette, intensity and synth groove. [Beat links](guide.html#beats) also reproduce one bar and its scale. Both formats omit names, audio and file paths.
 
 The moderated test is still pending. Check whether a new listener can start a scene, save a set, switch audio and reopen the set without instructions. Verify that a second listener can open the link and reproduce all four settings. Profiling on a worn headset is still pending before expanding WebXR beyond its single view. Defer shared rooms until one device can replay the same set reliably.
 

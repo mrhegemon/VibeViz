@@ -535,3 +535,30 @@ test('WebXR draws controls for both eyes and refreshes the texture only when nee
   await controls.activate('exit');
   assert.equal(ended, true);
 });
+
+test('named beat sets keep the scale and pattern while links strip unrelated data', () => {
+  const set = { ...settingsAt(1,3,0,0), beat:'1.2.9111101044449249' };
+  const row = {name:'Private copy', ...set};
+  const [saved] = readSets(JSON.stringify([{...row, file:'demo.wav', source:'radio'}]));
+  assert.deepEqual(saved,row);
+  const url = shareLink('https://user:password@example.org/VibeViz/play.html?beat=old&token=private#test',saved);
+  assert.equal(url,playerUrl + '?scene=pulsar&palette=aurora&feel=calm&groove=house&beat=' + set.beat);
+  assert.deepEqual(readLink(new URL(url).search),{ scene:1, palette:3, feel:0, groove:0, beat:set.beat });
+});
+
+test('malformed or ambiguous beats leave valid visual settings usable', () => {
+  const beat = '1.0.0000000000000000';
+  const values = { ...settingsAt(1,3,0,0), name:'Bar', beat };
+  assert.equal(readLink('?groove=house&beat=' + beat).beat,beat);
+  for (const query of ['?beat=' + beat, '?groove=bad&beat=' + beat, '?groove=house&groove=ambient&beat=' + beat,
+    '?groove=house&beat=' + beat + '&beat=' + beat, '?groove=house&beat=1.0.00']) {
+    const parsed = readLink(query + '&scene=pulsar');
+    assert.equal(parsed.scene,1);
+    assert.equal(parsed.beat,undefined);
+  }
+  for (const bad of [null, 0, {}, [beat], beat + '?', '2' + beat.slice(1)]) {
+    const broken = {...values, beat:bad};
+    assert.throws(() => shareLink(playerUrl, broken), TypeError);
+    assert.deepEqual(readSets(JSON.stringify([broken,values])),[values]);
+  }
+});

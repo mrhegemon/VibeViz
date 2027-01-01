@@ -1,4 +1,5 @@
 import { SCENES, PALETTES } from './scenes.js';
+import { decodeBeat } from './beats.js';
 import { GROOVES } from './synth.js';
 
 export const SETS_KEY = 'vibevision.web.sets.v1';
@@ -38,18 +39,29 @@ export function indicesFor(settings) {
 
 export function readLink(search) {
   const params = new URLSearchParams(search);
-  return indicesFor({
+  const indices = indicesFor({
     scene: params.get('scene'),
     palette: params.get('palette'),
     feel: params.get('feel') ?? params.get('intensity'),
     groove: params.get('groove'),
   });
+  // A pattern needs an unambiguous tempo. Ignore malformed or future versions
+  // without breaking the other settings in a link.
+  const beat = params.get('beat');
+  if (indices.groove >= 0 && params.getAll('groove').length === 1 &&
+      params.getAll('beat').length === 1 && decodeBeat(beat)) indices.beat = beat;
+  return indices;
 }
 
 function completeSettings(settings) {
   const { scene, palette, feel, groove } = indicesFor(settings);
   if ([scene, palette, feel, groove].includes(-1)) return null;
-  return settingsAt(scene, palette, feel, groove);
+  const values = settingsAt(scene, palette, feel, groove);
+  if (settings.beat !== undefined) {
+    if (!decodeBeat(settings.beat)) return null;
+    values.beat = settings.beat;
+  }
+  return values;
 }
 
 export function shareLink(href, settings) {

@@ -4,11 +4,12 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>Vibe Vision Web — Live 3D Music Visualizer, VR Synth &amp; WebXR</title>
-  <meta name="description" content="Play Vibe Vision right in your browser or WebXR headset: 12 interactive 3D scenes, built-in Arcane Synth (16-step beat generator, 8 playable sound pads, mid-air harp), microphone, local files, and internet radio.">
+  <meta name="description" content="Play Vibe Vision right in your browser or WebXR headset: 12 interactive 3D scenes, built-in Arcane Synth (shareable 16-step beats, 8 playable sound pads, mid-air harp), microphone, local files, and internet radio.">
   <link rel="icon" href="assets/mark.svg">
-  <link rel="stylesheet" href="web/play.css?v=9">
+  <link rel="stylesheet" href="web/play.css?v=10">
   <link rel="stylesheet" href="web/sets.css">
   <link rel="stylesheet" href="web/explain.css">
+  <link rel="stylesheet" href="web/beat-editor.css">
 </head>
 <body>
   <main>
@@ -24,11 +25,12 @@
     </a>
     <div class="top-actions">
       <button id="btnExplain" class="chip" type="button" aria-expanded="false" aria-controls="explainPanel" aria-label="Explain this scene" title="Explain this scene (?)"><svg aria-hidden="true"><use href="assets/icons.svg#question"/></svg><span>Explain</span></button>
+      <button id="btnBeats" class="chip" type="button" aria-label="Beats, edit and share" aria-haspopup="dialog" aria-controls="beatDialog" title="Edit and share a beat (E)"><svg aria-hidden="true"><use href="assets/icons.svg#steps"/></svg><span>Beats</span></button>
       <button id="btnSets" class="chip" type="button" aria-label="Sets" aria-haspopup="dialog" aria-controls="setsDialog" title="Save or share a set (B)"><svg aria-hidden="true"><use href="assets/icons.svg#bookmark"/></svg><span>Sets</span></button>
       <button id="btnVr" class="chip" type="button" aria-haspopup="dialog" aria-controls="vrDialog" aria-label="How to enter WebXR"><svg aria-hidden="true"><use href="assets/icons.svg#headset"/></svg><span>WebXR</span></button>
-      <button id="btnHide" class="chip" type="button" title="Hide UI (H)" aria-label="Hide controls"><svg aria-hidden="true"><use href="assets/icons.svg#hide"/></svg><span>Hide controls</span></button>
       <button id="btnMore" class="chip" type="button" aria-label="More controls" aria-expanded="false" aria-controls="displayTools"><svg aria-hidden="true"><use href="assets/icons.svg#menu"/></svg></button>
       <div id="displayTools">
+        <button id="btnHide" class="chip" type="button" title="Hide UI (H)" aria-label="Hide controls"><svg aria-hidden="true"><use href="assets/icons.svg#hide"/></svg><span>Hide controls</span></button>
         <a href="guide.html" class="chip help" aria-label="Guide and shortcuts" title="Guide and shortcuts"><svg aria-hidden="true"><use href="assets/icons.svg#guide"/></svg><span>Guide</span></a>
         <button id="btnTheme" class="chip" type="button" title="Switch Dark / Light atmosphere" aria-label="Switch to light mode"><svg aria-hidden="true"><use href="assets/icons.svg#sun"/></svg><span>Light</span></button>
         <button id="btnFullscreen" class="chip" type="button" title="Fullscreen (F)" aria-label="Enter fullscreen"><svg aria-hidden="true"><use href="assets/icons.svg#expand"/></svg><span>Fullscreen</span></button>
@@ -155,7 +157,7 @@
           <button id="btnScale" class="chip" type="button" title="Change the harp scale"><svg aria-hidden="true"><use href="assets/icons.svg#notes"/></svg><span>A Min Pent</span></button>
           <button id="btnHarp" class="chip" type="button" title="Drag to play the harp or hold Shift while dragging"><svg aria-hidden="true"><use href="assets/icons.svg#harp"/></svg>Air harp</button>
         </div>
-        <div id="stepBar" class="step-bar" role="img" aria-label="16-step sequencer"></div>
+        <button id="editBeat" class="chip" type="button" aria-haspopup="dialog" aria-controls="beatDialog" title="Edit beat (E)"><span id="stepBar" class="step-bar" aria-hidden="true"></span><span>Edit beat</span><svg aria-hidden="true"><use href="assets/icons.svg#next"/></svg></button>
       </div>
       <div id="padGrid" class="pad-grid"></div>
     </section>
@@ -211,6 +213,39 @@
     <p>Away from the controls, tap left or right to change colors. With the synth playing, hold a right pinch or trigger and raise your hand to play the harp.</p>
     <p id="vrStatus" role="status">Open this page in a WebXR headset browser to enter VR.</p>
     <button id="enterVr" type="button" class="chip active" hidden><svg aria-hidden="true"><use href="assets/icons.svg#headset"/></svg>Enter VR</button>
+  </dialog>
+
+  <dialog id="beatDialog" aria-labelledby="beatTitle" aria-describedby="beatStatus">
+    <header class="beat-head">
+      <h2><svg aria-hidden="true"><use href="assets/icons.svg#steps"/></svg><span id="beatTitle">Beat editor</span></h2>
+      <button id="beatPlay" class="chip" type="button" autofocus><svg aria-hidden="true"><use href="assets/icons.svg#play"/></svg><span>Play beat</span></button>
+      <button id="closeBeat" class="chip" type="button" aria-label="Close beat editor" title="Close (Esc)"><svg aria-hidden="true"><use href="assets/icons.svg#close"/></svg></button>
+    </header>
+    <div class="beat-tools">
+      <div class="beat-sound">
+        <select id="beatGroove" aria-label="Groove and tempo"></select>
+        <select id="beatScale" aria-label="Scale"></select>
+      </div>
+      <div class="beat-actions">
+        <button id="beatUndo" class="chip" type="button" title="Undo edit (Ctrl or Command + Z)"><svg aria-hidden="true"><use href="assets/icons.svg#undo"/></svg>Undo</button>
+        <button id="beatClear" class="chip" type="button" title="Clear all four lanes"><svg aria-hidden="true"><use href="assets/icons.svg#trash"/></svg>Clear</button>
+        <button id="beatReset" class="chip" type="button" title="Restore the groove’s preset steps"><svg aria-hidden="true"><use href="assets/icons.svg#reset"/></svg>Reset</button>
+        <button id="beatOriginal" class="chip" type="button" title="Restore the beat from the link" hidden>Original</button>
+      </div>
+    </div>
+    <div id="beatLanes" role="group" aria-label="Choose an instrument"></div>
+    <div id="beatGrid" role="group" aria-label="One bar of 16 steps"></div>
+    <footer class="beat-footer">
+      <div class="beat-feedback">
+        <p id="beatStatus" role="status"></p>
+        <input id="beatLink" type="text" aria-label="Beat link" readonly hidden>
+      </div>
+      <div class="beat-send">
+        <button id="saveBeat" type="button" class="chip" title="Save this beat in Sets"><svg aria-hidden="true"><use href="assets/icons.svg#bookmark"/></svg>Save set</button>
+        <button id="copyBeatLink" type="button" class="chip"><svg aria-hidden="true"><use href="assets/icons.svg#link"/></svg>Copy link</button>
+        <button id="shareBeat" type="button" class="chip" hidden><svg aria-hidden="true"><use href="assets/icons.svg#share"/></svg><span>Share</span></button>
+      </div>
+    </footer>
   </dialog>
 
   <dialog id="setsDialog" aria-labelledby="setsHeading">
@@ -272,6 +307,6 @@
     </div>
   </template>
   </main>
-  <script type="module" src="web/app.js?v=9"></script>
+  <script type="module" src="web/app.js?v=10"></script>
 </body>
 </html>

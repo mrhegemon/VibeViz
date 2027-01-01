@@ -100,6 +100,16 @@ async function capture(browser, phone) {
   // Let the newest sound history fill all 52 ridges.
   await page.waitForTimeout(3000);
   await shot(phone ? 'pulsar-phone' : 'pulsar');
+  // The guide pairs the shared House bar with a phone reply on the snare.
+  await page.setViewportSize(phone ? {width:390,height:844} : {width:1280,height:800});
+  await open('scene=pulsar&palette=aurora&feel=calm&groove=house&beat=1.0.9111101044449249');
+  await page.click('#beatPlay');
+  if (phone) {
+    await page.click('#beatLanes [data-lane="snare"]');
+    await page.click('.beat-step[data-lane="snare"][data-step="15"]');
+  }
+  await page.waitForTimeout(3000);
+  await shot(phone ? 'beat-phone' : 'beat');
   await page.close();
 }
 

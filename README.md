@@ -8,7 +8,7 @@
 
 | Where to start | What you can do |
 | --- | --- |
-| [Phone or desktop browser](https://lab.liambroza.com/VibeViz/play.html) | Play 12 scenes, open a local file or try the synth. Send a friend a look and groove with **Sets → Copy link**. |
+| [Phone or desktop browser](https://lab.liambroza.com/VibeViz/play.html) | Play 12 scenes, open a local file or try the synth. Edit a 16-step beat and send a friend a remix link. |
 | [Linux x86-64](docs/releases.md#linux--phase-9-desktop-preview) | Explore 80 scenes, edit a 16-step beat and record a four-bar performance. Keep a copy on this device. |
 | [Quest 3 build 7](tools/quest/README.md) | Sideload the APK for the native gallery, adjustable panel and spatial pads. This build still needs a worn-headset test. |
 | [WebXR](docs/ui/current.md#browser-and-webxr) | Enter one immersive Particle Chandelier scene from a compatible headset browser. The browser’s audio and palette carry over. |
@@ -34,7 +34,8 @@ Local files and microphone audio stay on the device. Pause to stop the microphon
 
 - **Browse** by selecting the scene name or pressing **S**, even before starting audio. Drag to orbit. Scroll to zoom. Some scenes flash. Choose **Calm** to soften their response.
 - **Explain** or **?** shows how the scene responds to the music, with a live 48-band spectrum. Try the arrows to compare two scenes.
-- **Sets** or **B** previews a scene, palette, intensity and synth groove. Choose **Apply** to keep your changes or **Cancel** to undo the preview. **Save set** stores a named copy in this browser. **Copy link** shares only the four settings. [Sharing guide](docs/guide.html#sets)
+- **Beats** or **E** opens a [one-bar editor](docs/guide.html#beats). Choose **Play beat**, select **Kick** on a phone and tap step **16**. Send the result with **Share** or **Copy link**. A friend can open it silently, change a snare hit and send back a new link. **Original** restores the received beat.
+- **Sets** or **B** previews a scene, palette, intensity and synth groove. Choose **Apply** to keep your changes or **Cancel** to undo the preview. **Save set** keeps a named copy in this browser. Saving or sharing a custom beat includes its pattern and scale. Links omit names, audio and live pad or harp performances. [Sharing guide](docs/guide.html#sets)
 - **WebXR** explains the separate particle view before you enter VR. Aim at Help, Play, Pause or Exit VR and pinch or pull the trigger. Away from the controls, tap a trigger or pinch to play a chord and change palette. Left goes back, right goes forward. With Arcane Synth, hold right for about 0.3 seconds and move vertically to play the harp.
 
 Run `python3 -m http.server 4317 --bind 127.0.0.1 --directory docs` and visit [localhost](http://127.0.0.1:4317/) for a local preview. See the [player guide](docs/guide.html), [screen review](docs/ui/review.md) and [web checks and media capture](tools/web/README.md).

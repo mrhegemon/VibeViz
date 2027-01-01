@@ -18,9 +18,11 @@ Clear loop affects the current take. The saved copy remains until you replace it
 
 The site host receives requests for the pages and media you open. Choosing internet radio connects your browser directly to the selected station, which receives your IP address and handles the request under its own policy. Microphone samples and files you select for local playback stay on your device.
 
-The player stores your named sets, scene, palette, intensity, synth groove, theme and Sound Pads visibility in this browser’s local storage. You can delete individual sets in **Sets**. Clearing site data removes all sets and preferences. Pause or switch away from the microphone to stop capture.
+The player stores your named sets, scene, palette, intensity, synth groove, theme and Sound Pads visibility in this browser’s local storage. A saved set can include a 16-step beat and scale. You can delete individual sets in **Sets**. Clearing site data removes all sets and preferences. Pause or switch away from the microphone to stop capture.
 
-**Copy link** includes only the scene, palette, intensity and synth groove. Anyone with the link can see these settings, and the site host receives them when the link opens. The link leaves out set names, audio, file paths and radio addresses.
+Shared links include the scene, palette, intensity and synth groove. Beat links also include the four rows of steps and the scale. Anyone with the link can see and remix these settings, and the site host receives them when the link opens. Links omit set names, sender IDs, audio, file paths, radio addresses and live pad or harp performances.
+
+**Copy link** lets you paste a link into a message. **Share** passes the link to the app you choose on supported devices. You choose who receives a remix. Deleting a saved set leaves existing links usable.
 
 ## Native inputs
 

@@ -14,6 +14,10 @@
 
 > Give your next beat a shape. Pick a scene, record four bars and overdub a chord or a sliding harp note. Change one kick in the backing beat while the loop plays. The Linux preview and Quest 3 build 7 save your synth performance on the device.
 
+**For a remix exchange after the web update goes live**
+
+> I added a kick just before the downbeat. [Open my beat](https://lab.liambroza.com/VibeViz/play.html?scene=pulsar&palette=aurora&feel=calm&groove=house&beat=1.0.9111101044449249), tap Play beat and change the snare. Send me your version with Copy link. I want to hear where you put it.
+
 ## Choose one call to action
 
 | Audience | Lead with | Where to send them |
@@ -33,6 +37,7 @@
 | Open the same set on two screens | [Phone](../media/web-pulsar-phone.jpg) · [Desktop](../media/web-pulsar.jpg) | Pulsar Ridge in Aurora with Calm and Synthwave, before and after starting the beat. |
 | Explore without uploading a song | [Start](../media/web-phone.jpg) · [Play](../media/web-desktop.jpg) · [Sources](../media/web-sources.jpg) | Mobius Ridge at phone and desktop sizes, plus the browser input choices. |
 | Learn and share | [Explain](../media/web-explain.jpg) · [Pads](../media/web-pads.jpg) · [Sets](../media/web-sets.jpg) | See what moves the chandelier. Tap a chord. Share the look and the groove. The saved names are examples. |
+| Send a beat back | [Original](../media/web-beat.jpg) · [Phone reply](../media/web-beat-phone.jpg) | The sender adds a kick on step 16. The reply adds a snare on the same step. |
 | Enter VR | [WebXR preview](../media/web-xr.jpg) | Desktop explanation before entering the immersive view. |
 | Build a beat | [Desktop](../ui/images/linux-dock.png) · [Loop](../ui/images/linux-pads.png) · [Grid](../ui/images/linux-grid.png) | Linux development player showing the synth, looper and beat editor. |
 | Rotate the phone | [Portrait](../ui/images/phone-laser.png) · [Explain](../ui/images/phone-explain.png) · [Grid](../ui/images/phone-grid.png) | Native handheld layouts simulated in the Linux player. |
@@ -42,11 +47,11 @@ The [capture notes](../ui/current.md#capture-notes) distinguish the release from
 
 ## What ships
 
-- The web player offers 12 scenes, six palettes and four synth grooves. A shared set contains scene, palette, intensity and groove. It excludes names, audio, file paths, played notes and loop recordings.
+- The web player offers 12 scenes, six palettes and four synth grooves. A shared set contains scene, palette, intensity and groove. Beat links also include the scale and one bar of kick, snare, hi-hat and bass. Links exclude names, audio, file paths, live pad and harp parts and loop recordings.
 - The native downloads offer 80 scenes, Explain Mode, the 16-step editor, four-bar looper, count-in and **Undo clear**. Automatic and manual performance saves stay on the device.
 - Quest 3 build 7 is a debug-signed sideload tested offline. Linux is an x86-64 preview. WebXR has one immersive view. Direct iPhone and Android users to the browser. Keep other desktop and headset targets in the [build guide](../BUILDING.md).
 - Some scenes flash. Calm lowers intensity and reduces bursts. Native players may start with sound. Radio streams connect to their stations. See [privacy](../privacy.html) and [audio sources](../LICENSING.md).
-- Planned steps such as sending beat edits to a friend belong in the [roadmap](../NEXT.md#what-to-build-next). Test headset reach, gestures, haptics, passthrough and sustained performance on real devices before describing their quality.
+- Native beat import and four-bar sharing remain on the [roadmap](../NEXT.md#what-to-build-next). Test headset reach, gestures, haptics, passthrough and sustained performance on real devices before describing their quality.
 
 ## Website media
 
@@ -84,6 +89,12 @@ Do not use `docs/media/quest-3-running.png` (broken stereo spectrogram) or the 5
 2. Open **Pads**. Tap **Root** and **5th**. Follow the two waves through the ridges.
 3. Open **Explain** and point out the bass bands. Close it and change the color.
 4. Choose **Sets → Copy link**. Open it on a second screen to show the new palette and silent start.
+
+### Two browsers, one bar
+
+1. On a phone, choose **Beats → Play beat**. Pick House and add a kick on step 16.
+2. Choose **Share** where available or **Copy link** and send the link to a friend.
+3. Have them open the silent editor, play the pattern, change a snare hit and send back a new link. Play each version in turn.
 
 ### Linux preview, 45 seconds
 

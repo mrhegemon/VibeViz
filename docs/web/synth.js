@@ -5,6 +5,8 @@
 // - Multi-source input: Arcane Synth, Microphone (on-device only), Local Audio File, Internet Radio URL
 // - 3-band EQ with flat bypass and speaker sync delay
 
+import { LANES, snapshotPattern } from './beats.js';
+
 export const GROOVES = [
   { name: 'House',     bpm: 124, kick: 0x1111, snare: 0x1010, hat: 0x4444, bass: 0x9249 },
   { name: 'Synthwave', bpm: 112, kick: 0x1151, snare: 0x1010, hat: 0x5555, bass: 0xFFFF },
@@ -61,6 +63,7 @@ export class VibeAudioEngine {
     this.volume = 0.85;
     this.beatEnabled = false;
     this.grooveIndex = 1; // Synthwave default
+    this.patterns = GROOVES.map(snapshotPattern);
     this.scaleIndex = 0;
     this.currentStep = 0;
     this.clockTimer = null;
@@ -280,6 +283,26 @@ export class VibeAudioEngine {
     if (prev !== this.scaleIndex && this.beatEnabled) this.restartClock();
   }
 
+  get pattern() {
+    return this.patterns[this.grooveIndex];
+  }
+
+  setPattern(pattern) {
+    const next = snapshotPattern(pattern === null ? GROOVES[this.grooveIndex] : pattern);
+    let changed = 0;
+    for (const lane of LANES) changed |= this.pattern[lane] ^ next[lane];
+    if (!changed) return;
+    this.patterns[this.grooveIndex] = next;
+
+    // Replace affected future voices at their original times. The queue also
+    // holds sounding steps awaiting the visual delay, which must be left alone.
+    for (const event of this.queuedSteps) {
+      if (event.time <= this.ctx.currentTime || !(changed & (1 << event.step))) continue;
+      event.output.disconnect();
+      event.output = this.scheduleStep(event.step, event.time);
+    }
+  }
+
   setBeatEnabled(on) {
     if (on) this.ensureContext();
     if (this.beatEnabled === !!on) return;
@@ -308,6 +331,18 @@ export class VibeAudioEngine {
     this.clockTimer.unref?.();
   }
 
+  scheduleStep(step, time) {
+    const pattern = this.pattern;
+    const bit = 1 << step;
+    const output = this.ctx.createGain();
+    output.connect(this.synthBus);
+    if (pattern.kick & bit)  this.playKick(0.92, time, output);
+    if (pattern.snare & bit) this.playSnare(0.78, time, output);
+    if (pattern.hat & bit)   this.playHat(0.55, time, output);
+    if (pattern.bass & bit)  this.playBassStep(step, 0.62, time, output);
+    return output;
+  }
+
   scheduleAhead() {
     if (!this.beatEnabled || this.sourceMode !== 'synth') return;
     const now = this.ctx.currentTime;
@@ -322,14 +357,8 @@ export class VibeAudioEngine {
     }
     while (this.nextStepTime <= now + 0.15) {
       const step = this.currentStep;
-      const bit = 1 << step;
       const time = this.nextStepTime;
-      const output = this.ctx.createGain();
-      output.connect(this.synthBus);
-      if (groove.kick & bit)  this.playKick(0.92, time, output);
-      if (groove.snare & bit) this.playSnare(0.78, time, output);
-      if (groove.hat & bit)   this.playHat(0.55, time, output);
-      if (groove.bass & bit)  this.playBassStep(step, 0.62, time, output);
+      const output = this.scheduleStep(step, time);
       this.queuedSteps.push({ time, step, output });
       this.currentStep = (step + 1) % 16;
       this.nextStepTime += duration;

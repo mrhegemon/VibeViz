@@ -4,6 +4,7 @@ import { VibeSceneRenderer, SCENES, PALETTES } from './scenes.js';
 import { createProgram, createXrControls, openSession } from './xr-controls.js';
 import { bindXrGestures } from './xr-gestures.js';
 import { FEELS, settingsAt, indicesFor, readLink } from './sets.js';
+import { setupBeatEditor } from './beat-editor.js';
 import { setupSets } from './sets-ui.js';
 import { setupExplain, showExplanation, describeScene, drawBands } from './explain.js';
 
@@ -66,6 +67,12 @@ function syncHudMetrics() {
       renderer.bottomInset = innerHeight - rect.top;
     }
   }
+  renderer.editingBeat = $('beatDialog').open;
+  if (renderer.editingBeat) {
+    // Frame the scene in the space above the bar, clear of the editor.
+    renderer.topInset = 0;
+    renderer.bottomInset = innerHeight - $('beatDialog').getBoundingClientRect().top;
+  }
   loop.still = false;
 }
 
@@ -89,10 +96,16 @@ function loadPrefs() {
     }
   } catch {}
 
-  // A gallery link can specify just the look. Shared sets specify all four.
+  // A shared bar overrides the current synth only. Opening it never starts audio or saves preferences.
   const link = readLink(location.search);
   applySettings(link);
   $('startSettings').hidden = Object.values(link).includes(-1);
+  if (link.beat) {
+    beats.load(link.beat, true);
+    beats.open();
+  } else if (new URLSearchParams(location.search).has('beat')) {
+    showToast('This beat link is invalid or needs a newer player. Using the preset.');
+  }
 }
 
 function savePrefs() {
@@ -224,7 +237,7 @@ function setUiHidden(hidden) {
   if (hidden && !$('explainPanel').hidden) toggleExplanation(false);
   document.body.classList.toggle('ui-hidden', hidden);
   syncHudMetrics();
-  $(hidden ? 'btnShowUi' : 'btnHide').focus();
+  $(hidden ? 'btnShowUi' : $('btnHide').offsetWidth ? 'btnHide' : 'btnMore').focus();
 }
 
 function updateHudLabels() {
@@ -288,7 +301,7 @@ function buildPadDeck() {
   const stepBar = $('stepBar');
   stepBar.innerHTML = '';
   for (let i = 0; i < 16; i++) {
-    const led = document.createElement('div');
+    const led = document.createElement('span');
     led.className = 'step-led' + (i % 4 === 0 ? ' quarter' : '');
     led.dataset.step = String(i);
     stepBar.appendChild(led);
@@ -314,6 +327,7 @@ function buildPadDeck() {
   }
 
   audio.onStep = (step) => {
+    beats.showStep(step);
     const leds = stepBar.children;
     for (let i = 0; i < leds.length; i++) {
       leds[i].classList.toggle('on', i === step);
@@ -440,7 +454,7 @@ canvas.addEventListener('wheel', (ev) => {
 window.addEventListener('dragover', (ev) => { ev.preventDefault(); });
 window.addEventListener('drop', ev => {
   ev.preventDefault();
-  if ($('setsDialog').open || $('vrDialog').open || xrRendering) return;
+  if ($('beatDialog').open || $('setsDialog').open || $('vrDialog').open || xrRendering) return;
   const file = ev.dataTransfer?.files?.[0];
   if (file) playFile(file);
 });
@@ -460,15 +474,42 @@ setupExplain({
   changeScene: step => setScene(renderer.sceneIndex + step),
   play: () => document.body.classList.contains('started') ? $('btnPlayPause').click() : unlockAndStart(),
 });
+function currentSet() {
+  return {
+    ...settingsAt(renderer.sceneIndex, renderer.paletteIndex, feelIndex, audio.grooveIndex),
+    ...beats.setFields(),
+  };
+}
+const beats = setupBeatEditor({
+  audio,
+  current: currentSet,
+  changed: updateHudLabels,
+  beforeOpen() {
+    cancelSourceRequest();
+    endPointer();
+    toggleDrawer(null);
+    if (!$('explainPanel').hidden) toggleExplanation(false);
+    if (document.body.classList.contains('ui-hidden')) setUiHidden(false);
+    if (document.activeElement !== $('editBeat')) $('btnBeats').focus();
+  },
+  play() {
+    if (audio.sourceMode === 'synth' && audio.playing) audio.setBeatEnabled(false);
+    else audio.useSynth();
+    showPlayer();
+  },
+});
 setupSets({
   beforeOpen() {
     toggleDrawer(null);
     $('btnSets').focus();
     loop.still = false;
   },
-  current: () => settingsAt(renderer.sceneIndex, renderer.paletteIndex, feelIndex, audio.grooveIndex),
+  current: currentSet,
   apply(settings, commit = false) {
     applySettings(indicesFor(settings));
+    // Preview changes only select a groove. Loading a named set explicitly
+    // restores its beat (or the factory pattern for older sets).
+    if (commit && settings.name) beats.load(settings.beat);
     refreshSceneSelection();
     updateHudLabels();
     if (!commit) return;
@@ -719,7 +760,7 @@ $('syncDelay').addEventListener('input', (ev) => {
 
 // Preserve browser shortcuts, native button activation and form navigation.
 window.addEventListener('keydown', ev => {
-  if ($('setsDialog').open || $('vrDialog').open || xrRendering) return;
+  if ($('beatDialog').open || $('setsDialog').open || $('vrDialog').open || xrRendering) return;
   if (ev.defaultPrevented || ev.ctrlKey || ev.metaKey || ev.altKey || ev.isComposing) return;
   if (ev.key === 'Escape') {
     if (more.getAttribute('aria-expanded') === 'true') displayMenu(false);
@@ -752,6 +793,10 @@ window.addEventListener('keydown', ev => {
   if (!$('explainPanel').hidden && !activeDrawer && (ev.key === 'ArrowLeft' || ev.key === 'ArrowRight')) {
     ev.preventDefault();
     setScene(renderer.sceneIndex + (ev.key === 'ArrowLeft' ? -1 : 1));
+    return;
+  }
+  if (ev.key.toLowerCase() === 'e' && !ev.repeat) {
+    beats.open();
     return;
   }
   if (ev.key.toLowerCase() === 'b' && !ev.repeat) {
@@ -976,6 +1021,10 @@ let prevTime = performance.now();
 function loop(now) {
   requestAnimationFrame(loop);
   if (xrRendering) return;
+  // The editor's playhead runs on the audio clock. Avoid drawing behind the
+  // sheet on short screens, or animating a reduced-motion preview while editing.
+  const editing = $('beatDialog').open;
+  if (editing && loop.still && (reduceMotion.matches || innerHeight - renderer.bottomInset < 100)) return;
   if (reduceMotion.matches && !document.body.classList.contains('started') && !dragging && loop.still) return;
   loop.still = true;
   const dt = Math.min(0.05, Math.max(0.001, (now - prevTime) * 0.001));
@@ -1004,7 +1053,7 @@ function loop(now) {
     const height = width * preview.height / preview.width;
     const top = Math.max(0, Math.min(canvas.height - height, renderer.centerY * renderer.dpr - height / 2));
     preview.getContext('2d').drawImage(canvas, (canvas.width - width) / 2, top, width, height, 0, 0, preview.width, preview.height);
-  } else if (autoAdvance && !$('vrDialog').open) {
+  } else if (autoAdvance && !$('vrDialog').open && !$('beatDialog').open) {
     autoTimer += dt;
     if ((autoTimer > 28 && feat.beat) || autoTimer > 34) {
       setScene(renderer.sceneIndex + 1);
@@ -1040,7 +1089,7 @@ checkWebXr();
 // Changing the measured dock insets also resizes the open drawers. Defer
 // those writes until after ResizeObserver finishes delivering this batch.
 const metrics = new ResizeObserver(() => requestAnimationFrame(syncHudMetrics));
-for (const panel of document.querySelectorAll('.hud-top,.hud-bottom,#startOverlay,#explainPanel,.drawer')) {
+for (const panel of document.querySelectorAll('.hud-top,.hud-bottom,#startOverlay,#explainPanel,#beatDialog,.drawer')) {
   metrics.observe(panel);
 }
 requestAnimationFrame(loop);

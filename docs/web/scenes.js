@@ -322,8 +322,10 @@ export class VibeSceneRenderer {
     }
 
     const rows = this.pulsarRows.length;
-    ctx.shadowBlur = 6;
+    // While sequencing, glow only the newest ridge. Blurring 52 paths
+    // on software canvases can starve the Web Audio scheduling timer.
     for (let r = rows - 1; r >= 0; r--) {
+      ctx.shadowBlur = this.editingBeat && r > 0 ? 0 : 6;
       const z = (r / (rows - 1) - 0.5) * 3.8;
       const row = this.pulsarRows[r];
       const fade = 1 - (r / rows) * 0.65;

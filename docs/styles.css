@@ -371,6 +371,8 @@ kbd { display:inline-block; background:var(--panel); padding:4px 10px; border:1p
 .tour-copy .tour-note { font-size:14px; color:var(--muted); margin-top:-6px }
 .tour-copy .btn { margin-top:5px }
 .tour-pair { display:grid; grid-template-columns: minmax(0,256fr) minmax(0,81fr); gap:clamp(8px,1vw,16px) }
+#beats .tour-pair { grid-template-columns:minmax(0,1.6fr) minmax(0,.462fr) }
+#beats .tour-pair img { border-radius:8px }
 .platform-tour figure a { display:block }
 .platform-tour figure img { width:100%; border:1px solid var(--line); border-radius:12px }
 .tour-links a:hover, .tour-copy p a:hover { color:var(--text) }

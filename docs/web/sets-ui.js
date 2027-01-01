@@ -30,7 +30,9 @@ export function setupSets({ beforeOpen, current, apply }) {
     dialog.close();
   }
 
-  function status(message = 'Links share only the four settings. Names and audio stay private.') {
+  function status(message = current().beat
+    ? 'Includes your 16 steps and scale. Names and audio stay private.'
+    : 'Links share the scene, palette, intensity and groove. Names and audio stay private.') {
     copyRequest++;
     $('setStatus').textContent = message;
     link.hidden = true;
@@ -86,7 +88,7 @@ export function setupSets({ beforeOpen, current, apply }) {
       row.querySelector('img').src = `media/scenes/${set.scene}.webp`;
       row.querySelector('strong').textContent = set.name;
       const details = [SCENES[scene], PALETTES[palette], FEELS[feel], GROOVES[groove]]
-        .map(item => item.name).join('\u00a0· ');
+        .map(item => item.name).join('\u00a0· ') + (set.beat ? ' · Custom beat' : '');
       row.querySelector('small').textContent = details;
       const load = row.querySelector('.load-set');
       load.title = 'Load ' + set.name;
@@ -133,7 +135,7 @@ export function setupSets({ beforeOpen, current, apply }) {
     select.onchange = () => {
       apply(Object.fromEntries(fields.map(([key, control]) => [key, control.value])));
       updatePreview();
-      status('Previewing changes. Apply to keep them, or Cancel to go back. Names and audio stay private.');
+      status('Previewing changes' + (current().beat ? ' with your beat' : '') + '. Apply to keep them, or Cancel to go back.');
     };
   }
 

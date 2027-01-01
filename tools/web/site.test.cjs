@@ -88,6 +88,8 @@ function observeAudio() {
     const demo = 'play.html?scene=pulsar&palette=aurora&feel=calm&groove=synthwave';
     const demoLink = page.getByRole('link',{name:'Try Pulsar Ridge'});
     assert.equal(await demoLink.getAttribute('href'),demo);
+    const beatDemo = 'play.html?scene=pulsar&palette=aurora&feel=calm&groove=house&beat=1.0.9111101044449249';
+    assert.equal(await page.locator('a[href*="&beat="]').getAttribute('href'),beatDemo);
     await page.goto(base+'compare.html');
     assert.equal(await demoLink.getAttribute('href'),demo);
     for (const id of ['browser','linux','quest','webxr','native-builds']) {
@@ -132,7 +134,8 @@ function observeAudio() {
     for (const name of ['Linux release notes','sideload instructions']) {
       assert.equal(await page.getByRole('link', {name}).getAttribute('href'), releaseBase+'tag/'+tag);
     }
-    for (const shot of ['ui/images/linux-grid.png','ui/images/linux-pads.png','media/web-pulsar.jpg','media/web-explain.jpg','media/web-sets.jpg']) {
+    assert.equal(await page.locator('#beats a[href*="&beat="]').getAttribute('href'),beatDemo);
+    for (const shot of ['media/web-beat.jpg','media/web-beat-phone.jpg','ui/images/linux-grid.png','ui/images/linux-pads.png','media/web-pulsar.jpg','media/web-explain.jpg','media/web-sets.jpg']) {
       assert.equal(await page.locator('img[src="'+shot+'"]').count(),1,shot);
     }
     console.log('OK Quest 3 and Linux downloads, shared release and checksums, responsive shortcut and Phase 9 guide');
@@ -284,7 +287,7 @@ function observeAudio() {
     assert.match(await text('btnFeel'),/Calm/);
     console.log('OK persisted settings, unknown values and launch overrides');
     assert.equal(await text('startScene'),'Laser Hall');
-    for (let i = 0; i < 10 && await focused() !== 'btnStart'; i++) await key('Tab');
+    for (let i = 0; i < 11 && await focused() !== 'btnStart'; i++) await key('Tab');
     assert.equal(await focused(),'btnStart');
     await key('Enter');
     await page.waitForSelector('body.started');

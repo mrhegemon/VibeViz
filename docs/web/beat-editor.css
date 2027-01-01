@@ -1,0 +1,196 @@
+/* Keep the editor available during the silent preview as well as on the pads. */
+#editBeat { flex:1; padding-inline:8px; color:var(--highlight); gap:6px }
+#editBeat svg { width:15px; color:inherit }
+#editBeat .step-bar { margin-right:6px }
+@container (width < 650px) {
+  #editBeat { width:100% }
+}
+@media(max-width:900px) {
+  #displayTools #btnHide { display:flex; padding-inline:12px }
+  #btnHide span { display:inline }
+}
+@media(max-width:700px) {
+  .top-actions #btnBeats { color:var(--highlight); gap:5px }
+  #btnBeats svg { color:inherit }
+  .top-actions #btnBeats span { display:inline; font-size:13px }
+  #btnVr.vr-ready { padding:0 }
+  #btnVr.vr-ready span { display:none }
+}
+@media(max-width:432px) { .brand-pill span { display:none } }
+@media(max-width:336px) { .top-actions #btnBeats span { display:none } }
+@media(max-height:520px) {
+  #editBeat { flex:none; font-size:12px; padding:0 4px; gap:2px }
+  .seq-header { display:flex; gap:0 }
+  .seq-controls { min-width:0 }
+  #editBeat { width:auto }
+  #editBeat svg { display:none }
+}
+@media(max-height:520px) and (max-width:639px) {
+  .seq-controls .chip svg { display:none }
+}
+@media(max-height:520px) and (max-width:520px) {
+  .seq-header { display:block }
+  #editBeat { width:100% }
+}
+body:has(#beatDialog[open]) :is(.hud-top,.hud-bottom,.start-overlay) { opacity:0 }
+#beatDialog {
+  position:fixed; inset:auto 0 var(--bottom); margin:0 auto;
+  --pad:22px;
+  width:min(1060px,calc(100% - 2 * var(--edge)));
+  max-width:none;
+  max-height:calc(100dvh - var(--top) - var(--bottom));
+  padding:0 var(--pad);
+  border:1px solid var(--line);
+  border-radius:20px;
+  background:var(--solid);
+  color:var(--text);
+  box-shadow:0 22px 96px #0006;
+  overscroll-behavior:contain;
+  scrollbar-width:thin;
+  scroll-padding-block:76px 24px;
+}
+#beatDialog::backdrop { background:transparent }
+.theme-light #beatDialog { color-scheme:light }
+#beatDialog .chip { padding-inline:12px; min-height:44px; min-width:44px; font-size:14px; gap:6px }
+#beatDialog .chip svg { color:inherit; width:18px }
+#beatDialog .chip:disabled { opacity:.44 }
+.beat-head,.beat-head h2,.beat-tools,.beat-sound,.beat-actions,.beat-footer,.beat-send {
+  display:flex; align-items:center; gap:8px;
+}
+.beat-head {
+  position:sticky; top:0; background:var(--solid); z-index:1;
+  padding:16px 0; border-bottom:1px solid var(--line);
+}
+.beat-head h2 { margin:0 auto 0 0; font-size:24px; font-weight:600; letter-spacing:-.045em }
+.beat-head h2 svg { color:var(--highlight); width:24px; height:24px }
+#beatDialog #closeBeat { border-radius:50%; padding:0; color:var(--muted) }
+#beatDialog #closeBeat svg { width:22px; height:22px }
+#beatDialog #beatPlay { min-width:115px; background:var(--accent); color:var(--ink); font-weight:660 }
+.beat-tools { justify-content:space-between; margin:18px 0 }
+.beat-sound select {
+  height:44px; min-width:0; padding:0 8px; border-radius:10px;
+  color:var(--text); border:1px solid var(--line); background:var(--surface);
+  font:530 14px Geist,sans-serif; cursor:pointer;
+}
+.beat-sound option { background:var(--solid) }
+.beat-actions { gap:2px }
+#beatOriginal { color:var(--highlight) }
+#beatDialog [data-lane=kick] { --tone:#ffbe69 }
+#beatDialog [data-lane=snare] { --tone:#ff8f9f }
+#beatDialog [data-lane=hat] { --tone:#63e1ce }
+#beatDialog [data-lane=bass] { --tone:#b09bff }
+#beatLanes { display:none }
+#beatGrid { --columns:16; display:grid; gap:7px }
+.beat-lane { display:grid; grid-template-columns:94px repeat(var(--columns),minmax(0,1fr)); gap:5px }
+.beat-lane strong { display:flex; align-items:center; gap:10px; font-size:15px; font-weight:560 }
+.beat-lane strong::before { content:""; width:8px; height:8px; background:var(--tone); border-radius:50% }
+.beat-step {
+  min-height:52px; position:relative; border:1px solid transparent; border-radius:9px;
+  color:var(--muted); background:var(--surface); font-size:14px; font-variant-numeric:tabular-nums;
+  font-weight:480; touch-action:manipulation;
+}
+.beat-step:nth-of-type(4n+1) { background:color-mix(in srgb,var(--text) 12%,transparent) }
+.beat-step[aria-pressed=true] { color:#16151b; font-weight:730; background:var(--tone) }
+.beat-step[aria-pressed=true]::after {
+  content:""; position:absolute; left:calc(50% - 2px); bottom:5px;
+  width:4px; height:4px; border-radius:50%; background:currentColor;
+}
+.beat-step.playing { box-shadow:inset 0 0 0 2px var(--solid),inset 0 0 0 4px var(--text) }
+@media(hover:hover) {
+  .beat-step:hover,#beatLanes button:hover,.beat-sound select:hover { border-color:var(--text) }
+  #beatPlay:hover { filter:brightness(1.08) }
+}
+.beat-footer { padding:16px 0; margin-top:22px; border-top:1px solid var(--line); justify-content:space-between }
+.beat-feedback { min-width:0; flex:1 }
+#beatStatus { font-size:14px; margin:0; color:var(--muted); text-wrap:pretty }
+#beatLink {
+  display:block; border:1px solid var(--line); border-radius:8px; width:100%; height:44px;
+  margin-top:6px; background:var(--surface); padding:0 10px; font-size:16px; user-select:text; -webkit-user-select:text;
+}
+#copyBeatLink,#saveBeat { border:1px solid var(--line) }
+#beatDialog #shareBeat,#beatDialog #copyBeatLink:has(+ [hidden]) {
+  background:var(--text); color:var(--solid); font-weight:650;
+}
+
+/* Narrow layouts show the whole bar for one instrument with the other
+   patterns still visible in the instrument selectors. */
+@media(max-width:989px),(max-height:465px) {
+  #beatDialog { --pad:16px; width:min(630px,calc(100% - 2 * var(--edge))); border-radius:16px }
+  .beat-head { padding:10px 0 }
+  .beat-head h2 { font-size:21px }
+  #beatDialog .chip { padding-inline:8px; font-size:13px }
+  .beat-tools { flex-wrap:wrap; gap:6px; margin:12px 0 }
+  .beat-sound { display:grid; grid-template-columns:minmax(0,1.53fr) minmax(0,1fr); flex:1 0 100% }
+  .beat-actions { flex:1; justify-content:space-between }
+  #beatLanes { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:6px; margin-bottom:12px }
+  #beatLanes button {
+    min-height:54px; min-width:0; padding:7px 6px; border:1px solid var(--line);
+    border-radius:10px; color:var(--muted); font-weight:560; font-size:14px;
+  }
+  #beatLanes [aria-pressed=true] {
+    background:color-mix(in srgb,var(--tone) 14%,transparent); color:var(--text);
+    border-color:var(--tone); box-shadow:inset 0 0 0 1px var(--tone);
+  }
+  .beat-strip { display:grid; grid-template-columns:repeat(16,1fr); gap:1px; margin-top:6px }
+  .beat-strip i { height:6px; border-radius:1px; background:var(--line) }
+  .beat-strip i.on { background:var(--tone) }
+  #beatGrid { --columns:8 }
+  .beat-lane { grid-template-columns:repeat(var(--columns),minmax(0,1fr)); gap:6px }
+  .beat-lane:not(.selected),.beat-lane strong { display:none }
+  .beat-step { font-size:16px; min-height:clamp(44px,7dvh,64px) }
+  .beat-footer { flex-direction:column; gap:10px; margin-top:16px; padding:12px 0 }
+  .beat-send,.beat-feedback { width:100% }
+  .beat-send .chip { flex:1 }
+  #beatStatus { font-size:13px; min-height:2.8em }
+}
+@media(max-width:469px) {
+  #beatDialog { --pad:13px }
+  #beatGrid { --columns:4 }
+  #beatDialog #beatPlay { min-width:96px }
+  .beat-head h2 { font-size:19px; gap:6px }
+  .beat-head h2 svg { width:19px }
+  .beat-actions { gap:0 }
+  #beatDialog .beat-actions .chip { padding-inline:5px; gap:4px }
+  .beat-tools { margin-block:10px 6px }
+  .beat-sound select { padding-inline:4px; font-size:13px }
+  .beat-send { gap:5px }
+  #beatDialog .beat-send .chip { padding-inline:5px; gap:4px }
+}
+@media(max-width:360px) {
+  #beatDialog { --pad:10px }
+  #beatDialog .beat-head h2 svg,#beatDialog .beat-actions svg,#beatDialog #saveBeat svg { display:none }
+  .beat-head { gap:4px }
+  .beat-sound select { font-size:12px }
+  #beatLanes { gap:4px }
+  #beatLanes button { padding-inline:4px; font-size:13px }
+}
+@media(max-height:640px) {
+  .beat-head { padding-block:5px }
+  .beat-footer,.beat-tools { margin-block:6px; gap:4px }
+  .beat-footer { padding-block:6px 0 }
+  .beat-step { min-height:44px }
+  #beatLanes { margin-bottom:6px }
+}
+@media(max-height:465px) and (min-width:521px) {
+  #beatDialog { --pad:10px; width:min(740px,calc(100% - 2 * var(--edge))) }
+  .beat-sound { flex:1 0 max(48%,260px); gap:4px }
+  .beat-actions { flex:1 0 45% }
+  #beatDialog .beat-actions .chip { padding:0 4px }
+  .beat-sound select { font-size:clamp(12px,2vw,13px); padding-inline:2px }
+  .beat-footer { flex-direction:row; gap:8px }
+  .beat-send { width:auto; gap:4px }
+  #beatStatus { font-size:12px }
+  .beat-step { font-size:14px }
+  #beatLanes button { min-height:44px; padding:2px 6px }
+}
+@media(max-height:465px) and (max-width:690px) {
+  #beatDialog .beat-actions svg,#beatDialog .beat-send svg { display:none }
+}
+
+@media(max-height:342px) {
+  .beat-head { padding-block:2px }
+  #beatLanes { margin-bottom:4px }
+  .beat-tools,.beat-footer { margin-block:4px }
+  .beat-footer { padding-top:2px }
+  .beat-lane { gap:4px }
+}
