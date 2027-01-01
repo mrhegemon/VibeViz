@@ -6,6 +6,7 @@
     <ImplicitUsings>enable</ImplicitUsings>
   </PropertyGroup>
   <ItemGroup>
+    <None Include="../../docs/web/synth.js" Link="synth.js" CopyToOutputDirectory="PreserveNewest" />
     <Compile Include="../../Assets/XrMusicViz/Core/*.cs" />
     <Compile Include="../../Assets/XrMusicViz/Runtime/Audio/IAudioInput.cs" />
     <Compile Include="../../Assets/XrMusicViz/Runtime/Audio/PcmRingBuffer.cs" />

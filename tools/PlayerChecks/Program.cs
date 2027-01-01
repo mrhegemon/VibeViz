@@ -55,7 +55,7 @@ static void Check(string profile, string picker, params string[] symbols)
     foreach (string feature in new[] {
         "UiCaptureLaunch", "-uiCapture", "ui-capture.request", "-captureDir", "ScreenCapture",
         "CaptureDynamicPromoReel", "SessionCapture", "TrackingReport", "_handsLogTimer",
-        "OnCameraFrame", "GetCommandLineArgs", "-captureLookUp", "-uiHandheld", "-uiSelfTest",
+        "OnCameraFrame", "-captureLookUp", "-uiHandheld", "-uiSelfTest",
         "NearestDepth", "SetVirtualOverride"
     }) Require(tokens.Contains(feature) == diagnostics, feature);
     Require(tokens.Contains("getStringExtra") == (!editor && diagnostics && symbols.Contains("UNITY_ANDROID")), "Android capture intent");
@@ -68,6 +68,15 @@ static void Check(string profile, string picker, params string[] symbols)
         "PickLinuxTrack", "PickWindowsTrack", "PickAppleTrack" })
         Require(tokens.Contains(implementation) == (implementation == picker), implementation);
     var methods = roots.SelectMany(r => r.DescendantNodes().OfType<MethodDeclarationSyntax>()).ToList();
+    // Release builds have one CLI entry point, restricted to opening beats on Linux.
+    bool linuxPlayer = !editor && symbols.Contains("UNITY_STANDALONE_LINUX");
+    Require(tokens.Contains("--beat-link") == linuxPlayer, "Linux beat launch option");
+    var argumentReaders = roots.SelectMany(root => root.DescendantTokens())
+        .Where(t => t.ValueText == "GetCommandLineArgs")
+        .Select(t => t.Parent?.AncestorsAndSelf().OfType<MethodDeclarationSyntax>().FirstOrDefault()?.Identifier.ValueText)
+        .ToList();
+    Require(argumentReaders.Remove("LaunchBeat") == linuxPlayer, "Linux beat argument reader");
+    Require((argumentReaders.Count > 0) == diagnostics, "diagnostic command line arguments");
     foreach (string name in new[] { "UiSetFeel", "UiSetBackground", "PaletteName", "HasTrackPicker" })
         Require(methods.Any(m => m.Identifier.ValueText == name), name);
     foreach (string name in new[] { "FillSources", "Execute" })

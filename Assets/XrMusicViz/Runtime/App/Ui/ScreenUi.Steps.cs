@@ -10,7 +10,10 @@ namespace XrMusicViz.App.Ui
         readonly VisualElement[] _columns = new VisualElement[BeatPattern.Steps];
         readonly Button[] _pages = new Button[4];
         VisualElement _stepsSheet, _stepPages;
-        Button _resetBeat, _clearBeat;
+        Button _resetBeat, _clearBeat, _beatPads, _pasteBeat, _copyBeat, _originalBeat, _cancelBeat, _keepBeat;
+        Label _beatHelp, _beatDetails, _copyCaption, _keepCaption;
+        float _keepUntil;
+        bool _showingPreview;
         UiIcon _stepsPlayIcon;
         Label _stepGroove, _beatTempo, _beatStatus, _takeStatus;
         BeatPattern _shownPattern;
@@ -34,6 +37,15 @@ namespace XrMusicViz.App.Ui
                 MoveGrid(0, 0);
         }
 
+        public void ShowIncomingBeat()
+        {
+            _keepUntil = 0;
+            if (!StepsOpen) ToggleSteps();
+            _anchorLane = 0;
+            ShowPage(0);
+            MoveGrid(0, 0);
+        }
+
         void FillSteps(VisualElement sheet)
         {
             _stepGroove = DeckHeader(sheet, "Beat editor", "steps", "beat-groove", out _stepsPlayIcon);
@@ -45,6 +57,11 @@ namespace XrMusicViz.App.Ui
             body.Add(info);
             _beatTempo = Text(info, "xr-title");
             _beatStatus = Text(info, "xr-beat-status");
+            if (_state.CanShareBeats)
+            {
+                _beatDetails = Text(info, "xr-sub");
+                _beatDetails.style.marginRight = 16;
+            }
             _takeStatus = Text(info, "xr-sub");
 
             var split = Box("xr-deck-layout", false);
@@ -101,10 +118,10 @@ namespace XrMusicViz.App.Ui
             var actions = Box("xr-row", false);
             actions.AddToClassList("xr-step-actions");
             tools.Add(actions);
-            var pads = IconButton(UiIcon.Kind.Pads, TogglePads, "xr-pad-key");
-            pads.name = "beat-pads";
-            AddCaption(pads, "Pads");
-            actions.Add(pads);
+            _beatPads = IconButton(UiIcon.Kind.Pads, TogglePads, "xr-pad-key");
+            _beatPads.name = "beat-pads";
+            AddCaption(_beatPads, "Pads");
+            actions.Add(_beatPads);
             _clearBeat = Plain(() => Send(UiCommandType.ClearPattern), "xr-pad-key");
             _clearBeat.name = "beat-clear";
             _clearBeat.text = "Clear beat";
@@ -113,12 +130,79 @@ namespace XrMusicViz.App.Ui
             _resetBeat.name = "beat-restore";
             _resetBeat.text = "Reset to preset";
             actions.Add(_resetBeat);
-            var help = Text(body, "xr-sub");
-            help.style.whiteSpace = WhiteSpace.Normal;
-            help.style.marginTop = 6;
-            help.text = _handheld ? "Tap to add or remove a hit. Reset restores the groove's original beat." :
-                "Use arrows to move, Space to toggle a hit and Tab to change controls.";
+            if (_state.CanShareBeats)
+            {
+                _originalBeat = BeatAction(actions, "original", "Original", () => Send(UiCommandType.OriginalBeat));
+                _originalBeat.tooltip = "Restore the beat you received";
+                _cancelBeat = BeatAction(actions, "cancel", "Cancel", () => CloseSheets());
+                var share = Box("xr-row", false);
+                share.AddToClassList("xr-beat-links");
+                body.Add(share);
+                _pasteBeat = BeatAction(share, "paste", "Paste link", () => Send(UiCommandType.PasteBeatLink), UiIcon.Kind.Paste);
+                _copyBeat = BeatAction(share, "copy", "Copy link", () => Send(UiCommandType.CopyBeatLink), UiIcon.Kind.Copy);
+                BeatAction(share, "web", "Open in browser", () => Send(UiCommandType.OpenBeatLink), UiIcon.Kind.External);
+                _keepBeat = BeatAction(share, "keep", "Keep beat", ConfirmKeep, UiIcon.Kind.Check);
+                _copyCaption = _copyBeat.Q<Label>();
+                _keepCaption = _keepBeat.Q<Label>();
+                SetPreviewControls(false);
+            }
+            _beatHelp = Text(body, "xr-sub");
+            _beatHelp.style.whiteSpace = WhiteSpace.Normal;
+            _beatHelp.style.marginTop = 6;
+            if (!_state.CanShareBeats)
+                _beatHelp.text = _handheld ? "Tap to add or remove a hit. Reset restores the groove's original beat." :
+                    "Use arrows to move, Space to toggle a hit and Tab to change controls.";
             ShowPage(_anchorStep);
+        }
+
+        Button BeatAction(VisualElement row, string id, string caption, System.Action run, UiIcon.Kind? icon = null)
+        {
+            var button = icon.HasValue ? IconButton(icon.Value, run, "xr-pad-key") : Plain(run, "xr-pad-key");
+            button.name = "beat-" + id;
+            if (icon.HasValue) AddCaption(button, caption);
+            else button.text = caption;
+            row.Add(button);
+            return button;
+        }
+
+        void SetPreviewControls(bool preview)
+        {
+            _showingPreview = preview;
+            _keepUntil = 0;
+            Show(_beatPads, !preview);
+            Show(_resetBeat, !preview);
+            Show(_pasteBeat, !preview);
+            Show(_originalBeat, preview);
+            Show(_cancelBeat, preview);
+            Show(_keepBeat, preview);
+            _stepGroove.parent.SetEnabled(!preview);
+            _stepGroove.parent.Q<UiIcon>().Icon = preview ? UiIcon.Kind.Lock : UiIcon.Kind.Auto;
+            _copyCaption.text = preview ? "Copy remix" : "Copy link";
+            Select(_copyBeat, preview);
+            _root.EnableInClassList("xr-deck-focus", DeckFillsScreen);
+        }
+
+        void ConfirmKeep()
+        {
+            if (UnityEngine.Time.unscaledTime < _keepUntil)
+            {
+                Send(UiCommandType.KeepBeat);
+                MoveGrid(0, 0);
+            }
+            else _keepUntil = UnityEngine.Time.unscaledTime + 5f;
+        }
+
+        void RefreshLinks()
+        {
+            if (_showingPreview != _state.PreviewingBeat) SetPreviewControls(_state.PreviewingBeat);
+            bool confirm = _showingPreview && UnityEngine.Time.unscaledTime < _keepUntil;
+            _keepCaption.text = confirm ? "Replace beat?" : "Keep beat";
+            Select(_keepBeat, confirm);
+            _originalBeat.SetEnabled(_state.Pattern != _state.OriginalBeat);
+            _beatHelp.text = confirm ? "Press again to replace this groove in autosave. Your loop and manual save stay intact."
+                : !string.IsNullOrEmpty(_state.Notice) ? _state.Notice
+                : _showingPreview ? "J plays or pauses. Edit a step, then copy your remix to send it back. Esc discards the preview."
+                : "Ctrl+V to preview a beat. Ctrl+C copies the grid and look. Loops and recordings stay on this device.";
         }
 
         // Keep each hit at least 44 points wide, even when the safe area changes on rotation.
@@ -176,12 +260,16 @@ namespace XrMusicViz.App.Ui
                 _beatTempo.text = _stepBpm + " BPM";
             }
             _stepsPlayIcon.Icon = _state.Paused ? UiIcon.Kind.Play : UiIcon.Kind.Pause;
-            _beatStatus.text = _state.PatternEdited ? "Edited" : "Preset";
+            if (_state.CanShareBeats) RefreshLinks();
+            _beatStatus.text = _state.PreviewingBeat ? (_state.Pattern == _state.OriginalBeat ? "Shared beat" : "Remix")
+                : _state.PatternEdited ? "Edited" : "Preset";
+            if (_state.CanShareBeats) _beatDetails.text = _pageSize == 4 ? _state.BeatSummary : _state.BeatDetails;
             _takeStatus.text = _state.Paused ? "Paused" : _state.LoopRecording ? "Recording" :
                 _state.HasLoop ? "Looping" : "Playing";
 
             if (!_patternReady || _shownPattern != _state.Pattern)
             {
+                _keepUntil = 0;
                 for (int i = 0; i < _cells.Length; i++)
                 {
                     int lane = i / BeatPattern.Steps;

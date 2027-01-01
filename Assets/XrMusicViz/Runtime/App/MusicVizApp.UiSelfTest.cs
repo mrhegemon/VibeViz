@@ -207,12 +207,46 @@ namespace XrMusicViz.App
             yield return new WaitForSecondsRealtime(0.4f);
             Check(_ui.DockVisible, "H brings them back");
 
+            if (_state.CanShareBeats) yield return CheckBeatLinks();
+
             InputSystem.RemoveDevice(_testMouse);
             InputSystem.RemoveDevice(_testKeyboard);
             if (_testFailures.Count == 0) Debug.Log($"UI-SELFTEST PASS {_testChecks}/{_testChecks}");
             else Debug.LogError($"UI-SELFTEST FAIL {_testChecks - _testFailures.Count}/{_testChecks}: {string.Join("; ", _testFailures)}");
             yield return null;
             Application.Quit(_testFailures.Count == 0 ? 0 : 1);
+        }
+
+        IEnumerator CheckBeatLinks()
+        {
+            // Exercise the same import and export path without using a person's clipboard.
+            const string link = "https://lab.liambroza.com/VibeViz/play.html?scene=pulsar&palette=aurora&feel=calm&groove=house&beat=1.2.9111101044449249";
+            string saved = _arcaneSynth.SavePerformance();
+            string manual = _manualPerformance;
+            string current = CurrentBeatUrl();
+            PreviewBeat(link + "&beat=invalid");
+            Check(!_arcaneSynth.BeatPreviewActive && CurrentBeatUrl() == current, "invalid link leaves session alone");
+            PreviewBeat(link);
+            yield return null;
+            Check(_ui.StepsOpen && !_arcaneSynth.BeatEnabled && !_arcaneSynth.HasLoop && CurrentBeatUrl() == link,
+                "shared beat opens paused on its own");
+            yield return Press(Key.J);
+            yield return Click("step-0-1");
+            Check(_arcaneSynth.BeatEnabled && CurrentBeatUrl() == link.Replace("9111", "9113"),
+                "remix changes only the second kick");
+            yield return Click("beat-original");
+            Check(CurrentBeatUrl() == link, "original restores the received bar");
+            yield return Click("beat-keep");
+            Check(_arcaneSynth.BeatPreviewActive, "keep needs a second press");
+            yield return Press(Key.Escape);
+            Check(!_ui.SheetOpen && CurrentBeatUrl() == current && _arcaneSynth.SavePerformance() == saved,
+                "Escape restores the original session");
+            PreviewBeat(link);
+            yield return Click("beat-keep");
+            Check(_arcaneSynth.BeatPreviewActive, "a pending confirmation cannot carry across imports");
+            yield return Click("beat-keep");
+            Check(!_arcaneSynth.BeatPreviewActive && CurrentBeatUrl() == link && _manualPerformance == manual,
+                "confirmed beat keeps the imported grid and preserves the manual copy");
         }
 
         void CheckDock()

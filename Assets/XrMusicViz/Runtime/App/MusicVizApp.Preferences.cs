@@ -57,6 +57,7 @@ namespace XrMusicViz.App
 
         void RememberScene(int index)
         {
+            if (_arcaneSynth.BeatPreviewActive) return;
             if (_recents.Count > 0 && _recents[0] == index) return;
             _recents.Remove(index);
             if (_recents.Count == 12) _recents.RemoveAt(11);
@@ -77,7 +78,7 @@ namespace XrMusicViz.App
 
         void SaveIfChanged()
         {
-            if (_arcaneSynth == null || UserSettings.Disabled || Application.isBatchMode) return;
+            if (_arcaneSynth == null || _arcaneSynth.BeatPreviewActive || UserSettings.Disabled || Application.isBatchMode) return;
             int revision = _arcaneSynth.PerformanceRevision;
             if (_savedRevision == revision) return;
             UserSettings.SetString("performance.auto", _arcaneSynth.SavePerformance());
@@ -87,6 +88,7 @@ namespace XrMusicViz.App
 
         void ManualPerformance(bool save)
         {
+            if (_arcaneSynth.BeatPreviewActive) return;
             if (_arcaneSynth.LoopRecording) _performanceMessage = "Finish recording first";
             else if (save)
             {

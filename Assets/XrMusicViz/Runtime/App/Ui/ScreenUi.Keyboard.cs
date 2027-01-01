@@ -177,7 +177,20 @@ namespace XrMusicViz.App.Ui
                 else FocusKey(null);
                 return true;
             }
-            if (keyboard.ctrlKey.isPressed && keyboard.fKey.wasPressedThisFrame)
+            if (_state.CanShareBeats && keyboard.ctrlKey.isPressed && !EditingSearch)
+            {
+                if (keyboard.vKey.wasPressedThisFrame)
+                {
+                    Send(UiCommandType.PasteBeatLink);
+                    return true;
+                }
+                if (StepsOpen && keyboard.cKey.wasPressedThisFrame)
+                {
+                    Send(UiCommandType.CopyBeatLink);
+                    return true;
+                }
+            }
+            if (!_state.PreviewingBeat && keyboard.ctrlKey.isPressed && keyboard.fKey.wasPressedThisFrame)
             {
                 if (!BrowserOpen) OpenBrowser();
                 _search.schedule.Execute(() => { if (BrowserOpen) FocusKey(_search); });
@@ -230,6 +243,12 @@ namespace XrMusicViz.App.Ui
             if ((BrowserOpen || SheetOpen && _keyFocus != null) && (dx != 0 || dy != 0))
             {
                 MoveTab(dx == 0 ? dy : dx);
+                return true;
+            }
+            if (_state.PreviewingBeat)
+            {
+                if (keyboard.eKey.wasPressedThisFrame) CloseSheets();
+                else if (keyboard.jKey.wasPressedThisFrame && !keyboard.shiftKey.isPressed) Send(UiCommandType.PlayPause);
                 return true;
             }
             return BrowserOpen;

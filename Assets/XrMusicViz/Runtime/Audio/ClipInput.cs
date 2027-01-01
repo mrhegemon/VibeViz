@@ -21,6 +21,12 @@ namespace XrMusicViz.Audio
 
         public string DisplayName => _clip != null ? $"Clip ({_clip.name})" : "Clip (none)";
         public string ClipName => _clip != null ? _clip.name : string.Empty;
+        internal int Position
+        {
+            get => _player != null ? _player.timeSamples : 0;
+            set { if (_player != null) _player.timeSamples = Mathf.Clamp(value, 0, _clip.samples - 1); }
+        }
+
         public bool Paused { get; private set; }
 
         /// <summary>Playback volume, 0..1. The analysis reads the clip itself, so the visuals do not change.</summary>

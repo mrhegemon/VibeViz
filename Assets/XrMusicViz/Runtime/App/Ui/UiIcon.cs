@@ -13,7 +13,7 @@ namespace XrMusicViz.App.Ui
         {
             Previous, Next, Play, Pause, Back, Forward, Grid, Palette, Note, Mic, Wave, Speaker,
             Shuffle, Auto, EyeOff, Close, Target, System, Check, Folder, Mute, Sliders,
-            Lock, Unlock, Privacy, Landscape, Pulse, Pads, Help, Hand, ChevronDown, Bookmark, Bookmarked
+            Lock, Unlock, Privacy, Landscape, Pulse, Pads, Help, Hand, ChevronDown, Bookmark, Bookmarked, Copy, Paste, External
         }
 
         Kind _kind;
@@ -151,6 +151,21 @@ namespace XrMusicViz.App.Ui
                         Disc(9, 9, 1.7f);
                         Disc(15, 9.5f, 1.7f);
                         Disc(10, 15, 1.7f);
+                        break;
+                    case Kind.Copy:
+                        Line(8, 8, 20, 8, 20, 21, 8, 21, 8, 8);
+                        Line(4, 16, 3, 16, 3, 3, 15, 3, 15, 4);
+                        break;
+                    case Kind.Paste:
+                        Line(8, 5, 4, 5, 4, 21, 20, 21, 20, 5, 16, 5);
+                        Line(8, 3, 16, 3, 16, 7, 8, 7, 8, 3);
+                        Line(8, 12, 16, 12);
+                        Line(8, 16, 13, 16);
+                        break;
+                    case Kind.External:
+                        Line(10, 4, 4, 4, 4, 20, 20, 20, 20, 14);
+                        Line(14, 4, 20, 4, 20, 10);
+                        Line(20, 4, 10, 14);
                         break;
                     case Kind.Note:
                         Disc(7.5f, 17.5f, 3);

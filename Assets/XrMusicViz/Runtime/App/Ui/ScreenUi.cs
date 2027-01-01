@@ -198,6 +198,7 @@ namespace XrMusicViz.App.Ui
         public bool CloseSheets()
         {
             bool any = SheetOpen;
+            if (StepsOpen && _state.PreviewingBeat) Send(UiCommandType.CancelBeat);
             if (any)
             {
                 if (EditingSearch) _search.Blur();
@@ -631,6 +632,8 @@ namespace XrMusicViz.App.Ui
             Guide(UiIcon.Kind.Note, "Save & timing", "Open Pads to save a copy, add a metronome or count in for four beats before recording.");
             Guide(UiIcon.Kind.Grid, "Beat editor", _handheld ? "Choose Edit beat on the pads. Tap a step to turn a hit on or off. Reset to preset restores the original groove." :
                 "E opens the grid. Move with the arrows and press Space to toggle a hit. Tab moves to other controls.");
+            if (_state.CanShareBeats)
+                Guide(UiIcon.Kind.Note, "Remix a link", "Ctrl+V opens a copied web beat paused. J plays it. Ctrl+C copies your version. Esc returns to your own beat.");
             Guide(UiIcon.Kind.EyeOff, "Show controls", _handheld ? "Tap the scene to hide or show controls." : "Press H to hide or show controls. Esc closes a panel.");
             Guide(UiIcon.Kind.Sliders, "Reduce flashing", "In Look, set Feel to Calm to soften bright pulses.");
             var tips = Plain(() =>
@@ -1174,7 +1177,7 @@ namespace XrMusicViz.App.Ui
 
             RefreshNowPlaying();
 
-            Show(_notice, !string.IsNullOrEmpty(_state.Notice));
+            Show(_notice, !(StepsOpen && _state.CanShareBeats) && !string.IsNullOrEmpty(_state.Notice));
             _notice.text = _state.Notice;
             if (!_state.AudioError && _keyFocus != null && _errorActions.Contains(_keyFocus)) FocusKey(_sourceButton);
             Show(_errorActions, _state.AudioError);

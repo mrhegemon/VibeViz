@@ -14,6 +14,7 @@ try
     CheckChordPads();
     PerformanceLoopChecks.Run();
     BeatPatternChecks.Run();
+    BeatPreviewChecks.Run();
     var first = Render(output, false);
     var second = Render(output, true);
     Require(first.SequenceEqual(second), "repeat takes must have byte-identical WAVs");

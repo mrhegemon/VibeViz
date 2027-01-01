@@ -19,7 +19,7 @@ namespace XrMusicViz.App.Ui
         Label _groove;
         UiIcon _padsPlayIcon;
         bool _shortDeck;
-        bool DeckFillsScreen => _shortDeck && (PadsOpen || StepsOpen);
+        bool DeckFillsScreen => (_shortDeck && (PadsOpen || StepsOpen)) || (StepsOpen && _state.PreviewingBeat);
         int _harpPointer = -1;
         int _litBeat = -1;
 

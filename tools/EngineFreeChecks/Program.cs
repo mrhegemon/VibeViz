@@ -16,6 +16,7 @@ namespace XrMusicViz.EngineFreeChecks
             VisualCatalogChecks.Run(source);
             CoreChecks.Run();
             MusicReadoutChecks.Run();
+            CheckBeatLinks();
             StoreAudioPolicyChecks.Run();
             StoreSubmissionChecks.Run(root);
             Console.WriteLine("visual catalog checks passed: " + VisualCatalogContract.Count + " visuals");
@@ -51,6 +52,53 @@ namespace XrMusicViz.EngineFreeChecks
             }
             Console.WriteLine("store submission checks passed");
             return 0;
+        }
+
+        static void CheckBeatLinks()
+        {
+            const string player = "https://lab.liambroza.com/VibeViz/play.html";
+            const string token = "1.0.9111101044449249";
+            const string browser = player + "?scene=pulsar&palette=aurora&feel=calm&groove=house&beat=" + token;
+            if (!BeatLink.TryParse(browser, out var bar) || bar.Groove != 0 || bar.Scale != 0 ||
+                bar.Scene != "Pulsar Ridge" || bar.Palette != 3 || bar.Feel != 0 ||
+                bar.Pattern != new BeatPattern(0x9111, 0x1010, 0x4444, 0x9249))
+                throw new Exception("Incorrect browser beat import.");
+
+            var remix = new BeatLink(bar.Pattern.Toggle(BeatPattern.Snare, 15), 2, 3, "Mandelbulb", 4, 2);
+            const string reply = player + "?scene=mandel&palette=okabe-ito&feel=live&groove=breakbeat&beat=1.3.9111901044449249";
+            if (remix.ToUrl() != reply || bar.ToUrl() != browser)
+                throw new Exception("Remixing must change the correct bit and keep the original bar.");
+            foreach (var address in new[] { "https://mrhegemon.github.io/VibeViz/play.html",
+                "http://localhost:8000/docs/play.html", "http://127.0.0.1:8080/play.html" })
+            {
+                string input = address + "?beat=1.3.9111901044449249&groove=Breakbeat&intensity=live" +
+                    "&scene=mandel&palette=okabe%2Dito&extra=private#local";
+                if (!BeatLink.TryParse(input, out var parsed) || parsed.ToUrl() != reply)
+                    throw new Exception("Beat export leaked or changed URL data.");
+            }
+
+            if (VisualCatalogContract.Entries.Count(e => BeatLink.SupportsScene(e.DisplayName)) != 12 ||
+                new BeatLink(bar.Pattern, 0, 0, "Bloom Nova", 3, 0).ToUrl() != browser)
+                throw new Exception("Unsupported scenes must share as Pulsar Ridge.");
+            for (int lane = 0; lane < BeatPattern.Lanes; lane++)
+                for (int step = 0; step < BeatPattern.Steps; step++)
+                {
+                    var hit = default(BeatPattern).Toggle(lane, step);
+                    var single = new BeatLink(hit, lane, step % 4, "Laser Hall", step % 6, step % 3);
+                    if (!BeatLink.TryParse(single.ToUrl(), out var loop) || !loop.Equals(single))
+                        throw new Exception($"Beat round trip lost lane {lane}, step {step}.");
+                }
+
+            foreach (string invalid in new[] {
+                null, "", token, player + "?beat=" + token, player + "?groove=house", browser + "&groove=ambient",
+                browser + "&%62eat=" + token, browser + "&intensity=calm", browser + "&scene=laser",
+                browser.Replace("pulsar", "unknown"), browser.Replace("house", "unknown"),
+                browser.Replace("1.0.", "2.0."), browser.Replace("1.0.", "1.4."), browser + "a",
+                browser.Substring(0, browser.Length - 1), browser.Replace("9111", "ABCD"), browser.Replace("9111", "xyz!"),
+                browser.Replace("lab.liambroza.com", "lab.liambroza.com.invalid"), browser.Replace("https://", "https://user@"),
+                browser.Replace("play.html", "other.html"), browser + "#" + new string('a', BeatLink.MaxLength) })
+                if (BeatLink.TryParse(invalid, out _)) throw new Exception("Invalid beat accepted: " + invalid);
+            Console.WriteLine("browser beat link checks passed");
         }
 
         static string FindRepoRoot()

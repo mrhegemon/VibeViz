@@ -54,6 +54,10 @@ namespace XrMusicViz.Audio
         };
         static readonly float[] GrooveBpms     = { 124f,   112f,   130f,   96f };
         static readonly int[] BassDegrees      = { 0, 0, 3, 2, 0, 4, 3, 1, 0, 0, 2, 3, 4, 3, 2, 1 };
+        // A v1 link carries the bass rhythm and scale. Its pitches are implicit
+        // in playBassStep in docs/web/synth.js, so both editors must agree.
+        static readonly int[] BrowserBassDegrees = { 0, 0, 2, 0, 3, 2, 4, 2 };
+        readonly int[] _bassDegrees;
 
         struct SynthVoice
         {
@@ -111,8 +115,9 @@ namespace XrMusicViz.Audio
         volatile int _countSteps;
         int _edits;
         float _clickPhase, _clickEnvelope, _clickHz;
-        public bool Metronome { get; private set; }
-        public bool CountInEnabled { get; private set; }
+        bool _metronome, _countIn;
+        public bool Metronome => Audible._metronome;
+        public bool CountInEnabled => Audible._countIn;
         public int CountInBeats => (_countSteps + 3) / 4;
         public int PerformanceRevision => _edits + _loop.Revision;
         PerformanceLoop.HarpNote _loopHarp;
@@ -122,6 +127,12 @@ namespace XrMusicViz.Audio
         volatile float _volume = 0.72f;
         readonly bool _offline;
         double _lastClock;
+
+        // A link gets a private DSP, with no hardware driver of its own. Pausing the
+        // original DSP preserves the exact sequencer, delay, loop and undo state.
+        ArcaneSynthInput _preview;
+        ArcaneSynthInput Audible => _preview ?? this;
+        public bool BeatPreviewActive => _preview != null;
 #if UNITY_5_3_OR_NEWER
         AudioSource _audioSource;
         ArcaneSynthDriver _driver;
@@ -130,13 +141,16 @@ namespace XrMusicViz.Audio
 #if UNITY_EDITOR || DEVELOPMENT_BUILD
         float[] _recordInterleaved;
         int _recordWrite;
+        internal float PlayingBassHz => Audible._bassFreq;
 #endif
 
-        public ArcaneSynthInput(int sampleRate = 48000) : this(sampleRate, false) { }
+        public ArcaneSynthInput(int sampleRate = 48000, bool browserBass = false)
+            : this(sampleRate, offline: false, browserBass: browserBass) { }
 
-        ArcaneSynthInput(int sampleRate, bool offline)
+        ArcaneSynthInput(int sampleRate, bool offline, bool browserBass = false)
         {
             _offline = offline;
+            _bassDegrees = browserBass ? BrowserBassDegrees : BassDegrees;
             _sampleRate = Math.Max(22050, sampleRate);
             _ring = new PcmRingBuffer(Math.Max(16384, _sampleRate / 2));
         }
@@ -145,23 +159,23 @@ namespace XrMusicViz.Audio
         public bool IsAvailable => true;
         public bool IsRunning => _running;
         public int SampleRate => _sampleRate;
-        public bool BeatEnabled => _beatEnabled;
-        public int GrooveIndex => _grooveIndex;
-        public string GrooveName => GrooveNames[_grooveIndex];
-        public int ScaleIndex => _scaleIndex;
-        public string ScaleName => ScaleNames[_scaleIndex];
-        public float Bpm => _bpm;
+        public bool BeatEnabled => Audible._beatEnabled;
+        public int GrooveIndex => Audible._grooveIndex;
+        public string GrooveName => GrooveNames[GrooveIndex];
+        public int ScaleIndex => Audible._scaleIndex;
+        public string ScaleName => ScaleNames[ScaleIndex];
+        public float Bpm => Audible._bpm;
         // CurrentStep is the next step for scheduling. Display PlayingStep instead.
-        public int CurrentStep => (_playingStep + 1) % BeatPattern.Steps;
+        public int CurrentStep => (PlayingStep + 1) % BeatPattern.Steps;
         /// <summary>Last step played, or -1 before the first tick. Pausing holds this position.</summary>
-        public int PlayingStep => _playingStep;
-        public BeatPattern Pattern => _patterns[_grooveIndex];
-        public bool PatternEdited => Pattern != FactoryPatterns[_grooveIndex];
+        public int PlayingStep => Audible._playingStep;
+        public BeatPattern Pattern => Audible._patterns[GrooveIndex];
+        public bool PatternEdited => Pattern != FactoryPatterns[GrooveIndex];
         public bool LoopRecording => _loop.Recording || _countSteps > 0;
-        public bool HasLoop => _loop.HasLoop;
-        public bool CanUndoLoop => _loop.CanUndo || _countSteps > 0;
-        public bool UndoClear => _countSteps == 0 && _loop.UndoClear;
-        public int LoopStep => _loop.Step;
+        public bool HasLoop => Audible._loop.HasLoop;
+        public bool CanUndoLoop => Audible._loop.CanUndo || _countSteps > 0;
+        public bool UndoClear => _countSteps == 0 && Audible._loop.UndoClear;
+        public int LoopStep => Audible._loop.Step;
 
 #if UNITY_5_3_OR_NEWER
         /// <summary>Attaches a live Unity AudioSource driver so pads and beats are heard through speakers/headset.</summary>
@@ -211,10 +225,65 @@ namespace XrMusicViz.Audio
 #endif
         }
 
+        /// <summary>Audition one linked bar without writing to the user's performance.</summary>
+        public bool BeginBeatPreview(int groove, int scale, BeatPattern pattern)
+        {
+            if (_offline || BeatPreviewActive || LoopRecording ||
+                (uint)groove >= GrooveNames.Length || (uint)scale >= ScaleNames.Length) return false;
+
+            // Allocate off the mixer lock, once per explicit import.
+            var draft = new ArcaneSynthInput(_sampleRate, offline: true, browserBass: true)
+            {
+                _grooveIndex = groove, _scaleIndex = scale, _bpm = GrooveBpms[groove], _beatEnabled = false
+            };
+            draft._patterns[groove] = pattern;
+            lock (_dspLock)
+            {
+                if (BeatPreviewActive || LoopRecording) return false;
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+                if (_recordInterleaved != null) return false;
+#endif
+                _harpActive = false; // A held gesture may be released while the editor owns input.
+                _preview = draft;
+                return true;
+            }
+        }
+
+        public void EndBeatPreview(bool keep)
+        {
+            lock (_dspLock)
+            {
+                var draft = _preview;
+                _preview = null;
+                if (draft == null || !keep) return;
+
+                _grooveIndex = draft.GrooveIndex;
+                _scaleIndex = draft.ScaleIndex;
+                _bpm = draft.Bpm;
+                _beatEnabled = draft.BeatEnabled;
+                _patterns[_grooveIndex] = draft.Pattern;
+                _edits++;
+                // Existing four-bar loops resume on their own grid. Otherwise follow
+                // the position the listener just heard in the editor.
+                if (!_loop.HasLoop)
+                {
+                    _playingStep = draft.PlayingStep;
+                    _stepPhase = draft._stepPhase;
+                }
+                // Don't reintroduce the previous groove's sound or live pad tails.
+                _kickEnv = _snareEnv = _hatEnv = _clapEnv = _bassEnv = _clickEnvelope = _harpEnv = 0f;
+                Array.Clear(_voices, 0, _voices.Length);
+                Array.Clear(_delayL, 0, _delayL.Length);
+                Array.Clear(_delayR, 0, _delayR.Length);
+                _ring.Clear();
+            }
+        }
+
         public void SetBeatEnabled(bool enabled)
         {
             lock (_dspLock)
             {
+                if (BeatPreviewActive) { _preview._beatEnabled = enabled; return; }
                 if (!enabled)
                 {
                     _countSteps = 0;
@@ -227,13 +296,14 @@ namespace XrMusicViz.Audio
 
         public void ToggleBeat()
         {
-            SetBeatEnabled(!_beatEnabled);
+            SetBeatEnabled(!BeatEnabled);
         }
 
         public void EndLiveInput()
         {
             lock (_dspLock)
             {
+                if (BeatPreviewActive) return;
                 _harpActive = false;
                 _countSteps = 0;
                 _clickEnvelope = 0f;
@@ -245,6 +315,7 @@ namespace XrMusicViz.Audio
         {
             lock (_dspLock)
             {
+                if (BeatPreviewActive) return;
                 if (_countSteps > 0) _countSteps = 0;
                 else if (_loop.Recording) _loop.Finish();
                 else
@@ -264,6 +335,7 @@ namespace XrMusicViz.Audio
         {
             lock (_dspLock)
             {
+                if (BeatPreviewActive) return;
                 if (_countSteps > 0) { _countSteps = 0; return; }
                 if (!_loop.Recording) _loopHarp = default;
                 _loop.Undo();
@@ -274,6 +346,7 @@ namespace XrMusicViz.Audio
         {
             lock (_dspLock)
             {
+                if (BeatPreviewActive) return;
                 _countSteps = 0;
                 _loopHarp = default;
                 _loop.Clear();
@@ -282,12 +355,12 @@ namespace XrMusicViz.Audio
 
         public void ToggleMetronome()
         {
-            lock (_dspLock) { Metronome = !Metronome; _edits++; }
+            lock (_dspLock) { if (BeatPreviewActive) return; _metronome = !_metronome; _edits++; }
         }
 
         public void ToggleCountIn()
         {
-            lock (_dspLock) { CountInEnabled = !CountInEnabled; _edits++; }
+            lock (_dspLock) { if (BeatPreviewActive) return; _countIn = !_countIn; _edits++; }
         }
 
         void Click(bool accent)
@@ -305,8 +378,8 @@ namespace XrMusicViz.Audio
             {
                 value.Groove = _grooveIndex;
                 value.Scale = _scaleIndex;
-                value.Metronome = Metronome;
-                value.CountIn = CountInEnabled;
+                value.Metronome = _metronome;
+                value.CountIn = _countIn;
                 _patterns.CopyTo(value.Patterns, 0);
                 _loop.CopyTo(value);
             }
@@ -318,12 +391,12 @@ namespace XrMusicViz.Audio
             if (!SynthPerformance.TryDecode(encoded, out var value)) return false;
             lock (_dspLock)
             {
-                if (LoopRecording) return false;
+                if (BeatPreviewActive || LoopRecording) return false;
                 _grooveIndex = value.Groove;
                 _bpm = GrooveBpms[_grooveIndex];
                 _scaleIndex = value.Scale;
-                Metronome = value.Metronome;
-                CountInEnabled = value.CountIn;
+                _metronome = value.Metronome;
+                _countIn = value.CountIn;
                 value.Patterns.CopyTo(_patterns, 0);
                 _playingStep = -1;
                 _stepPhase = 0;
@@ -335,25 +408,25 @@ namespace XrMusicViz.Audio
 
         // The main thread owns the patterns. Serialize writes with the DSP so an edit
         // affects the next matching tick without advancing either the beat or the looper.
-        public void ToggleStep(int lane, int step)
+        public void SetPattern(BeatPattern pattern)
         {
-            lock (_dspLock) { _patterns[_grooveIndex] = Pattern.Toggle(lane, step); _edits++; }
+            lock (_dspLock)
+            {
+                var synth = Audible;
+                synth._patterns[synth._grooveIndex] = pattern;
+                synth._edits++;
+            }
         }
 
-        public void ClearPattern()
-        {
-            lock (_dspLock) { _patterns[_grooveIndex] = default; _edits++; }
-        }
-
-        public void ResetPattern()
-        {
-            lock (_dspLock) { _patterns[_grooveIndex] = FactoryPatterns[_grooveIndex]; _edits++; }
-        }
+        public void ToggleStep(int lane, int step) => SetPattern(Pattern.Toggle(lane, step));
+        public void ClearPattern() => SetPattern(default);
+        public void ResetPattern() => SetPattern(FactoryPatterns[GrooveIndex]);
 
         public void CycleGroove()
         {
             lock (_dspLock)
             {
+                if (BeatPreviewActive) return;
                 _grooveIndex = (_grooveIndex + 1) % GrooveNames.Length;
                 _edits++;
                 _bpm = GrooveBpms[_grooveIndex];
@@ -365,6 +438,7 @@ namespace XrMusicViz.Audio
         {
             lock (_dspLock)
             {
+                if (BeatPreviewActive) return;
                 _grooveIndex = (int)preset % GrooveNames.Length;
                 _edits++;
                 _bpm = GrooveBpms[_grooveIndex];
@@ -375,6 +449,7 @@ namespace XrMusicViz.Audio
         {
             lock (_dspLock)
             {
+                if (BeatPreviewActive) return;
                 _scaleIndex = (_scaleIndex + 1) % ScaleNames.Length;
                 _edits++;
             }
@@ -389,6 +464,7 @@ namespace XrMusicViz.Audio
             float vel = CoreMath.Clamp(velocity, 0.25f, 1.15f);
             lock (_dspLock)
             {
+                if (BeatPreviewActive) return;
                 _loop.RecordPad(padIndex, vel);
                 SoundPad(padIndex, vel);
             }
@@ -415,6 +491,7 @@ namespace XrMusicViz.Audio
         {
             lock (_dspLock)
             {
+                if (BeatPreviewActive) return;
                 bool attack = active && !_harpActive;
                 _harpActive = active;
                 _harpPitch01 = CoreMath.Clamp01(pitch01);
@@ -508,6 +585,7 @@ namespace XrMusicViz.Audio
             if (_offline) throw new InvalidOperationException("The promo clock owns this recording.");
             lock (_dspLock)
             {
+                if (BeatPreviewActive) throw new InvalidOperationException("Close the beat preview before recording.");
                 int frames = Math.Max(48000, (int)Math.Ceiling(maxSeconds * _sampleRate));
                 _recordInterleaved = new float[frames * 2];
                 _recordWrite = 0;
@@ -550,14 +628,14 @@ namespace XrMusicViz.Audio
             if (_audioSource != null && _audioSource.isPlaying && _driver != null && _driver.RecentlyPumped)
             {
                 _lastClock = NowSeconds();
-                return _ring.TryReadLatest(destination);
+                return Audible._ring.TryReadLatest(destination);
             }
 #endif
             double now = NowSeconds();
             double elapsed = Math.Max(0.0, Math.Min(0.1, now - _lastClock));
             _lastClock = now;
             if (elapsed > 0.0005) StepDeterministic((float)elapsed);
-            return _ring.TryReadLatest(destination);
+            return Audible._ring.TryReadLatest(destination);
         }
 
         internal void RenderStereo(float[] data, int length, int channels)
@@ -575,6 +653,12 @@ namespace XrMusicViz.Audio
 
             lock (_dspLock)
             {
+                if (BeatPreviewActive)
+                {
+                    _preview._volume = gain;
+                    _preview.RenderSamples(frames, data, channels);
+                    return;
+                }
                 // Accumulate tempo in BPM units. A sixteenth is 15 / BPM seconds.
                 // This keeps integer-tempo boundaries exact even across callback sizes.
                 double stepThreshold = 15.0 * _sampleRate;
@@ -598,7 +682,7 @@ namespace XrMusicViz.Audio
                             if (pattern.IsOn(BeatPattern.Hat, step)) TriggerHat((step & 1) == 0 ? 0.52f : 0.34f);
                             if (pattern.IsOn(BeatPattern.Bass, step))
                             {
-                                int deg = BassDegrees[step % BassDegrees.Length] % scale.Length;
+                                int deg = _bassDegrees[step % _bassDegrees.Length] % scale.Length;
                                 _bassFreq = MidiToHz(scale[deg] - 24);
                                 _bassEnv = 0.78f;
                             }

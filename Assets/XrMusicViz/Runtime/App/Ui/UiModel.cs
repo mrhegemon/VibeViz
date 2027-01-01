@@ -49,7 +49,13 @@ namespace XrMusicViz.App.Ui
         RetryAudio,
         UseSynth,
         HintSeen,
-        ToggleDiagnostics
+        ToggleDiagnostics,
+        PasteBeatLink,
+        CopyBeatLink,
+        OpenBeatLink,
+        OriginalBeat,
+        KeepBeat,
+        CancelBeat
     }
 
     public readonly struct UiCommand
@@ -113,6 +119,9 @@ namespace XrMusicViz.App.Ui
         public string Groove;
         public BeatPattern Pattern;
         public bool PatternEdited;
+        public bool CanShareBeats, PreviewingBeat;
+        public BeatPattern OriginalBeat;
+        public string BeatDetails, BeatSummary;
         public int PlayingStep = -1;
 
         /// <summary>Track playback volume, 0..1.</summary>

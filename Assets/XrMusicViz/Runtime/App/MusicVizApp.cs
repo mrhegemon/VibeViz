@@ -176,7 +176,8 @@ namespace XrMusicViz.App
             BuildBackgroundList();
             // OnAudioFilterRead runs at the mixer's rate, which may be 44.1 kHz.
             int outputRate = AudioSettings.outputSampleRate;
-            _arcaneSynth = new ArcaneSynthInput(outputRate > 0 ? outputRate : MicrophoneInput.PreferredSampleRate);
+            _arcaneSynth = new ArcaneSynthInput(outputRate > 0 ? outputRate : MicrophoneInput.PreferredSampleRate,
+                browserBass: CanShareBeats);
             if (!promoRequested) _arcaneSynth.AttachAudioOutput(transform);
             _sources.Add(_arcaneSynth);
             _sources.Add(new SyntheticInput(MicrophoneInput.PreferredSampleRate));
@@ -226,6 +227,8 @@ namespace XrMusicViz.App
 #endif
             ApplyLook();
             ActivateVisual(startVisual);
+            string beatLink = promoRequested ? null : LaunchBeat();
+            if (beatLink != null) _arcaneSynth.SetBeatEnabled(false);
             if (!promoRequested) SelectSource(_sources[_sourceIndex]);
 
             _placementTimer = 1.5f;
@@ -249,6 +252,7 @@ namespace XrMusicViz.App
 
             CreateScreenUi();
             _ready = true;
+            if (beatLink != null) PreviewBeat(beatLink);
             RememberChoices();
 #if UNITY_ANDROID && !UNITY_EDITOR && VIBEVIZ_ANDROID_XR
             if (_surface == DevicePresentation.Surface.Immersive)
@@ -518,7 +522,8 @@ namespace XrMusicViz.App
                 }
             }
 
-            TickPointers(dt);
+            // Clicking back into a preview after copying the link must not discard its edits.
+            if (!_arcaneSynth.BeatPreviewActive) TickPointers(dt);
         }
 
         void ControllerButtons(in HandsPointer.TipState left, in HandsPointer.TipState right)

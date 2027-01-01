@@ -60,7 +60,6 @@ namespace XrMusicViz.App
             _state.Palettes = _palettes;
             _state.CanOpenTrack = HasTrackPicker();
             _state.Volume = _volume;
-            FillState();
 
             bool showHint = UserSettings.GetInt("hint", 0) == 0;
             bool usesArCore = Application.platform == RuntimePlatform.Android
@@ -72,6 +71,8 @@ namespace XrMusicViz.App
 #if UNITY_EDITOR || DEVELOPMENT_BUILD
             handheld |= HasArg("-uiHandheld");
 #endif
+            _state.CanShareBeats = CanShareBeats && !handheld;
+            FillState();
             _ui = new ScreenUi(transform, _state, Execute, handheld, showHint,
                 _surface == DevicePresentation.Surface.Augmented, usesArCore);
             _ui.HarpChanged = _arcaneSynth.SetAirHarp;
@@ -111,6 +112,15 @@ namespace XrMusicViz.App
             _state.Paused = _source is ClipInput clip && clip.Paused
                 || _source is ArcaneSynthInput synth && !synth.BeatEnabled;
             _state.Notice = CurrentNotice();
+            _state.PreviewingBeat = _arcaneSynth.BeatPreviewActive;
+            if (_state.CanShareBeats)
+            {
+                bool supported = BeatLink.SupportsScene(_visual.Name);
+                _state.BeatSummary = supported ? _arcaneSynth.ScaleName : "Web · Pulsar Ridge";
+                _state.BeatDetails = (supported ? _visual.Name : "Web · Pulsar Ridge")
+                    + "  /  " + PaletteName() + "  /  " + MusicReadout.FeelNames[_feelIndex] + "  /  " + _arcaneSynth.ScaleName;
+                _state.OriginalBeat = _incomingBeat.Pattern;
+            }
             _state.AudioError = !string.IsNullOrEmpty(_audioError) || (_source is LoopbackInput &&
                 _loopback.State is LoopbackCaptureState.PermissionDenied or LoopbackCaptureState.Error or LoopbackCaptureState.DeviceMissing);
             _state.SteadyCamera = _steadyCamera;
@@ -230,6 +240,14 @@ namespace XrMusicViz.App
                     _arcaneSynth.ToggleStep(command.Index / BeatPattern.Steps, command.Index % BeatPattern.Steps);
                     return;
                 case UiCommandType.ClearPattern: _arcaneSynth.ClearPattern(); return;
+                case UiCommandType.PasteBeatLink: PasteBeat(); return;
+                case UiCommandType.CopyBeatLink: ShareBeat(false); return;
+                case UiCommandType.OpenBeatLink: ShareBeat(true); return;
+                case UiCommandType.OriginalBeat:
+                    if (_arcaneSynth.BeatPreviewActive) _arcaneSynth.SetPattern(_incomingBeat.Pattern);
+                    return;
+                case UiCommandType.KeepBeat: FinishBeat(true); return;
+                case UiCommandType.CancelBeat: FinishBeat(false); return;
                 case UiCommandType.ResetPattern: _arcaneSynth.ResetPattern(); return;
                 case UiCommandType.NextTrack: StepTrack(1); break;
                 case UiCommandType.PreviousTrack: StepTrack(-1); break;
@@ -397,7 +415,7 @@ namespace XrMusicViz.App
 
         void RememberChoices()
         {
-            if (!_ready) return;
+            if (!_ready || _arcaneSynth.BeatPreviewActive) return;
             UserSettings.SetString("visual", _visual?.Name);
             UserSettings.SetString("palette", PaletteName());
             UserSettings.SetString("background", _background.Mode.ToString());
